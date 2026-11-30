@@ -1,7 +1,7 @@
 /* BuryatGo — логика приложения: навигация, уроки, магазин, профиль, лиги, настройки, paywall */
 (function () {
   'use strict';
-  const APP_VERSION = 'BETA 1.11.55';
+  const APP_VERSION = 'BETA 1.11.56';
   window.BG_APP_VERSION = APP_VERSION;
 
   // Global lesson swipe-down lock
@@ -383,6 +383,7 @@
   }
   function render(askTurn) {
     if (ui.lbTimer) { clearInterval(ui.lbTimer); ui.lbTimer = null; }
+    if (ui.clkTimer) { clearInterval(ui.clkTimer); ui.clkTimer = null; }
     const scr = $('#screen');
     scr.scrollTop = 0;
     document.body.dataset.view = ui.view;
@@ -2477,6 +2478,69 @@ function horseModal(id) {
   }
 
   /* ───────────────── Профиль ───────────────── */
+  const RU_CITIES = [
+    ['Улан-Удэ', 51.834, 107.584], ['Иркутск', 52.287, 104.305],
+    ['Москва', 55.756, 37.617], ['Санкт-Петербург', 59.939, 30.316], ['Новосибирск', 55.03, 82.92],
+    ['Екатеринбург', 56.838, 60.597], ['Казань', 55.796, 49.108], ['Нижний Новгород', 56.327, 44.002],
+    ['Челябинск', 55.16, 61.403], ['Самара', 53.195, 50.101], ['Омск', 54.989, 73.368],
+    ['Ростов-на-Дону', 47.222, 39.72], ['Уфа', 54.735, 55.958], ['Красноярск', 56.01, 92.868],
+    ['Воронеж', 51.661, 39.201], ['Пермь', 58.01, 56.229], ['Волгоград', 48.708, 44.514],
+    ['Краснодар', 45.035, 38.976], ['Саратов', 51.533, 46.034], ['Тюмень', 57.153, 65.534],
+    ['Ижевск', 56.852, 53.211], ['Барнаул', 53.348, 83.78], ['Ульяновск', 54.314, 48.403],
+    ['Владивосток', 43.116, 131.886], ['Ярославль', 57.626, 39.894], ['Махачкала', 42.984, 47.504],
+    ['Томск', 56.485, 84.948], ['Оренбург', 51.768, 55.097], ['Кемерово', 55.355, 86.087],
+    ['Новокузнецк', 53.757, 87.136], ['Рязань', 54.626, 39.742], ['Астрахань', 46.349, 48.036],
+    ['Пенза', 53.195, 45.019], ['Липецк', 52.609, 39.599], ['Киров', 58.603, 49.668],
+    ['Чебоксары', 56.132, 47.251], ['Тула', 54.193, 37.617], ['Калининград', 54.707, 20.507],
+    ['Курск', 51.73, 36.193], ['Ставрополь', 45.044, 41.969], ['Сочи', 43.585, 39.723],
+    ['Чита', 52.034, 113.5], ['Якутск', 62.028, 129.733], ['Хабаровск', 48.481, 135.072],
+    ['Владикавказ', 43.025, 44.682], ['Грозный', 43.318, 45.698], ['Магадан', 59.56, 150.803],
+    ['Петропавловск-Камчатский', 53.037, 158.656], ['Южно-Сахалинск', 46.959, 142.738],
+    ['Анадырь', 64.734, 177.514], ['Салехард', 66.53, 66.602], ['Ханты-Мансийск', 61.004, 69.002],
+    ['Нарьян-Мар', 67.638, 53.007], ['Сыктывкар', 61.668, 50.836], ['Петрозаводск', 61.785, 34.347],
+    ['Мурманск', 68.97, 33.075], ['Архангельск', 64.54, 40.543], ['Вологда', 59.221, 39.892],
+    ['Псков', 57.819, 28.332], ['Великий Новгород', 58.522, 31.269], ['Смоленск', 54.782, 32.045],
+    ['Брянск', 53.244, 34.366], ['Калуга', 54.514, 36.261], ['Тверь', 56.859, 35.912],
+    ['Кострома', 57.767, 40.927], ['Иваново', 57.0, 40.974], ['Владимир', 56.137, 40.397],
+    ['Тамбов', 52.721, 41.452], ['Орёл', 52.968, 36.07], ['Белгород', 50.596, 36.587],
+    ['Саранск', 54.184, 45.175], ['Йошкар-Ола', 56.635, 47.894], ['Элиста', 46.308, 44.27],
+    ['Майкоп', 44.608, 40.106], ['Черкесск', 44.227, 42.058], ['Нальчик', 43.485, 43.607],
+    ['Магас', 43.167, 44.81], ['Кызыл', 51.719, 94.438], ['Абакан', 53.721, 91.442],
+    ['Горно-Алтайск', 51.958, 85.96], ['Биробиджан', 48.795, 132.924], ['Благовещенск', 50.29, 127.527],
+    ['Норильск', 69.349, 88.201], ['Братск', 56.152, 101.633], ['Ангарск', 52.544, 103.888],
+    ['Сургут', 61.254, 73.396], ['Нижневартовск', 60.934, 76.553], ['Новый Уренгой', 66.084, 76.681],
+    ['Курган', 55.441, 65.342], ['Магнитогорск', 53.407, 58.98], ['Новороссийск', 44.724, 37.768],
+    ['Симферополь', 44.952, 34.102], ['Севастополь', 44.616, 33.525], ['Кяхта', 50.355, 106.452],
+    ['Гусиноозёрск', 51.286, 106.524], ['Северобайкальск', 55.636, 109.336]
+  ];
+  function zoneClock(tz) {
+    return new Intl.DateTimeFormat('ru-RU', { timeZone: tz, hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }).format(new Date());
+  }
+  function wxEmoji(code) {
+    code = Number(code);
+    if (code === 0) return '☀️';
+    if (code <= 3) return '⛅';
+    if (code === 45 || code === 48) return '🌫️';
+    if (code <= 67) return '🌧️';
+    if (code <= 77) return '❄️';
+    if (code <= 82) return '🌦️';
+    if (code <= 86) return '🌨️';
+    if (code >= 95) return '⛈️';
+    return '🌡️';
+  }
+  const wxMem = {};
+  function wxFetch(lat, lon) {
+    const k = lat.toFixed(2) + ',' + lon.toFixed(2);
+    const hit = wxMem[k];
+    if (hit && Date.now() - hit.at < 600000) return Promise.resolve(hit);
+    const url = 'https://api.open-meteo.com/v1/forecast?latitude=' + lat + '&longitude=' + lon + '&current=temperature_2m,weather_code,wind_speed_10m&wind_speed_unit=ms&timezone=auto';
+    return fetch(url).then(r => r.json()).then(j => {
+      const c = j.current || {};
+      const data = { at: Date.now(), temp: Math.round(c.temperature_2m), code: c.weather_code, wind: Math.round(c.wind_speed_10m || 0) };
+      wxMem[k] = data;
+      return data;
+    });
+  }
   function renderProfile(scr) {
     const s = st(), lg = D.leagues[s.league];
     const acc = s.stats.answers ? Math.round((s.stats.correct / s.stats.answers) * 100) : 0;
@@ -2497,6 +2561,15 @@ function horseModal(id) {
         <button class="icon-btn" id="pSet" aria-label="Настройки">⚙️</button></div>
       ${prem ? `<div class="super-banner" id="pSuper"><div class="t">👑 BuryatGo Super активна</div><div class="d">Действует ${premUntil(s.premium)}${isLifetime(s.premium) ? '' : ' · управление в настройках'}</div></div>`
         : `<div class="super-banner" id="pSuper"><div class="t">👑 Попробуйте BuryatGo Super</div><div class="d">Все модули, двойные Буузы и праздничный дэгэл</div></div>`}
+      <div class="tz-row">
+        <div class="tz-card"><div class="l">Бурятское</div><div class="v" id="clkBuryat">--:--:--</div><div class="s">Улан-Удэ · МСК+5</div></div>
+        <div class="tz-card"><div class="l">Москва</div><div class="v" id="clkMsk">--:--:--</div><div class="s">МСК</div></div>
+      </div>
+      <h2 class="sub fold-h" id="foldWx">Погода в городах России <button type="button" class="fold-caret" data-silent aria-label="Свернуть">▾</button></h2>
+      <div class="fold-body" id="wxBody"><div class="fold-in wx-box">
+        <input id="wxSearch" class="wx-search" type="search" placeholder="Найти город" autocomplete="off">
+        <div class="wx-list" id="wxList"></div>
+      </div></div>
       <h2 class="sub fold-h" id="foldStats">Статистика <button type="button" class="fold-caret" data-silent aria-label="Свернуть">▾</button></h2>
       <div class="fold-body" id="statsBody"><div class="stats-grid fold-in">${stats.map(x => `<div class="stat-box"><div class="i">${x[0]}</div><div class="v">${x[1]}</div><div class="l">${x[2]}</div></div>`).join('')}</div></div>
       <h2 class="sub fold-h" id="foldWeek">Опыт за неделю <button type="button" class="fold-caret" data-silent aria-label="Свернуть">▾</button></h2>
@@ -2530,6 +2603,66 @@ function horseModal(id) {
     bindFold('foldStats', 'statsBody', 'profStats');
     bindFold('foldWeek', 'weekBody', 'profWeek');
     bindFold('foldAch', 'achBody', 'profAch');
+    bindFold('foldWx', 'wxBody', 'profWx');
+    const tick = () => {
+      const b = document.getElementById('clkBuryat'), m = document.getElementById('clkMsk');
+      if (!b || !m) { clearInterval(ui.clkTimer); ui.clkTimer = null; return; }
+      b.textContent = zoneClock('Asia/Irkutsk');
+      m.textContent = zoneClock('Europe/Moscow');
+    };
+    tick();
+    ui.clkTimer = setInterval(tick, 1000);
+    const listEl = document.getElementById('wxList');
+    const searchEl = document.getElementById('wxSearch');
+    let shown = RU_CITIES.slice();
+    let seq = 0;
+    const paint = (cities) => {
+      shown = cities;
+      listEl.innerHTML = cities.map((c, i) => `<div class="wx-row" data-i="${i}"><span class="wx-ic">…</span><b>${esc(c[0])}${c[3] ? `<small>${esc(c[3])}</small>` : ''}</b><span class="t">—</span></div>`).join('') || '<div class="wx-row"><b>Город не найден</b></div>';
+      const token = ++seq;
+      let n = 0;
+      const step = () => {
+        if (token !== seq || !document.getElementById('wxList')) return;
+        const batch = [];
+        while (n < cities.length && batch.length < 4) batch.push(cities[n++]);
+        if (!batch.length) return;
+        Promise.all(batch.map(c => wxFetch(c[1], c[2]).then(d => ({ c, d })).catch(() => ({ c, d: null })))).then(rows => {
+          if (token !== seq || !document.getElementById('wxList')) return;
+          rows.forEach(({ c, d }) => {
+            const i = shown.indexOf(c);
+            const row = listEl.querySelector('[data-i="' + i + '"]');
+            if (!row) return;
+            if (!d || d.temp == null || isNaN(d.temp)) { row.querySelector('.wx-ic').textContent = '—'; row.querySelector('.t').textContent = 'нет данных'; return; }
+            row.querySelector('.wx-ic').textContent = wxEmoji(d.code);
+            row.querySelector('.t').textContent = (d.temp > 0 ? '+' : '') + d.temp + '°';
+          });
+          step();
+        });
+      };
+      step();
+    };
+    paint(RU_CITIES);
+    let findT = 0;
+    searchEl.oninput = () => {
+      const q = searchEl.value.trim().toLowerCase();
+      clearTimeout(findT);
+      if (!q) { paint(RU_CITIES); return; }
+      const local = RU_CITIES.filter(c => c[0].toLowerCase().indexOf(q) >= 0);
+      paint(local);
+      findT = setTimeout(() => {
+        fetch('https://geocoding-api.open-meteo.com/v1/search?name=' + encodeURIComponent(searchEl.value.trim()) + '&count=12&language=ru&format=json')
+          .then(r => r.json()).then(j => {
+            if (searchEl.value.trim().toLowerCase() !== q) return;
+            const extra = (j.results || []).filter(x => x.country_code === 'RU').map(x => [x.name, x.latitude, x.longitude, x.admin1 || '']);
+            const seen = {};
+            const merged = [];
+            local.concat(extra).forEach(c => { const k = c[0] + '|' + (c[3] || ''); if (seen[k]) return; seen[k] = 1; merged.push(c); });
+            const pin = merged.filter(c => c[0] === 'Улан-Удэ' || c[0] === 'Иркутск');
+            const rest = merged.filter(c => c[0] !== 'Улан-Удэ' && c[0] !== 'Иркутск');
+            paint(pin.concat(rest));
+          }).catch(() => {});
+      }, 350);
+    };
   }
 
   function editName() {
