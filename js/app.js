@@ -1,7 +1,7 @@
 /* BuryatGo — логика приложения: навигация, уроки, магазин, профиль, лиги, настройки, paywall */
 (function () {
   'use strict';
-  const APP_VERSION = 'BETA 1.11.60';
+  const APP_VERSION = 'BETA 1.11.61';
   window.BG_APP_VERSION = APP_VERSION;
 
   // Global lesson swipe-down lock
@@ -429,7 +429,7 @@
     for (let i = 0; i < gi; i++) {
       if (!((lessons[D.lessonIndex[i].lesson.id] || {}).done)) { open = false; blockedAt = i; break; }
     }
-    return { done, open, blockedAt, premiumLocked: !!(unit.superOnly || unit.premium) && !S.isPremium(), times: rec ? rec.times : 0 };
+    return { done, open, blockedAt, premiumLocked: !hasModule(unit), times: rec ? rec.times : 0 };
   }
   function currentGi() {
     for (let i = 0; i < D.lessonIndex.length; i++) { const x = lessonState(i); if (!x.done && x.open) return i; }
@@ -443,6 +443,27 @@
       <text x="28" y="33" text-anchor="middle" font-size="14" font-weight="900" fill="#3C3C3C" font-family="sans-serif">${v >= 1 ? '✓' : Math.round(v * 100) + '%'}</text></svg>`;
   }
 
+  function hasModule(unit) {
+    if (!unit || !(unit.superOnly || unit.premium)) return true;
+    if (S.isPremium()) return true;
+    const s = st();
+    return Array.isArray(s.boughtModules) && s.boughtModules.indexOf(unit.id) >= 0;
+  }
+  function dayMods() {
+    const s = st();
+    const today = S.today();
+    if (!s.dayMods || s.dayMods.day !== today || !Array.isArray(s.dayMods.ids)) s.dayMods = { day: today, ids: [] };
+    return s.dayMods;
+  }
+  function moduleAllowedToday(unit) {
+    const d = dayMods();
+    if (d.ids.indexOf(unit.id) >= 0) return true;
+    return d.ids.length < 3;
+  }
+  function markModuleToday(unit) {
+    const d = dayMods();
+    if (d.ids.indexOf(unit.id) < 0) { d.ids.push(unit.id); S.save(); }
+  }
   const NODE_ORN = `<svg class="node-svg" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="14" fill="#FFF6D8" stroke="#B86A12" stroke-width="2"/><path d="M32 8 L36 24 L52 24 L39 34 L44 50 L32 40 L20 50 L25 34 L12 24 L28 24 Z" fill="#E23B3B" stroke="#F6D78A" stroke-width="2" stroke-linejoin="round"/><circle cx="32" cy="30" r="4" fill="#F2C14E"/></svg>`;
   const NODE_FLAKE = `<svg class="node-svg" viewBox="0 0 64 64" aria-hidden="true"><g fill="#fff">${[0,60,120,180,240,300].map(a => `<g transform="rotate(${a} 32 32)"><rect x="30.3" y="7" width="3.4" height="20" rx="1.6"/><path d="M32 14l-6-4 1.6 5.2zM32 14l6-4-1.6 5.2zM32 22l-7-3.2 2 5.4zM32 22l7-3.2-2 5.4z"/></g>`).join('')}<circle cx="32" cy="32" r="3.4"/></g></svg>`;
   const NODE_LOCK = `<svg class="node-svg" viewBox="0 0 64 64" aria-hidden="true"><rect x="16" y="28" width="32" height="24" rx="6" fill="#D7E6F6" stroke="#7E9BBF" stroke-width="3"/><path d="M24 28 V22 a8 8 0 0 1 16 0 V28" fill="none" stroke="#7E9BBF" stroke-width="3"/><circle cx="32" cy="40" r="3" fill="#5C7FA6"/></svg>`;
@@ -454,10 +475,10 @@
     const offsets = [0, 46, 72, 46, 0, -46, -72, -46];
     let gi = 0, html = '';
     D.units.forEach((u, ui_) => {
-      const locked = !!(u.superOnly || u.premium) && !S.isPremium();
-      html += `${u.superOnly && (ui_ === 0 || !D.units[ui_ - 1].superOnly) ? `<div class="super-divider"><span>👑 Модули для Суперпользователей</span><small>Усложнённые уроки · доступны в BuryatGo Super</small></div>` : ''}<section class="unit${u.superOnly ? ' super-unit' : ''}"><div class="unit-head" style="background:${u.color}">
+      const locked = !hasModule(u);
+      html += `${u.superOnly && (ui_ === 0 || !D.units[ui_ - 1].superOnly) ? `<div class="super-divider"><span>👑 Модули для Суперпользователей</span><small>Super за ${fmt(D.prices.sale)} ₽ или один модуль за ${fmt(D.prices.module)} ₽</small></div>` : ''}<section class="unit${u.superOnly ? ' super-unit' : ''}"><div class="unit-head" style="background:${u.color}">
         <div><div class="u-t">Модуль ${ui_ + 1}${u.superOnly ? ' · 👑 SUPER · сложный' : ''}</div><div class="u-n">${esc(u.title)}</div><div class="u-s">${esc(u.subtitle)}</div></div>
-        ${locked ? '<button class="lock-badge" data-pw>👑 SUPER</button>' : `<div class="u-ic">${u.icon}</div>`}</div>
+        ${locked ? `<button class="lock-badge" data-buyu="${u.id}">${fmt(D.prices.module)} ₽</button>` : `<div class="u-ic">${u.icon}</div>`}</div>
         <div class="path">`;
       u.lessons.forEach((l, li) => {
         const x = lessonState(gi);
@@ -478,7 +499,7 @@
     });
     scr.innerHTML = `<div class="view">
       <div class="rb-banner">${gerbSvg()}<div class="rb-t"><b>Буряад Республика</b><span>Буряад хэлэн - манай баялиг</span></div>${flagSvg('waving')}</div>
-      <div class="goal-card">${ring(today / goal, '#FFC800')}<div><b>Дневная цель</b><div class="muted" style="font-weight:700">${today} из ${goal} XP сегодня</div></div></div>
+      <div class="goal-card">${ring(today / goal, '#FFC800')}<div><b>Дневная цель</b><div class="muted" style="font-weight:700">${today} из ${goal} XP сегодня</div><div class="muted" style="font-weight:700">Модули сегодня: ${dayMods().ids.length} из 3</div></div></div>
       ${html}
       <div class="steppe">${STEPPE_SVG}</div>
       <div class="info-plate" role="note"><span class="ip-ic">📣</span><p>В скором времени ожидается обновление приложений. Следите за нами в <b>Telegram</b> или MAX</p></div></div>`;
@@ -487,6 +508,7 @@
     if (mm) mm.onclick = () => mascotTap(mm, mm.parentElement, null);
     const mdw = $('.dog-wrap.map', scr); if (mdw) mdw.onclick = e => { e.stopPropagation(); dogTap(mdw, null); };
     $$('[data-pw]', scr).forEach(b => { b.onclick = () => openPaywall(); });
+    $$('[data-buyu]', scr).forEach(b => { b.onclick = e => { e.stopPropagation(); openModuleOffer(b.getAttribute('data-buyu')); }; });
     const curEl = $('.node-current-ring', scr);
     if (curEl && cur > 1) setTimeout(() => curEl.parentElement.scrollIntoView({ block: 'center', behavior: 'smooth' }), 120);
   }
@@ -500,7 +522,8 @@
       haptic('error');
       return;
     }
-    if (x.premiumLocked) { openPaywall(); return; }
+    if (x.premiumLocked) { openModuleOffer(unit.id); return; }
+    if (!moduleAllowedToday(unit)) { dayLimitModal(); return; }
     const words = lesson.words.map(w => `<span style="display:inline-block;border:2px solid var(--line);border-radius:10px;padding:4px 9px;margin:3px;font-weight:800">${D.words[w].emoji} ${esc(D.words[w].bu)}</span>`).join('');
     const m = openModal(`<div class="big-emo">${unit.icon}</div><h2>${esc(lesson.title)}</h2>
       <p>${esc(unit.title)} · урок ${unit.lessons.indexOf(lesson) + 1} из ${unit.lessons.length}</p>
@@ -544,9 +567,11 @@
 
   function startLesson(gi) {
     const x = lessonState(gi);
-    if (!x.open) { toast('🔒 Сначала пройдите предыдущие модули'); haptic('error'); return; }
-    if (x.premiumLocked) { openPaywall(); return; }
     const unit = D.lessonIndex[gi].unit, lesson = D.lessonIndex[gi].lesson;
+    if (!x.open) { toast('🔒 Сначала пройдите предыдущие модули'); haptic('error'); return; }
+    if (x.premiumLocked) { openModuleOffer(unit.id); return; }
+    if (!moduleAllowedToday(unit)) { dayLimitModal(); return; }
+    markModuleToday(unit);
     ui.lesson = { age: ageOf(), gi, unit, lesson, queue: buildQueue(unit, lesson), done: 0, mistakes: 0, combo: 0, maxCombo: 0, answered: 0, correct: 0,
       cur: null, ready: false, answer: null, checked: false, evaluate: null, finished: false, onContinue: null };
     go('lesson');
@@ -3137,7 +3162,7 @@ function horseModal(id) {
       <h2 class="sub">Оплата и промокоды</h2>
       <div class="set-group dev-pad">
         <div class="dev-row"><input id="payWallet" inputmode="numeric" maxlength="20" placeholder="Кошелёк ЮMoney, 41001…"><button class="btn small blue" id="paySave" type="button">Сохранить</button></div>
-        <div class="muted dock-note">Сюда приходят 999 ₽ за Super. Пока кошелёк пустой, кнопка покупки Super не выдаёт.</div>
+        <div class="muted dock-note">Сюда приходят 499 ₽ за Super или 99 ₽ за один модуль. Пока кошелёк пустой, кнопка покупки не выдаёт.</div>
         <div class="dev-row" style="margin-top:8px"><input id="promoNew" maxlength="24" autocapitalize="characters" placeholder="ПРОМОКОД"><select id="promoType" class="dev-sel"><option value="super">Super</option><option value="buuza">Буузы</option></select><input id="promoAmt" type="number" min="1" placeholder="Сумма" style="max-width:88px"><button class="btn small" id="promoAdd" type="button">Добавить</button></div>
         <div id="promoList" class="muted dock-note">Загрузка промокодов…</div>
       </div>
@@ -3370,40 +3395,59 @@ function horseModal(id) {
   }
 
   function superPrice() {
-    const base = D.prices.lifetime;
+    const list = D.prices.lifetime;
+    const sale = D.prices.sale || list;
     const off = Math.max(0, (st().promoOff && st().promoOff.amount) || 0);
-    return { base, off, price: Math.max(1, base - off) };
+    return { base: list, sale, off, price: Math.max(1, sale - off) };
+  }
+  function dayLimitModal() {
+    const d = dayMods();
+    openModal(`<div class="big-emo">🌙</div><h2>На сегодня хватит</h2>
+      <p>За день можно пройти не больше 3 модулей. Сегодня уже ${d.ids.length} из 3. Завтра откроются следующие.</p>
+      <button class="btn" data-ok>Понятно</button>`, { center: true });
+    $('[data-ok]').onclick = () => closeModal();
+  }
+  function openModuleOffer(unitId) {
+    const unit = D.units.find(u => u.id === unitId);
+    if (!unit) { openPaywall(); return; }
+    const sp = superPrice();
+    const m = openModal(`<div class="big-emo">${unit.icon}</div><h2>${esc(unit.title)}</h2>
+      <p>Этот модуль можно купить отдельно или открыть все сразу в Super.</p>
+      <div class="stack">
+        <button class="btn" id="buyOne">Купить этот модуль · ${fmt(D.prices.module)} ₽</button>
+        <button class="btn gold" id="buyAll">Super навсегда · ${fmt(sp.price)} ₽ <s style="opacity:.7">${fmt(sp.base)}</s></button>
+      </div>`);
+    $('#buyOne', m).onclick = () => startPayment({ type: 'module', unitId: unit.id, title: unit.title });
+    $('#buyAll', m).onclick = () => startPayment({ type: 'super' });
   }
   function openPaywall() {
     if (S.isPremium()) { toast('👑 BuryatGo Super уже активна'); return; }
     const sp = superPrice();
-    const priceHtml = sp.off
-      ? `<span class="pp"><s style="opacity:.55;font-weight:700">${fmt(sp.base)} ₽</s><br>${fmt(sp.price)} ₽<small>со скидкой</small></span>`
-      : `<span class="pp">${fmt(sp.price)} ₽<small>один раз</small></span>`;
+    const priceHtml = `<span class="pp"><s style="opacity:.55;font-weight:700">${fmt(sp.base)} ₽</s><br>${fmt(sp.price)} ₽<small>${sp.off ? 'со скидкой' : 'в игре'}</small></span>`;
     const m = openModal(`<div class="paywall">
       <button class="x-btn" id="pwClose" style="position:absolute;top:14px;left:14px;color:#fff" aria-label="Закрыть">✕</button>
       <div class="pw-hero"><div class="pm">${M.svg({ hat: 'malgai_gold', outfit: 'degel_gold', hand: null, acc: null }, { mood: 'happy', cls: 'wave' })}</div>
         <h1>BuryatGo <span>Super</span></h1><p>Учите бурятский без ограничений — навсегда</p></div>
       <div class="pw-feats">
-        <div class="pw-feat"><div class="fi">🔓</div><div><b>Модули с 4 по 15 (12 модулей)</b><br><small>Бесплатно — модули 1–3. Super открывает все остальные, включая Праздники, Числа, Байкал, Чувства и Путешествие</small></div></div>
+        <div class="pw-feat"><div class="fi">🔓</div><div><b>Модули с 4 по 15 (12 модулей)</b><br><small>Бесплатно — модули 1–3. Super открывает все остальные. Один модуль можно купить за ${fmt(D.prices.module)} ₽</small></div></div>
         <div class="pw-feat"><div class="fi"><img class=bz-ic src=assets/images/buuza-icon.png alt=Буузы draggable=false></div><div><b>Двойные Буузы + 1000 сразу</b><br><small>Бонус 1000 Бууз при покупке, далее ×2 за уроки и серии</small></div></div>
         <div class="pw-feat"><div class="fi">🧥</div><div><b>Праздничный дэгэл</b><br><small>Эксклюзивная одежда для Бато</small></div></div>
         <div class="pw-feat"><div class="fi">❤️</div><div><b>Поддержка языка</b><br><small>Помогаете создавать новые уроки</small></div></div>
       </div>
       <div class="plans">
-        <div class="plan on"><span class="best">Бессрочно</span><span class="radio"></span>
-          <span class="pn"><b>Навсегда</b><small>Единоразовая покупка</small></span>${priceHtml}</div>
+        <div class="plan on"><span class="best">Скидка</span><span class="radio"></span>
+          <span class="pn"><b>Навсегда</b><small>Было ${fmt(sp.base)} ₽</small></span>${priceHtml}</div>
       </div>
       <div class="pw-warn" role="alert">⚠️ <b>Внимание! Покупка является безвозвратной, денежные средства за подписку не возвращаются.</b></div>
       <button class="btn gold" id="pwBuy" data-silent>Оплатить картой ${fmt(sp.price)} ₽</button>
       <div class="pw-promo"><div class="dev-row"><input type="text" id="pwCode" maxlength="24" autocomplete="off" autocapitalize="characters" placeholder="Промокод" aria-label="Промокод"><button class="btn small blue" id="pwApply" type="button">Применить</button></div>
-        <p class="pw-promo-hint">${sp.off ? 'Скидка ' + fmt(sp.off) + ' ₽ уже применена. К оплате ' + fmt(sp.price) + ' ₽.' : 'Промокод даёт скидку на покупку Super'}</p></div>
+        <p class="pw-promo-hint">${sp.off ? 'Скидка ' + fmt(sp.off) + ' ₽ уже применена. К оплате ' + fmt(sp.price) + ' ₽.' : 'Цена в посте 999 ₽. В игре сейчас ' + fmt(sp.sale) + ' ₽. За день можно пройти 3 модуля.'}</p></div>
       <div class="pw-links"><button class="link" id="pwRestore">Восстановить покупки</button></div>
       <p class="pw-legal">Игрок вводит только данные карты. Аккаунт ЮMoney ему не нужен. Деньги приходят на ваш кошелёк. Super включается после оплаты и не возвращается.</p>
     </div>`, { full: true });
     $('#pwClose', m).onclick = () => closeModal();
     $('#pwRestore', m).onclick = restorePurchases;
-    $('#pwBuy', m).onclick = () => startPayment();
+    $('#pwBuy', m).onclick = () => startPayment({ type: 'super' });
     const inp = $('#pwCode', m);
     $('#pwApply', m).onclick = () => applyPromo(inp.value);
     inp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); applyPromo(inp.value); } };
@@ -3447,23 +3491,25 @@ function horseModal(id) {
     sfx('complete'); if (bonus) setTimeout(() => sfx('coin'), 450); haptic('success'); confetti();
     $('[data-ok]', ok).onclick = () => { if (horseState().owned.length || horseState().freeUsed) closeModal(); else horsePicker(() => { if (ui.view !== 'lesson') render(); }); };
   }
-  async function startPayment() {
+  async function startPayment(kind) {
+    kind = kind || { type: 'super' };
     const cfg = await loadPayCfg();
     const wallet = String((cfg && cfg.wallet) || '').replace(/\D/g, '');
-    const sum = superPrice().price;
+    const sum = kind.type === 'module' ? D.prices.module : superPrice().price;
     if (!/^41001\d{6,12}$/.test(wallet)) {
       haptic('error');
       toast('Оплата ещё не подключена. Можно ввести промокод');
       return;
     }
     const label = 'BG' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
-    try { localStorage.setItem(PAY_KEY, JSON.stringify({ label, at: Date.now(), sum })); } catch (e) {}
+    const title = kind.type === 'module' ? ('Модуль: ' + (kind.title || '')) : 'BuryatGo Super';
+    try { localStorage.setItem(PAY_KEY, JSON.stringify({ label, at: Date.now(), sum, kind: kind.type, unitId: kind.unitId || '' })); } catch (e) {}
     const back = 'https://w1stiks.github.io/buryatgo-site/?paysuper=' + encodeURIComponent(label);
     const form = document.createElement('form');
     form.method = 'POST';
     form.action = 'https://yoomoney.ru/quickpay/confirm.xml';
     form.acceptCharset = 'UTF-8';
-    const fields = { receiver: wallet, 'quickpay-form': 'shop', paymentType: 'AC', targets: 'BuryatGo Super', sum: sum + '.00', label, successURL: back };
+    const fields = { receiver: wallet, 'quickpay-form': 'shop', paymentType: 'AC', targets: title, sum: sum + '.00', label, successURL: back };
     Object.keys(fields).forEach(k => {
       const inp = document.createElement('input');
       inp.type = 'hidden'; inp.name = k; inp.value = fields[k];
@@ -3471,6 +3517,17 @@ function horseModal(id) {
     });
     document.body.appendChild(form);
     form.submit();
+  }
+  function grantModule(unitId) {
+    const unit = D.units.find(u => u.id === unitId);
+    const s = st();
+    if (!Array.isArray(s.boughtModules)) s.boughtModules = [];
+    if (s.boughtModules.indexOf(unitId) < 0) s.boughtModules.push(unitId);
+    S.save();
+    closeModal();
+    sfx('complete'); haptic('success'); confetti();
+    toast('🔓 Модуль открыт: ' + (unit ? unit.title : ''));
+    render();
   }
   function consumePayReturn() {
     let label = '';
@@ -3482,6 +3539,13 @@ function horseModal(id) {
     try { localStorage.removeItem(PAY_KEY); } catch (e) {}
     if (!pending || pending.label !== label || Date.now() - pending.at > 45 * 60 * 1000) {
       toast('Оплата не подтвердилась. Если деньги списались, напишите в Telegram');
+      return;
+    }
+    if (pending.kind === 'module' && pending.unitId) {
+      if (hasModule(D.units.find(u => u.id === pending.unitId) || { id: pending.unitId, superOnly: true })) {
+        toast('Этот модуль уже открыт'); return;
+      }
+      grantModule(pending.unitId);
       return;
     }
     if (S.isPremium()) { toast('👑 Super уже активна'); return; }
