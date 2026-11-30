@@ -1,7 +1,7 @@
 /* BuryatGo — логика приложения: навигация, уроки, магазин, профиль, лиги, настройки, paywall */
 (function () {
   'use strict';
-  const APP_VERSION = 'BETA 1.11.43';
+  const APP_VERSION = 'BETA 1.11.44';
   window.BG_APP_VERSION = APP_VERSION;
 
   // Global lesson swipe-down lock
@@ -3056,15 +3056,17 @@ function horseModal(id) {
       <div class="dp-grid">${cells.map(c => `<div class="dp-cell"><small>${c[0]}</small><b>${c[1]}</b></div>`).join('')}</div>
       ${me ? `<div class="dev-row" style="margin-top:12px"><input type="number" id="dpSet" min="0" step="1" value="${st().buzzy}"><button class="btn small blue" id="dpSetBtn">Установить Буузы</button></div>` : '<p class="disclaimer">Баланс можно точно изменить только на устройстве игрока.</p>'}
       <div class="dev-row" style="margin-top:10px"><input id="banReason" placeholder="Причина бана" value="Нарушение правил"></div>
-      <p class="disclaimer">Блокируется аккаунт. IP добавится сам, если игрок сейчас онлайн: ${esc(p.ip || 'пока нет')}</p>
-      <button class="btn red" id="banGo" type="button">Заблокировать аккаунт</button>
+      <p class="disclaimer">Два разных бана. Аккаунт — только этот профиль. IP — любой, кто зайдёт с этого адреса.</p>
+      <button class="btn red" id="banAcc" type="button">Заблокировать аккаунт</button>
+      <button class="btn red" id="banIp" type="button" style="margin-top:8px">Забанить по IP${p.ip ? '' : ' (нет IP)'}</button>
       <button class="btn blue" id="unbanGo" type="button" style="margin-top:8px">Разбанить</button>
       <p class="disclaimer">Удаление — не бан. Профиль пропадает из базы и из списка игроков.</p>
       <button class="btn red" id="wipeGo" type="button">Удалить профиль из базы</button>
       <button class="btn" data-ok style="margin-top:12px">Закрыть</button></div>`);
     $('[data-ok]', m).onclick = closeModal;
     if (me) $('#dpSetBtn', m).onclick = () => { if (setExactBuzzy($('#dpSet', m).value)) { closeModal(); loadDevDock(); } };
-    $('#banGo', m).onclick = () => punishPlayer(p);
+    $('#banAcc', m).onclick = () => punishPlayer(p, 'account');
+    $('#banIp', m).onclick = () => punishPlayer(p, 'ip');
     $('#unbanGo', m).onclick = () => liftBan(p);
     $('#wipeGo', m).onclick = () => purgePlayer(p);
   }
@@ -3095,7 +3097,7 @@ function horseModal(id) {
     BG_CLOUD.readBans().then(list => {
       if (!$('#banBox')) return;
       if (!list.length) { $('#banBox').innerHTML = '<div class="muted dock-note">Банов нет.</div>'; return; }
-      $('#banBox').innerHTML = list.map(b => `<div class="dev-row ban-row"><div><b>${esc(b.name || 'Игрок')}</b><small>${esc(b.ip || b.uid || '')} · ${esc(b.reason || '')}${b.wipe ? ' · удалён' : ''}</small></div><button class="btn small blue" data-unban="${esc(b.id)}" data-uid="${esc(b.uid || '')}" data-ip="${esc(b.ip || '')}">Разбанить</button></div>`).join('');
+      $('#banBox').innerHTML = list.map(b => `<div class="dev-row ban-row"><div><b>${esc(b.name || 'Игрок')}</b><small>${b.kind === 'ip' || (!b.uid && b.ip) ? 'IP ' + esc(b.ip) : 'Аккаунт'} · ${esc(b.reason || '')}</small></div><button class="btn small blue" data-unban="${esc(b.id)}" data-uid="${esc(b.uid || '')}" data-ip="${esc(b.ip || '')}">Разбанить</button></div>`).join('');
       $$('[data-unban]', $('#banBox')).forEach(btn => { btn.onclick = () => liftBan({ id: btn.dataset.unban, uid: btn.dataset.uid, ip: btn.dataset.ip }); });
     }).catch(() => { if ($('#banBox')) $('#banBox').innerHTML = '<div class="muted dock-note">Список банов недоступен. Войдите в аккаунт.</div>'; });
   }
@@ -3123,15 +3125,17 @@ function horseModal(id) {
       loadDevDock();
     } catch (e) { toast(e.message || 'Не удалось удалить профиль'); }
   }
-  async function punishPlayer(p) {
+  async function punishPlayer(p, mode) {
     const C = window.BG_CLOUD;
     if (!C || !C.user()) { toast('Сначала войдите в аккаунт'); return; }
     const reason = ($('#banReason') && $('#banReason').value || '').trim() || 'Нарушение правил';
-    if (!p.uid && !p.id) { toast('У игрока нет аккаунта'); return; }
+    const byIp = mode === 'ip';
+    if (byIp && !p.ip) { toast('IP ещё нет. Игрок должен быть онлайн'); return; }
+    if (!byIp && !p.uid && !p.id) { toast('У игрока нет аккаунта'); return; }
     try {
-      await C.banPlayer({ uid: p.uid || p.id || '', ip: p.ip || '', name: p.name || '', reason });
+      await C.banPlayer({ mode: byIp ? 'ip' : 'account', uid: p.uid || p.id || '', ip: p.ip || '', name: p.name || '', reason });
       closeModal();
-      toast('Аккаунт заблокирован' + (p.ip ? ' · IP тоже' : ''));
+      toast(byIp ? 'IP забанен' : 'Аккаунт заблокирован');
       loadBanBox();
     } catch (e) { toast(e.message || 'Не удалось записать бан'); }
   }

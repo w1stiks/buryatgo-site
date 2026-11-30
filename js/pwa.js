@@ -22,6 +22,18 @@ window.BG_PWA = (function () {
           });
         });
         reg.update().catch(() => {});
+        const look = () => {
+          reg.update().catch(() => {});
+          fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => {
+            const v = j && j.version, cur = window.BG_APP_VERSION || '';
+            if (!v || !cur || v === cur) return;
+            const key = 'bg_upd_' + v;
+            try { if (sessionStorage.getItem(key)) return; sessionStorage.setItem(key, '1'); } catch (e) {}
+            location.reload();
+          }).catch(() => {});
+        };
+        look();
+        setInterval(look, 20000);
       }).catch(() => {});
     });
   }

@@ -401,9 +401,14 @@ window.BG_CLOUD = (function () {
   }
   async function banPlayer(entry) {
     const list = await readBans();
-    const id = entry.uid || ('ip-' + (entry.ip || Date.now()));
-    const row = { id, uid: entry.uid || '', ip: entry.ip || '', name: entry.name || '', reason: entry.reason || 'Нарушение правил', wipe: false, at: Date.now(), by: (sess && sess.login) || '' };
-    await writeBans([row].concat(list.filter(b => b.id !== id && !(row.ip && b.ip === row.ip) && !(row.uid && b.uid === row.uid))));
+    const byIp = entry.mode === 'ip';
+    const uid = byIp ? '' : String(entry.uid || '');
+    const ip = byIp ? String(entry.ip || '') : '';
+    if (byIp && !ip) throw fail('NO_SESSION');
+    if (!byIp && !uid) throw fail('USER_NOT_FOUND');
+    const id = byIp ? ('ip-' + ip) : ('acc-' + uid);
+    const row = { id, uid, ip, kind: byIp ? 'ip' : 'account', name: entry.name || '', reason: entry.reason || 'Нарушение правил', wipe: false, at: Date.now(), by: (sess && sess.login) || '' };
+    await writeBans([row].concat(list.filter(b => b.id !== id)));
     return row;
   }
   async function unban(id) {
