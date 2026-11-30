@@ -1,6 +1,6 @@
 /* BuryatGo service worker: игра открывается и без интернета.
    Свои файлы — из кэша с фоновым обновлением; запросы к серверу аккаунтов не кэшируются. */
-const CACHE = 'buryatgo-v1.11.44-upd';
+const CACHE = 'buryatgo-v1.11.45-bust';
 const CORE = [
   './', 'index.html', 'manifest.webmanifest', 'css/styles.css',
   'js/data.js', 'js/store.js', 'js/cloud-config.js', 'js/cloud.js', 'js/pwa.js',
@@ -35,10 +35,11 @@ self.addEventListener('fetch', e => {
   }
   const code = /\.(js|css|html)$/.test(url.pathname) || /\/$/.test(url.pathname);
   e.respondWith(caches.open(CACHE).then(cache => {
-    const net = fetch(req).then(res => {
+    const fresh = new Request(req.url, { cache: 'reload', credentials: req.credentials });
+    const net = fetch(fresh).then(res => {
       if (res && res.ok && res.type === 'basic') cache.put(req, res.clone());
       return res;
-    }).catch(() => cache.match(req));
+    }).catch(() => cache.match(req, { ignoreSearch: true }));
     if (code) return net;
     return cache.match(req).then(hit => hit || net);
   }));
