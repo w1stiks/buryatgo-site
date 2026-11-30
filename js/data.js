@@ -445,7 +445,6 @@ window.BG_DATA = (function () {
     /* New Year items */
     { id: 'ny_garland', slot: 'ny', name: 'Гирлянда для юрты', price: 500, icon: '💡', desc: 'Светящаяся гирлянда на крышу юрты' },
     { id: 'ny_tree', slot: 'ny', name: 'Уличная новогодняя ёлка', price: 0, icon: '🎄', desc: 'Сруби в зимнем лесу', quest: true },
-    { id: 'ny_garland2', slot: 'ny', name: 'Гирлянда персонажа', price: 300, icon: '✨', desc: 'Праздничный декор' },
     { id: 'ny_sheep', slot: 'ny', wear: true, name: 'Костюм овец', price: 400, icon: '🐑', desc: 'Колпаки Санты на овец' },
     { id: 'ny_horse', slot: 'ny', wear: true, name: 'Костюм лошади', price: 450, icon: '🐴', desc: 'Попона с бубенцами' },
     { id: 'ny_dog', slot: 'ny', wear: true, name: 'Костюм собаки', price: 350, icon: '🐕', desc: 'Свитерок с оленями' },
@@ -513,7 +512,7 @@ window.BG_DATA = (function () {
     words, units, items, itemsById, slots, horses, horsePrice: 1500, luckyHorsePrice: 1000, luckyHorseUnit: 5, horseSell: 750, sheepPrice: 250, dogPrice: 250, kennelPrice: 300, horseCoatPrice: 400, wxSun: [180, 300], wxRain: [10, 20], wxSnow: [25, 40], wxMeltSec: 150, weekStreakBonus: 1000, sheepSell: 125, sheepMax: 13, leagues, botNames, mascotPhrases, achievements, lessonIndex,
     prices: { lifetime: 999 },
     /* Промокоды: код (большими буквами) -> награда. type 'super' — Super навсегда, 'buuza' — Буузы (amount).
-       Каждый код применяется один раз на аккаунт. Меняйте коды здесь перед публикацией в Instagram / MAX. */
+       Каждый код применяется один раз на аккаунт. Меняйте коды здесь перед публикацией в Telegram / MAX. */
     promos: {
       'BAYALIG': { type: 'super' },
       'SAGAALGAN': { type: 'buuza', amount: 300 },

@@ -1,7 +1,7 @@
 /* BuryatGo — логика приложения: навигация, уроки, магазин, профиль, лиги, настройки, paywall */
 (function () {
   'use strict';
-  const APP_VERSION = 'BETA 1.11.47';
+  const APP_VERSION = 'BETA 1.11.48';
   window.BG_APP_VERSION = APP_VERSION;
 
   // Global lesson swipe-down lock
@@ -480,7 +480,7 @@
       <div class="goal-card">${ring(today / goal, '#FFC800')}<div><b>Дневная цель</b><div class="muted" style="font-weight:700">${today} из ${goal} XP сегодня</div></div></div>
       ${html}
       <div class="steppe">${STEPPE_SVG}</div>
-      <div class="info-plate" role="note"><span class="ip-ic">📣</span><p>В скором времени ожидается обновление приложений. Следите за нами в MAX или <b>Instagram</b> (ссылки добавим позже при релизе)</p></div></div>`;
+      <div class="info-plate" role="note"><span class="ip-ic">📣</span><p>В скором времени ожидается обновление приложений. Следите за нами в <b>Telegram</b> или MAX</p></div></div>`;
     $$('.node', scr).forEach(b => { b.onclick = () => openLessonStart(+b.dataset.gi); });
     const mm = $('#mapMascot', scr);
     if (mm) mm.onclick = () => mascotTap(mm, mm.parentElement, null);
@@ -2493,20 +2493,39 @@ function horseModal(id) {
         <button class="icon-btn" id="pSet" aria-label="Настройки">⚙️</button></div>
       ${prem ? `<div class="super-banner" id="pSuper"><div class="t">👑 BuryatGo Super активна</div><div class="d">Действует ${premUntil(s.premium)}${isLifetime(s.premium) ? '' : ' · управление в настройках'}</div></div>`
         : `<div class="super-banner" id="pSuper"><div class="t">👑 Попробуйте BuryatGo Super</div><div class="d">Все модули, двойные Буузы и праздничный дэгэл</div></div>`}
-      <h2 class="sub">Статистика</h2>
-      <div class="stats-grid">${stats.map(x => `<div class="stat-box"><div class="i">${x[0]}</div><div class="v">${x[1]}</div><div class="l">${x[2]}</div></div>`).join('')}</div>
-      <h2 class="sub">Опыт за неделю</h2>
-      <div class="chart">${days.map(d => `<div class="bar ${d.t ? 'today' : ''}"><b>${d.v || ''}</b><i style="height:${Math.max(4, (d.v / max) * 100)}%"></i><span>${WD[S.parseDay(d.k).getDay()]}</span></div>`).join('')}</div>
+      <h2 class="sub fold-h" id="foldStats">Статистика <span class="caret">▾</span></h2>
+      <div class="stats-grid" id="statsBody">${stats.map(x => `<div class="stat-box"><div class="i">${x[0]}</div><div class="v">${x[1]}</div><div class="l">${x[2]}</div></div>`).join('')}</div>
+      <h2 class="sub fold-h" id="foldWeek">Опыт за неделю <span class="caret">▾</span></h2>
+      <div class="chart" id="weekBody">${days.map(d => `<div class="bar ${d.t ? 'today' : ''}"><b>${d.v || ''}</b><i style="height:${Math.max(4, (d.v / max) * 100)}%"></i><span>${WD[S.parseDay(d.k).getDay()]}</span></div>`).join('')}</div>
       <h2 class="sub">Достижения</h2>
       ${D.achievements.map(a => {
         const got = s.unlockedAchievements.indexOf(a.id) >= 0, v = Math.min(a.goal, a.metric(s));
         return `<div class="ach ${got ? 'got' : 'lock'}"><div class="ai">${a.icon}</div><div style="flex:1"><div class="at">${esc(a.title)}</div><div class="ad">${esc(a.desc)}</div>
           <div class="minibar"><i style="width:${(v / a.goal) * 100}%"></i></div></div><div style="font-weight:900;color:var(--muted);font-size:13px">${v}/${a.goal}</div></div>`;
       }).join('')}
+      <h2 class="sub">Наши соцсети</h2>
+      <div class="soc-box">
+        <a class="soc-link" href="https://t.me/buryatgotgk" target="_blank" rel="noopener">Telegram <small>t.me/buryatgotgk</small></a>
+        <a class="soc-link" href="https://max.ru/join/tVj-pG-1Dz7elqrIQWLTCENnxMl7d6deD14s0DZ0apU" target="_blank" rel="noopener">MAX <small>открыть</small></a>
+      </div>
     </div>`;
     $('#pSet').onclick = () => go('settings');
     $('#pName').onclick = editName;
     $('#pSuper').onclick = () => (prem ? go('settings') : openPaywall());
+    const bindFold = (id, body, key) => {
+      const h = document.getElementById(id), b = document.getElementById(body);
+      if (!h || !b) return;
+      const apply = () => {
+        const open = ui[key] !== false;
+        b.hidden = !open;
+        h.classList.toggle('shut', !open);
+        const c = h.querySelector('.caret'); if (c) c.textContent = open ? '▾' : '▸';
+      };
+      apply();
+      h.onclick = () => { ui[key] = ui[key] === false; apply(); };
+    };
+    bindFold('foldStats', 'statsBody', 'profStats');
+    bindFold('foldWeek', 'weekBody', 'profWeek');
   }
 
   function editName() {
@@ -3170,7 +3189,7 @@ function horseModal(id) {
       <div class="pw-warn" role="alert">⚠️ <b>Внимание! Покупка является безвозвратной, денежные средства за подписку не возвращаются.</b></div>
       <button class="btn gold" id="pwBuy" data-silent>Купить навсегда за ${fmt(price)} ₽</button>
       <div class="pw-promo"><div class="dev-row"><input type="text" id="pwCode" maxlength="24" autocomplete="off" autocapitalize="characters" placeholder="Промокод" aria-label="Промокод"><button class="btn small blue" id="pwApply">Применить</button></div>
-        <p class="pw-promo-hint">Промокоды появляются на наших официальных страницах в Instagram или MAX</p></div>
+        <p class="pw-promo-hint">Промокоды появляются на наших официальных страницах в Telegram или MAX</p></div>
       <div class="pw-links"><button class="link" id="pwRestore">Восстановить покупки</button></div>
       <p class="pw-legal">Демо-версия: деньги не списываются. В релизной версии оплата проходит через Google Play. Это разовая покупка без автопродления: Super остаётся с вами навсегда.</p>
     </div>`, { full: true });
