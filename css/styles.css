@@ -2853,7 +2853,23 @@ html body[data-view=profile] .ach.got {
 }
 html body[data-view=profile] .ach .at { color: #FFFFFF !important; }
 html body[data-view=profile] .ach .ad { color: #B8D4FF !important; }
-html body[data-view=profile] .ach .ai { background: #193F85 !important; }
+html body[data-view=profile] .stats-grid,
+html body[data-view=profile] .fold-body,
+html body[data-view=profile] .fold-in,
+html body[data-view=profile] #statsBody,
+html body[data-view=profile] #weekBody,
+html body[data-view=profile] #achBody {
+  background: transparent !important;
+  background-color: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  border: none !important;
+}
+html body[data-view=profile] h2.fold-h .fold-caret {
+  background: #193F85 !important;
+  color: #fff !important;
+  box-shadow: none !important;
+}
 html body[data-view=profile] .ach .minibar { background: rgba(255,255,255,.16) !important; }
 .soc-box { display: flex; flex-direction: column; gap: 8px; margin: 0 0 28px; }
 .soc-link { display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; border-radius: 14px; background: #102A5C; color: #fff !important; font-weight: 800; text-decoration: none; border: 1px solid rgba(255,255,255,.18); }
