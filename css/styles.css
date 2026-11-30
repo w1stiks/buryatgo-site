@@ -2805,7 +2805,10 @@ body.is-hidden .wx-flakes, body.is-hidden .wx-drops { display: none; }
 .node.locked { background: linear-gradient(180deg, #F4FBFF, #C9DBEE) !important; box-shadow: 0 7px 0 #8EACC8 !important; }
 h2.fold-h { cursor: pointer; }
 h2.fold-h .fold-caret { margin-left: auto; width: 34px; height: 34px; border: 0; border-radius: 50%; background: #fff; color: #0F4C9A; font-size: 20px; font-weight: 900; line-height: 1; box-shadow: 0 2px 0 rgba(0,0,0,.2); cursor: pointer; }
-.fold-body.shut { display: none !important; }
+.fold-body.shut,
+html body[data-view=profile] #weekBody.shut,
+html body[data-view=profile] #statsBody.shut,
+html body[data-view="profile"] .chart.shut { display: none !important; }
 .soc-box { display: flex; flex-direction: column; gap: 8px; margin: 0 0 28px; }
 .soc-link { display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; border-radius: 14px; background: #102A5C; color: #fff !important; font-weight: 800; text-decoration: none; border: 1px solid rgba(255,255,255,.18); }
 .soc-link small { color: #B8D4FF; font-weight: 700; }
