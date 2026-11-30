@@ -1,7 +1,7 @@
 /* BuryatGo — логика приложения: навигация, уроки, магазин, профиль, лиги, настройки, paywall */
 (function () {
   'use strict';
-  const APP_VERSION = 'BETA 1.11.42';
+  const APP_VERSION = 'BETA 1.11.43';
   window.BG_APP_VERSION = APP_VERSION;
 
   // Global lesson swipe-down lock
@@ -3056,8 +3056,8 @@ function horseModal(id) {
       <div class="dp-grid">${cells.map(c => `<div class="dp-cell"><small>${c[0]}</small><b>${c[1]}</b></div>`).join('')}</div>
       ${me ? `<div class="dev-row" style="margin-top:12px"><input type="number" id="dpSet" min="0" step="1" value="${st().buzzy}"><button class="btn small blue" id="dpSetBtn">Установить Буузы</button></div>` : '<p class="disclaimer">Баланс можно точно изменить только на устройстве игрока.</p>'}
       <div class="dev-row" style="margin-top:10px"><input id="banReason" placeholder="Причина бана" value="Нарушение правил"></div>
-      <p class="disclaimer">IP: ${esc(p.ip || 'появится, когда игрок будет онлайн')}</p>
-      <button class="btn red" id="banGo" type="button">Забанить по IP</button>
+      <p class="disclaimer">Блокируется аккаунт. IP добавится сам, если игрок сейчас онлайн: ${esc(p.ip || 'пока нет')}</p>
+      <button class="btn red" id="banGo" type="button">Заблокировать аккаунт</button>
       <button class="btn blue" id="unbanGo" type="button" style="margin-top:8px">Разбанить</button>
       <p class="disclaimer">Удаление — не бан. Профиль пропадает из базы и из списка игроков.</p>
       <button class="btn red" id="wipeGo" type="button">Удалить профиль из базы</button>
@@ -3127,11 +3127,11 @@ function horseModal(id) {
     const C = window.BG_CLOUD;
     if (!C || !C.user()) { toast('Сначала войдите в аккаунт'); return; }
     const reason = ($('#banReason') && $('#banReason').value || '').trim() || 'Нарушение правил';
-    if (!p.ip && !p.uid && !p.id) { toast('Нет IP и нет аккаунта'); return; }
+    if (!p.uid && !p.id) { toast('У игрока нет аккаунта'); return; }
     try {
       await C.banPlayer({ uid: p.uid || p.id || '', ip: p.ip || '', name: p.name || '', reason });
       closeModal();
-      toast('Игрок забанен: ' + (p.ip || p.name));
+      toast('Аккаунт заблокирован' + (p.ip ? ' · IP тоже' : ''));
       loadBanBox();
     } catch (e) { toast(e.message || 'Не удалось записать бан'); }
   }
@@ -3712,13 +3712,20 @@ function horseModal(id) {
     } catch (e) { toast(e.message || 'Не удалось запустить ивент'); }
   }
   let nyPollBusy = false;
+  function nyLive(ev) {
+    if (!ev || !ev.on || !ev.id) return false;
+    const start = ev.startAt || ev.at || 0;
+    if (!start) return false;
+    if (start > Date.now()) return true;
+    return Date.now() - start < 180000;
+  }
   async function nyPoll() {
     const C = window.BG_CLOUD;
     if (document.hidden || nyPollBusy || !C || !C.user || !C.user() || !st().onboarded || ui.nyPlaying) return;
     nyPollBusy = true;
     try {
       const ev = await C.readNy();
-      if (ev && ev.on) {
+      if (ev && ev.on && nyLive(ev)) {
         if ((ev.startAt || 0) > Date.now() + 150) scheduleNy(ev);
         else playNyNight(ev);
       }

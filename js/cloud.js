@@ -346,7 +346,12 @@ window.BG_CLOUD = (function () {
     if (!configured() || !sess) return null;
     const t = await token();
     const ev = await request(fsDoc('events/ny'), { cache: 'no-store', headers: { Authorization: 'Bearer ' + t, 'Cache-Control': 'no-cache' } });
-    if (ev.r.ok) return nyFromFields(ev.j.fields) || { on: false, id: '', at: 0, startAt: 0 };
+    if (ev.r.ok) {
+      const n = nyFromFields(ev.j.fields) || { on: false, id: '', at: 0, startAt: 0 };
+      const start = n.startAt || n.at || 0;
+      if (n.on && start && start < Date.now() - 180000) n.on = false;
+      return n;
+    }
     if (Date.now() - nySlowAt < 2000) return nySlowCache;
     nySlowAt = Date.now();
     let best = null, page = '';
@@ -357,7 +362,7 @@ window.BG_CLOUD = (function () {
       if (!r.ok) break;
       (j.documents || []).forEach(d => {
         const n = nyFromFields(d.fields);
-        if (n && n.on && (!best || n.at > best.at)) best = n;
+        if (n && n.on && n.at && Date.now() - n.at < 180000 && (!best || n.at > best.at)) best = n;
       });
       page = j.nextPageToken;
       if (!page) break;
