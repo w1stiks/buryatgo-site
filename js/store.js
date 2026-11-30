@@ -90,7 +90,7 @@ window.BG_STORE = (function () {
     if (!st.datsan || typeof st.datsan !== 'object') st.datsan = { offers: 0, recent: [], flags: [], khiiLast: 0 };
     if (!Array.isArray(st.datsan.flags)) st.datsan.flags = [];
     if (!Array.isArray(st.datsan.recent)) st.datsan.recent = [];
-    if (!st.buuzInit) { st.buuzInit = 1; if (st.owned.indexOf('buuza_plate') >= 0 && !st.buuz) st.buuz = 5; }
+    if (st.equip.hand === 'hete' || st.equip.hand === 'buuza_plate') st.equip.hand = null;
     return st;
   }
 

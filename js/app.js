@@ -1,7 +1,7 @@
 /* BuryatGo — логика приложения: навигация, уроки, магазин, профиль, лиги, настройки, paywall */
 (function () {
   'use strict';
-  const APP_VERSION = 'BETA 1.11.46';
+  const APP_VERSION = 'BETA 1.11.47';
   window.BG_APP_VERSION = APP_VERSION;
 
   // Global lesson swipe-down lock
@@ -858,8 +858,8 @@
     if (!s.modRewards) s.modRewards = {};
     if (doneUnits >= 3 && !s.modRewards.free3) {
       s.modRewards.free3 = true;
-      s.buzzy += 25000; s.buzzyEarned += 25000;
-      setTimeout(() => { toast('🎉 3 модуля пройдены! +25 000 Бууз'); confetti(); }, 2000);
+      s.buzzy += 1000; s.buzzyEarned += 1000;
+      setTimeout(() => { toast('🎉 3 модуля пройдены! +1 000 Бууз'); confetti(); }, 2000);
     }
     const horseGift = grantModuleHorse();
     if (horseGift) setTimeout(() => { toast('🐎 За 3 модуля вам достался конь: ' + horseGift.name + '!'); confetti(); }, 2800);
@@ -951,14 +951,13 @@
       if (s.unlockedAchievements.indexOf(a.id) < 0 && a.metric(s) >= a.goal) {
         s.unlockedAchievements.push(a.id);
         s.buzzy += 20; s.buzzyEarned += 20;
-        s.buuz = Math.min(99, (s.buuz || 0) + 2); if (s.owned.indexOf('buuza_plate') < 0) s.owned.push('buuza_plate');
         got.push(a);
       }
     });
     if (!got.length) return;
     S.save();
     renderTop();
-    got.forEach((a, i) => setTimeout(() => { toast(a.icon + ' Достижение «' + a.title + '»! +20 <img class=bz-ic src=assets/images/buuza-icon.png alt=Буузы draggable=false> · 🥟 +2', 2600); sfx('coin'); bump('tBuzzy'); }, i * 2800 + 400));
+    got.forEach((a, i) => setTimeout(() => { toast(a.icon + ' Достижение «' + a.title + '»! +20 <img class=bz-ic src=assets/images/buuza-icon.png alt=Буузы draggable=false>', 2600); sfx('coin'); bump('tBuzzy'); }, i * 2800 + 400));
   }
 
   /* ───────────────── Магазин персонажа ───────────────── */
@@ -1385,7 +1384,6 @@
   function heldCup() { const it = D.itemsById[st().equip.hand]; return it && it.cup ? it : null; }
   function mascotTap(hold, box, talk) {
     if (ui.ritual || ui.riding || ui.skating || ui.sheltered || ui.eating) return;
-    if (st().equip.hand === 'buuza_plate') { if ((st().buuz || 0) > 0) eatBuuz(hold); else { toast('🍽️ Тарелка пуста — докупите буузы: Магазин → 🥟 Еда'); haptic('light'); } return; }
     const cup = heldCup();
     if (cup && !isCupEmpty(cup.id)) { ritual(hold, box); return; }
     if (cup) { toast('🥣 ' + esc(cup.name) + ' пуста — наполните её в магазине за ' + D.cupRefill + ' ' + BZI); haptic('light'); }
