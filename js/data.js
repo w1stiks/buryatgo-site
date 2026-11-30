@@ -128,7 +128,28 @@ window.BG_DATA = (function () {
     taban:     { bu: 'Табан',      ru: 'Пять',     emoji: '5️⃣' },
     udur:      { bu: 'Үдэр',       ru: 'День',     emoji: '☀️' },
     hara_m:    { bu: 'Һара',       ru: 'Месяц',    emoji: '🌙', note: 'Также «луна». Не путайте с «Хара» — чёрный.' },
-    jel:       { bu: 'Жэл',        ru: 'Год',      emoji: '📅' }
+    jel:       { bu: 'Жэл',        ru: 'Год',      emoji: '📅' },
+    b_haalga:  { bu: 'Һаалга',    ru: 'Дверь',   emoji: '🚪', note: '«Һаалга нээхэ» — открыть дверь.' },
+    b_sonkho:  { bu: 'Сонхо',     ru: 'Окно',    emoji: '🪟', note: 'Короткое слово, ударение на первый слог.' },
+    b_gal:     { bu: 'Гал',       ru: 'Огонь',   emoji: '🔥', note: 'Очаг в юрте — центр дома.' },
+    b_shala:   { bu: 'Шала',      ru: 'Пол',     emoji: '🪵', note: 'В юрте пол закрывают войлоком.' },
+    b_khubsar: { bu: 'Хүбсэр',    ru: 'Ковёр',   emoji: '🧶', note: 'На пол стелют узорный ковёр.' },
+    b_tengeri: { bu: 'Тэнгэри',   ru: 'Небо',    emoji: '🌌', note: '«Хөхэ тэнгэри» — синее небо.' },
+    b_odon:    { bu: 'Одон',      ru: 'Звезда',  emoji: '⭐', note: 'Ночью над степью много одон.' },
+    b_uulen:   { bu: 'Үүлэн',     ru: 'Облако',  emoji: '☁️', note: 'Буква «Ү» как немецкая ü.' },
+    b_ugloe:   { bu: 'Үглөө',     ru: 'Утро',    emoji: '🌅', note: 'Долгое «өө» тянется.' },
+    b_udeshe:  { bu: 'Үдэшэ',     ru: 'Вечер',   emoji: '🌆', note: 'Время после захода солнца.' },
+    b_huni:    { bu: 'Һүни',      ru: 'Ночь',    emoji: '🌙', note: '«Һ» — мягкий выдох.' },
+    b_odoo:    { bu: 'Одоо',      ru: 'Сейчас',  emoji: '⏱️', note: '«Одоо ябанаб» — сейчас иду.' },
+    b_zahaa:   { bu: 'Захаа',     ru: 'Рынок',   emoji: '🏪', note: 'Городской рынок, базар.' },
+    b_abaha:   { bu: 'Абаха',     ru: 'Брать',   emoji: '🛒', note: 'Также «покупать».' },
+    b_zaraha:  { bu: 'Зараха',    ru: 'Продавать', emoji: '💰', note: '«Бууза зараха» — продавать буузы.' },
+    b_mungen:  { bu: 'Мүнгэн',    ru: 'Деньги',  emoji: '🪙', note: '«Мүнгэн үгы» — нет денег.' },
+    b_une:     { bu: 'Үнэ',       ru: 'Цена',    emoji: '🏷️', note: 'Короткое слово.' },
+    b_nukher:  { bu: 'Нүхэр',     ru: 'Друг',    emoji: '🤝', note: 'Близкий друг, товарищ.' },
+    b_ailshan: { bu: 'Айлшан',    ru: 'Гость',   emoji: '👋', note: 'Гостя встречают чаем.' },
+    b_hamta:   { bu: 'Хамта',     ru: 'Вместе',  emoji: '👥', note: '«Хамта ябаха» — идти вместе.' },
+    b_erekhe:  { bu: 'Ерэхэ',     ru: 'Приходить', emoji: '🚶', note: '«Би ерэнэб» — я приду.' }
   };
 
   const units = [
@@ -358,6 +379,86 @@ window.BG_DATA = (function () {
           phrases: [
             { bu: ['Шэнэ', 'ном'], ru: ['Новая', 'книга'] },
             { bu: ['Минии', 'дэбтэр'], ru: ['Моя', 'тетрадь'] }
+          ] }
+      ]
+    },
+    {
+      id: 'u17', title: 'В юрте', subtitle: 'Һаалга, сонхо, гал…',
+      color: '#C2410C', shade: '#9A3412', premium: true, superOnly: true, hard: true, icon: '🛖',
+      lessons: [
+        { id: 'u17l1', title: 'Дверь и окно', words: ['b_haalga', 'b_sonkho', 'b_gal'], review: ['geer'],
+          phrases: [
+            { bu: ['Һаалга', 'нээхэ'], ru: ['Открыть', 'дверь'] },
+            { bu: ['Гал', 'асааха'], ru: ['Разжечь', 'огонь'] }
+          ] },
+        { id: 'u17l2', title: 'Пол и ковёр', words: ['b_shala', 'b_khubsar'], review: ['b_haalga', 'b_sonkho'],
+          phrases: [
+            { bu: ['Хүбсэр', 'дээрэ'], ru: ['На', 'ковре'] },
+            { bu: ['Минии', 'гэр'], ru: ['Мой', 'дом'] }
+          ] }
+      ]
+    },
+    {
+      id: 'u18', title: 'Небо', subtitle: 'Тэнгэри, одон, үүлэн…',
+      color: '#1D4ED8', shade: '#1E3A8A', premium: true, superOnly: true, hard: true, icon: '🌌',
+      lessons: [
+        { id: 'u18l1', title: 'Над степью', words: ['b_tengeri', 'b_odon', 'b_uulen'], review: ['naran'],
+          phrases: [
+            { bu: ['Хөхэ', 'тэнгэри'], ru: ['Синее', 'небо'] },
+            { bu: ['Одон', 'үзэнэб'], ru: ['Вижу', 'звезду'] }
+          ] },
+        { id: 'u18l2', title: 'Солнце и облако', words: ['b_uulen'], review: ['b_tengeri', 'b_odon', 'naran'],
+          phrases: [
+            { bu: ['Үүлэн', 'бии'], ru: ['Есть', 'облако'] },
+            { bu: ['Наран', 'гарана'], ru: ['Солнце', 'встаёт'] }
+          ] }
+      ]
+    },
+    {
+      id: 'u19', title: 'Утро и вечер', subtitle: 'Үглөө, үдэшэ, һүни…',
+      color: '#B45309', shade: '#92400E', premium: true, superOnly: true, hard: true, icon: '🌅',
+      lessons: [
+        { id: 'u19l1', title: 'Когда', words: ['b_ugloe', 'b_udeshe', 'b_huni'], review: ['udur'],
+          phrases: [
+            { bu: ['Үглөө', 'болобо'], ru: ['Наступило', 'утро'] },
+            { bu: ['Һүни', 'болобо'], ru: ['Наступила', 'ночь'] }
+          ] },
+        { id: 'u19l2', title: 'Сейчас', words: ['b_odoo'], review: ['b_ugloe', 'b_udeshe', 'b_huni'],
+          phrases: [
+            { bu: ['Одоо', 'ябанаб'], ru: ['Сейчас', 'иду'] },
+            { bu: ['Үдэшэ', 'болобо'], ru: ['Наступил', 'вечер'] }
+          ] }
+      ]
+    },
+    {
+      id: 'u20', title: 'На рынке', subtitle: 'Захаа, мүнгэн, үнэ…',
+      color: '#0F766E', shade: '#115E59', premium: true, superOnly: true, hard: true, icon: '🏪',
+      lessons: [
+        { id: 'u20l1', title: 'Базар', words: ['b_zahaa', 'b_abaha', 'b_zaraha'], review: ['buuza'],
+          phrases: [
+            { bu: ['Захаада', 'ябанаб'], ru: ['Иду', 'на', 'рынок'] },
+            { bu: ['Бууза', 'зараха'], ru: ['Продавать', 'буузы'] }
+          ] },
+        { id: 'u20l2', title: 'Деньги', words: ['b_mungen', 'b_une'], review: ['b_zahaa', 'b_abaha'],
+          phrases: [
+            { bu: ['Үнэ', 'хэдэн?'], ru: ['Сколько', 'стоит?'] },
+            { bu: ['Мүнгэн', 'үгы'], ru: ['Нет', 'денег'] }
+          ] }
+      ]
+    },
+    {
+      id: 'u21', title: 'Друзья', subtitle: 'Нүхэр, айлшан, хамта…',
+      color: '#BE185D', shade: '#9D174D', premium: true, superOnly: true, hard: true, icon: '🤝',
+      lessons: [
+        { id: 'u21l1', title: 'Кто пришёл', words: ['b_nukher', 'b_ailshan', 'b_erekhe'], review: ['nere'],
+          phrases: [
+            { bu: ['Минии', 'нүхэр'], ru: ['Мой', 'друг'] },
+            { bu: ['Айлшан', 'ерэнэ'], ru: ['Гость', 'приходит'] }
+          ] },
+        { id: 'u21l2', title: 'Вместе', words: ['b_hamta'], review: ['b_nukher', 'b_ailshan', 'b_erekhe'],
+          phrases: [
+            { bu: ['Хамта', 'ябаха'], ru: ['Идти', 'вместе'] },
+            { bu: ['Нүхэр', 'ерэхэ'], ru: ['Друг', 'придёт'] }
           ] }
       ]
     }

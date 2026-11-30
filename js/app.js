@@ -1,7 +1,7 @@
 /* BuryatGo — логика приложения: навигация, уроки, магазин, профиль, лиги, настройки, paywall */
 (function () {
   'use strict';
-  const APP_VERSION = 'BETA 1.11.61';
+  const APP_VERSION = 'BETA 1.11.62';
   window.BG_APP_VERSION = APP_VERSION;
 
   // Global lesson swipe-down lock
@@ -456,11 +456,17 @@
     return s.dayMods;
   }
   function moduleAllowedToday(unit) {
+    if (S.isPremium()) return true;
     const d = dayMods();
     if (d.ids.indexOf(unit.id) >= 0) return true;
+    const done = unit.lessons.every(l => ((st().lessons || {})[l.id] || {}).done);
+    if (done) return true;
     return d.ids.length < 3;
   }
   function markModuleToday(unit) {
+    if (S.isPremium()) return;
+    const done = unit.lessons.every(l => ((st().lessons || {})[l.id] || {}).done);
+    if (done) return;
     const d = dayMods();
     if (d.ids.indexOf(unit.id) < 0) { d.ids.push(unit.id); S.save(); }
   }
@@ -3403,7 +3409,7 @@ function horseModal(id) {
   function dayLimitModal() {
     const d = dayMods();
     openModal(`<div class="big-emo">🌙</div><h2>На сегодня хватит</h2>
-      <p>За день можно пройти не больше 3 модулей. Сегодня уже ${d.ids.length} из 3. Завтра откроются следующие.</p>
+      <p>Без Super за день можно начать только 3 новых модуля. Сегодня уже ${d.ids.length} из 3. Старые модули можно повторять. Super снимает лимит.</p>
       <button class="btn" data-ok>Понятно</button>`, { center: true });
     $('[data-ok]').onclick = () => closeModal();
   }
@@ -3429,7 +3435,7 @@ function horseModal(id) {
       <div class="pw-hero"><div class="pm">${M.svg({ hat: 'malgai_gold', outfit: 'degel_gold', hand: null, acc: null }, { mood: 'happy', cls: 'wave' })}</div>
         <h1>BuryatGo <span>Super</span></h1><p>Учите бурятский без ограничений — навсегда</p></div>
       <div class="pw-feats">
-        <div class="pw-feat"><div class="fi">🔓</div><div><b>Модули с 4 по 15 (12 модулей)</b><br><small>Бесплатно — модули 1–3. Super открывает все остальные. Один модуль можно купить за ${fmt(D.prices.module)} ₽</small></div></div>
+        <div class="pw-feat"><div class="fi">🔓</div><div><b>Все модули после третьего</b><br><small>Бесплатно — модули 1–3, и не больше 3 новых в день. Super снимает лимит и открывает остальные. Один модуль можно купить за ${fmt(D.prices.module)} ₽</small></div></div>
         <div class="pw-feat"><div class="fi"><img class=bz-ic src=assets/images/buuza-icon.png alt=Буузы draggable=false></div><div><b>Двойные Буузы + 1000 сразу</b><br><small>Бонус 1000 Бууз при покупке, далее ×2 за уроки и серии</small></div></div>
         <div class="pw-feat"><div class="fi">🧥</div><div><b>Праздничный дэгэл</b><br><small>Эксклюзивная одежда для Бато</small></div></div>
         <div class="pw-feat"><div class="fi">❤️</div><div><b>Поддержка языка</b><br><small>Помогаете создавать новые уроки</small></div></div>
