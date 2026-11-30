@@ -390,7 +390,7 @@ window.BG_DATA = (function () {
     { id: 'fox_hat',      slot: 'hat',    name: 'Лисья шапка',       price: 380, color: '#D9480F', desc: 'Зимняя шапка с мехом — тёплая и нарядная' },
     { id: 'headband',     slot: 'hat',    name: 'Повязка с орнаментом', price: 70,  color: '#1F5DB8', desc: 'Лёгкая повязка с золотым узором' },
     { id: 'straw',        slot: 'hat',    name: 'Соломенная шляпа',  price: 120, color: '#E9C46A', desc: 'Для летнего сенокоса в степи' },
-    { id: 'newyear',      slot: 'hat',    name: 'Новогодняя шапка',  price: 200, color: '#E03131', desc: 'С пушистым помпоном и звёздочкой' },
+    { id: 'newyear',      slot: 'hat', cat: 'ny', name: 'Новогодняя шапка',  price: 200, color: '#E03131', desc: 'С пушистым помпоном и звёздочкой' },
     { id: 'toortsog',     slot: 'hat',    name: 'Тоорцог',             price: 350, color: '#C92A2A', desc: 'Круглая степная шапка с лентами' },
     { id: 'hasarta',      slot: 'hat',    name: 'Хасарта малгай',     price: 450, color: '#1D5FBF', desc: 'Зимний малгай с меховыми наушниками' },
     { id: 'duulga',       slot: 'hat',    name: 'Шлем батора',        price: 750, color: '#ADB5BD', desc: 'Стальной дуулга с красным плюмажем' },
