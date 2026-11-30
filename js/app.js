@@ -1,7 +1,7 @@
 /* BuryatGo — логика приложения: навигация, уроки, магазин, профиль, лиги, настройки, paywall */
 (function () {
   'use strict';
-  const APP_VERSION = 'BETA 1.11.49';
+  const APP_VERSION = 'BETA 1.11.50';
   window.BG_APP_VERSION = APP_VERSION;
 
   // Global lesson swipe-down lock
@@ -2497,10 +2497,10 @@ function horseModal(id) {
         <button class="icon-btn" id="pSet" aria-label="Настройки">⚙️</button></div>
       ${prem ? `<div class="super-banner" id="pSuper"><div class="t">👑 BuryatGo Super активна</div><div class="d">Действует ${premUntil(s.premium)}${isLifetime(s.premium) ? '' : ' · управление в настройках'}</div></div>`
         : `<div class="super-banner" id="pSuper"><div class="t">👑 Попробуйте BuryatGo Super</div><div class="d">Все модули, двойные Буузы и праздничный дэгэл</div></div>`}
-      <h2 class="sub fold-h" id="foldStats">Статистика <span class="caret">▾</span></h2>
-      <div class="stats-grid" id="statsBody">${stats.map(x => `<div class="stat-box"><div class="i">${x[0]}</div><div class="v">${x[1]}</div><div class="l">${x[2]}</div></div>`).join('')}</div>
-      <h2 class="sub fold-h" id="foldWeek">Опыт за неделю <span class="caret">▾</span></h2>
-      <div class="chart" id="weekBody">${days.map(d => `<div class="bar ${d.t ? 'today' : ''}"><b>${d.v || ''}</b><i style="height:${Math.max(4, (d.v / max) * 100)}%"></i><span>${WD[S.parseDay(d.k).getDay()]}</span></div>`).join('')}</div>
+      <h2 class="sub fold-h" id="foldStats">Статистика <button type="button" class="fold-caret" data-silent aria-label="Свернуть">▾</button></h2>
+      <div class="stats-grid fold-body" id="statsBody">${stats.map(x => `<div class="stat-box"><div class="i">${x[0]}</div><div class="v">${x[1]}</div><div class="l">${x[2]}</div></div>`).join('')}</div>
+      <h2 class="sub fold-h" id="foldWeek">Опыт за неделю <button type="button" class="fold-caret" data-silent aria-label="Свернуть">▾</button></h2>
+      <div class="chart fold-body" id="weekBody">${days.map(d => `<div class="bar ${d.t ? 'today' : ''}"><b>${d.v || ''}</b><i style="height:${Math.max(4, (d.v / max) * 100)}%"></i><span>${WD[S.parseDay(d.k).getDay()]}</span></div>`).join('')}</div>
       <h2 class="sub">Достижения</h2>
       ${D.achievements.map(a => {
         const got = s.unlockedAchievements.indexOf(a.id) >= 0, v = Math.min(a.goal, a.metric(s));
@@ -2521,12 +2521,11 @@ function horseModal(id) {
       if (!h || !b) return;
       const apply = () => {
         const open = ui[key] !== false;
-        b.hidden = !open;
-        h.classList.toggle('shut', !open);
-        const c = h.querySelector('.caret'); if (c) c.textContent = open ? '▾' : '▸';
+        b.classList.toggle('shut', !open);
+        const c = h.querySelector('.fold-caret'); if (c) c.textContent = open ? '▾' : '▸';
       };
       apply();
-      h.onclick = () => { ui[key] = ui[key] === false; apply(); };
+      h.onclick = () => { ui[key] = !(ui[key] !== false); apply(); };
     };
     bindFold('foldStats', 'statsBody', 'profStats');
     bindFold('foldWeek', 'weekBody', 'profWeek');
