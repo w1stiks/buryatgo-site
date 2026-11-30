@@ -1,7 +1,7 @@
 /* BuryatGo — логика приложения: навигация, уроки, магазин, профиль, лиги, настройки, paywall */
 (function () {
   'use strict';
-  const APP_VERSION = 'BETA 1.11.48';
+  const APP_VERSION = 'BETA 1.11.49';
   window.BG_APP_VERSION = APP_VERSION;
 
   // Global lesson swipe-down lock
@@ -661,11 +661,15 @@
     $('#sNext').onclick = () => { sh.classList.remove('show'); nextExercise(); };
   }
 
+  function sayLocked() {
+    if (A && A.playing && A.playing()) { toast('Ещё идёт звук'); return true; }
+    return false;
+  }
   function bindSay(root, text, audio) {
     const say = $('[data-say]', root), slow = $('[data-slow]', root);
     const anim = b => { b.classList.remove('playing'); void b.offsetWidth; b.classList.add('playing'); };
-    if (say) say.onclick = () => { anim(say); speak(text, false, audio); };
-    if (slow) slow.onclick = () => { anim(slow); speak(text, true, audio); };
+    if (say) say.onclick = () => { if (sayLocked()) return; anim(say); speak(text, false, audio); };
+    if (slow) slow.onclick = () => { if (sayLocked()) return; anim(slow); speak(text, true, audio); };
   }
 
   function bindChoice(root, sel, correctId, info, onPick) {
@@ -1156,7 +1160,7 @@
     speak(text, false, audio, done);
   }
   const kSpk = () => '<button class="k-spk" data-silent data-ksay aria-label="Прослушать">🔊</button>';
-  function kBindSay(root, w) { $$('[data-ksay]', root).forEach(b => { b.onclick = e => { e.stopPropagation(); clearTimeout(kVoiceT); speak(w.bu, false, audioOf(w)); b.classList.remove('ping'); void b.offsetWidth; b.classList.add('ping'); }; }); }
+  function kBindSay(root, w) { $$('[data-ksay]', root).forEach(b => { b.onclick = e => { e.stopPropagation(); if (sayLocked()) return; clearTimeout(kVoiceT); speak(w.bu, false, audioOf(w)); b.classList.remove('ping'); void b.offsetWidth; b.classList.add('ping'); }; }); }
   function exKidsIntro(ex, root, foot) {
     const w = D.words[ex.w];
     root.innerHTML = `<div class="k-wrap"><div class="k-head">👂</div><button class="k-pic big" data-ksay data-silent>${w.emoji || '🔊'}</button><div class="k-meaning">${esc(w.ru || '')}</div>${kSpk()}</div>`;
@@ -1186,7 +1190,7 @@
         const side = b.dataset.side;
         $$(`.row-opt[data-side="${side}"]`, root).forEach(x => x.classList.remove('sel'));
         b.classList.add('sel');
-        if (side === 'l') { selL = b; const w = D.words[b.dataset.id]; clearTimeout(kVoiceT); speak(w.bu, false, audioOf(w)); } else selR = b;
+        if (side === 'l') { selL = b; if (!sayLocked()) { const w = D.words[b.dataset.id]; clearTimeout(kVoiceT); speak(w.bu, false, audioOf(w)); } } else selR = b;
         if (!selL || !selR) return;
         const a = selL, c = selR; selL = selR = null; a.classList.remove('sel'); c.classList.remove('sel');
         if (a.dataset.id === c.dataset.id) {
@@ -1217,7 +1221,7 @@
   function stdHint(ex, root) {
     const w = ex.w && D.words[ex.w]; if (!w || ex.type === 'intro') return;
     root.insertAdjacentHTML('afterbegin', '<button class="v-hint" data-silent id="vHint">🗣️ Подсказка</button>');
-    $('#vHint', root).onclick = e => { e.stopPropagation(); speak(w.bu, true, audioOf(w)); };
+    $('#vHint', root).onclick = e => { e.stopPropagation(); if (sayLocked()) return; speak(w.bu, true, audioOf(w)); };
   }
 
   /* ───────── v1.15: юрта изнутри и «Шагай наадан» ───────── */
@@ -2297,11 +2301,11 @@
     else if (it.food) { s.buuz = Math.min(99, (s.buuz || 0) + it.food); s.equip.hand = 'buuza_plate'; }
     else if (it.offer) { s.offerInv = s.offerInv || {}; s.offerInv[it.offer] = Math.min(99, (s.offerInv[it.offer] || 0) + (it.qty || 1)); }
     else if (it.consumable) { s.freezes = Math.min(2, s.freezes + 1); }
-    else { if (s.owned.indexOf(it.id) < 0) s.owned.push(it.id); if (it.dog && s.nyInstalled) delete s.nyInstalled.ny_dog; if (it.slot !== 'ny') s.equip[it.slot] = it.id; if (it.id === 'ny_dog') { s.equip.dhat = null; s.equip.dacc = null; s.equip.dcoat = null; if (!s.nyInstalled) s.nyInstalled = {}; s.nyInstalled.ny_dog = true; } if (it.cup) cupsState()[it.id] = true; if (it.plate) s.buuz = Math.min(99, (s.buuz || 0) + it.plate); }
+    else { if (s.owned.indexOf(it.id) < 0) s.owned.push(it.id); if (it.slot === 'ny') { if (!s.nyInstalled) s.nyInstalled = {}; s.nyInstalled[it.id] = true; if (it.id === 'ny_dog') { s.equip.dhat = null; s.equip.dacc = null; s.equip.dcoat = null; } } else { if (it.dog && s.nyInstalled) delete s.nyInstalled.ny_dog; s.equip[it.slot] = it.id; if (it.style === 'pants') { s.equip.pants = it.id; s.equip.degel = null; } if (it.style === 'vest') { s.equip.vest = it.id; s.equip.degel = null; } if (it.style === 'degel') s.equip.degel = it.id; } if (it.cup) cupsState()[it.id] = true; if (it.plate) s.buuz = Math.min(99, (s.buuz || 0) + it.plate); }
     S.save();
     closeModal();
     sfx('coin'); haptic('success'); confetti();
-    toast(it.revive ? '❤️‍🔥 Огонёк возрождён! Серия: ' + s.streak : it.food ? '🥟 +' + it.food + ' бууз · на тарелке: ' + s.buuz + '. Нажмите на Бато!' : it.offer ? '🛕 ' + esc(it.name) + ' — в сумке! Отнесите в Иволгинский дацан' : it.consumable ? '🧊 Заморозка серии куплена!' : '🎉 Куплено: ' + esc(it.name));
+    toast(it.revive ? '❤️‍🔥 Огонёк возрождён! Серия: ' + s.streak : it.food ? '🥟 +' + it.food + ' бууз' : it.offer ? '🛕 ' + esc(it.name) + ' — в сумке! Отнесите в Иволгинский дацан' : it.consumable ? '🧊 Заморозка серии куплена!' : '🎉 Куплено и надето: ' + esc(it.name));
     refreshShop(true);
     checkAchievements();
   }

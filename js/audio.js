@@ -90,7 +90,7 @@ window.BG_AUDIO = (function () {
   function ttsText(t) {
     return String(t).replace(/Һ/g, 'Х').replace(/һ/g, 'х').replace(/Ү/g, 'У').replace(/ү/g, 'у').replace(/Ө/g, 'О').replace(/ө/g, 'о');
   }
-  let recorded = null, playToken = 0;
+  let recorded = null, playToken = 0, voiceUntil = 0;
   const missingAudio = {};
   /* Два голоса: «Женский» (Irina — по умолчанию) и «Мужской» (Pavel). На Android — подбор среди установленных голосов. */
   const FEMALE = /irina|ирина|milena|милена|svetlana|светлана|dariya|дария|anna|анна|female|женск/i;
@@ -243,7 +243,10 @@ window.BG_AUDIO = (function () {
             if (el.error && el.error.code === 1) return;
             next();
           };
-          el.onended = () => { if (token === playToken) fireEnd(); };
+          el.onended = () => { if (token === playToken) { voiceUntil = 0; fireEnd(); } };
+          const arm = () => { voiceUntil = Date.now() + ((el.duration && isFinite(el.duration) ? el.duration * 1000 : 2200) + 200); };
+          el.onloadedmetadata = arm;
+          voiceUntil = Date.now() + 2200;
           const pr = el.play();
           if (pr && pr.catch) pr.catch(err => {
             if (done || token !== playToken) return;
@@ -279,7 +282,8 @@ window.BG_AUDIO = (function () {
         const p = pickVoice(g);
         if (p.v) u.voice = p.v;
         u.pitch = p.pitch;
-        if (typeof onEnded === 'function') u.onend = onEnded;
+        if (typeof onEnded === 'function') u.onend = () => { voiceUntil = 0; onEnded(); };
+        voiceUntil = Date.now() + Math.min(8000, Math.max(900, String(t || '').length * 80));
         speechSynthesis.speak(u);
       } catch (e) { if (typeof onEnded === 'function') setTimeout(onEnded, 800); }
     }
@@ -320,5 +324,5 @@ window.BG_AUDIO = (function () {
   }
   function stopJingle() { if (jingleStop) jingleStop(); }
 
-  return { play, unlock: ensure, setMusic, setMusicVolume, pauseAll, resumeAll, speak, setVoice, listVoices, ttsText, playJingle, stopJingle, fileFor, hasFile, isBuryat, AUDIO_MAP };
+  return { play, unlock: ensure, setMusic, setMusicVolume, pauseAll, resumeAll, speak, setVoice, listVoices, ttsText, playJingle, stopJingle, fileFor, hasFile, isBuryat, playing: () => Date.now() < voiceUntil, AUDIO_MAP };
 })();
