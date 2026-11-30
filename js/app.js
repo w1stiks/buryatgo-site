@@ -1,7 +1,7 @@
 /* BuryatGo — логика приложения: навигация, уроки, магазин, профиль, лиги, настройки, paywall */
 (function () {
   'use strict';
-  const APP_VERSION = 'BETA 1.11.58';
+  const APP_VERSION = 'BETA 1.11.59';
   window.BG_APP_VERSION = APP_VERSION;
 
   // Global lesson swipe-down lock
@@ -3383,11 +3383,11 @@ function horseModal(id) {
           <span class="pn"><b>Навсегда</b><small>Единоразовая покупка</small></span><span class="pp">${fmt(price)} ₽<small>один раз</small></span></div>
       </div>
       <div class="pw-warn" role="alert">⚠️ <b>Внимание! Покупка является безвозвратной, денежные средства за подписку не возвращаются.</b></div>
-      <button class="btn gold" id="pwBuy" data-silent>Оплатить ${fmt(price)} ₽</button>
+      <button class="btn gold" id="pwBuy" data-silent>Оплатить картой ${fmt(price)} ₽</button>
       <div class="pw-promo"><div class="dev-row"><input type="text" id="pwCode" maxlength="24" autocomplete="off" autocapitalize="characters" placeholder="Промокод" aria-label="Промокод"><button class="btn small blue" id="pwApply" type="button">Применить</button></div>
         <p class="pw-promo-hint">Промокод с Telegram или MAX включает Super без оплаты</p></div>
       <div class="pw-links"><button class="link" id="pwRestore">Восстановить покупки</button></div>
-      <p class="pw-legal">Оплата открывается на ЮMoney: карта или СБП. Super включается только после оплаты, само по себе нажатие ничего не выдаёт. Это разовая покупка без автопродления, деньги не возвращаются.</p>
+      <p class="pw-legal">Игрок вводит только данные карты. Аккаунт ЮMoney ему не нужен. Деньги приходят на ваш кошелёк. Super включается после оплаты и не возвращается.</p>
     </div>`, { full: true });
     $('#pwClose', m).onclick = () => closeModal();
     $('#pwRestore', m).onclick = restorePurchases;
@@ -3450,7 +3450,7 @@ function horseModal(id) {
     form.method = 'POST';
     form.action = 'https://yoomoney.ru/quickpay/confirm.xml';
     form.acceptCharset = 'UTF-8';
-    const fields = { receiver: wallet, 'quickpay-form': 'shop', targets: 'BuryatGo Super', sum: sum + '.00', label, successURL: back };
+    const fields = { receiver: wallet, 'quickpay-form': 'shop', paymentType: 'AC', targets: 'BuryatGo Super', sum: sum + '.00', label, successURL: back };
     Object.keys(fields).forEach(k => {
       const inp = document.createElement('input');
       inp.type = 'hidden'; inp.name = k; inp.value = fields[k];
