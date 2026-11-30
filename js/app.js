@@ -1,7 +1,7 @@
 /* BuryatGo — логика приложения: навигация, уроки, магазин, профиль, лиги, настройки, paywall */
 (function () {
   'use strict';
-  const APP_VERSION = 'BETA 1.11.51';
+  const APP_VERSION = 'BETA 1.11.52';
   window.BG_APP_VERSION = APP_VERSION;
 
   // Global lesson swipe-down lock
@@ -2501,12 +2501,12 @@ function horseModal(id) {
       <div class="stats-grid fold-body" id="statsBody">${stats.map(x => `<div class="stat-box"><div class="i">${x[0]}</div><div class="v">${x[1]}</div><div class="l">${x[2]}</div></div>`).join('')}</div>
       <h2 class="sub fold-h" id="foldWeek">Опыт за неделю <button type="button" class="fold-caret" data-silent aria-label="Свернуть">▾</button></h2>
       <div class="chart fold-body" id="weekBody">${days.map(d => `<div class="bar ${d.t ? 'today' : ''}"><b>${d.v || ''}</b><i style="height:${Math.max(4, (d.v / max) * 100)}%"></i><span>${WD[S.parseDay(d.k).getDay()]}</span></div>`).join('')}</div>
-      <h2 class="sub">Достижения</h2>
-      ${D.achievements.map(a => {
+      <h2 class="sub fold-h" id="foldAch">Достижения <button type="button" class="fold-caret" data-silent aria-label="Свернуть">▾</button></h2>
+      <div class="fold-body" id="achBody">${D.achievements.map(a => {
         const got = s.unlockedAchievements.indexOf(a.id) >= 0, v = Math.min(a.goal, a.metric(s));
         return `<div class="ach ${got ? 'got' : 'lock'}"><div class="ai">${a.icon}</div><div style="flex:1"><div class="at">${esc(a.title)}</div><div class="ad">${esc(a.desc)}</div>
           <div class="minibar"><i style="width:${(v / a.goal) * 100}%"></i></div></div><div style="font-weight:900;color:var(--muted);font-size:13px">${v}/${a.goal}</div></div>`;
-      }).join('')}
+      }).join('')}</div>
       <h2 class="sub">Наши соцсети</h2>
       <div class="soc-box">
         <a class="soc-link" href="https://t.me/buryatgotgk" target="_blank" rel="noopener">Telegram <small>t.me/buryatgotgk</small></a>
@@ -2529,6 +2529,7 @@ function horseModal(id) {
     };
     bindFold('foldStats', 'statsBody', 'profStats');
     bindFold('foldWeek', 'weekBody', 'profWeek');
+    bindFold('foldAch', 'achBody', 'profAch');
   }
 
   function editName() {
