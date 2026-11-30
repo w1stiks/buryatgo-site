@@ -2802,24 +2802,43 @@ body.is-hidden .wx-flakes, body.is-hidden .wx-drops { display: none; }
 .node.done { background: radial-gradient(circle at 32% 28%, #FFF6D2, #F0B429 48%, #C47A12) !important; box-shadow: 0 7px 0 #8A5410 !important; }
 .node.locked { background: linear-gradient(180deg, #F4FBFF, #C9DBEE) !important; box-shadow: 0 7px 0 #8EACC8 !important; }
 h2.fold-h { cursor: pointer; }
-h2.fold-h .fold-caret { margin-left: auto; width: 34px; height: 34px; border: 0; border-radius: 50%; background: #fff; color: #0F4C9A; font-size: 20px; font-weight: 900; line-height: 1; box-shadow: 0 2px 0 rgba(0,0,0,.2); cursor: pointer; transition: transform .28s ease; }
+h2.fold-h .fold-caret { margin-left: auto; width: 34px; height: 34px; border: 0; border-radius: 50%; background: #fff; color: #0F4C9A; font-size: 20px; font-weight: 900; line-height: 1; box-shadow: 0 2px 0 rgba(0,0,0,.2); cursor: pointer; transition: transform .35s ease; }
 h2.fold-h.shut .fold-caret { transform: rotate(-90deg); }
-.fold-body { max-height: 2400px; overflow: hidden; opacity: 1; transition: max-height .35s ease, opacity .25s ease, margin .35s ease, padding .35s ease; }
+.fold-body { display: grid !important; grid-template-rows: 1fr; opacity: 1; transition: grid-template-rows .4s ease, opacity .35s ease; }
+.fold-body > .fold-in { overflow: hidden; min-height: 0; }
 .fold-body.shut,
 html body[data-view=profile] #weekBody.shut,
 html body[data-view=profile] #statsBody.shut,
-html body[data-view=profile] #achBody.shut,
-html body[data-view="profile"] .chart.shut {
-  max-height: 0 !important;
-  height: 0 !important;
+html body[data-view=profile] #achBody.shut {
+  grid-template-rows: 0fr !important;
   opacity: 0 !important;
-  margin-top: 0 !important;
-  margin-bottom: 0 !important;
-  padding-top: 0 !important;
-  padding-bottom: 0 !important;
-  border-width: 0 !important;
-  overflow: hidden !important;
   pointer-events: none;
+}
+html body[data-view=home]::before,
+html body[data-view=shop]::before,
+html body[data-view=profile]::before,
+html body[data-view=leagues]::before {
+  content: "" !important;
+  display: block !important;
+  position: fixed !important;
+  inset: -28px !important;
+  z-index: 0 !important;
+  pointer-events: none !important;
+  background: #061433 url(../assets/images/bg-night.jpg) center / cover no-repeat !important;
+  filter: blur(5px) saturate(1.05) brightness(.94) !important;
+}
+html body[data-view=home],
+html body[data-view=shop],
+html body[data-view=profile],
+html body[data-view=leagues],
+html body[data-view=home] #app,
+html body[data-view=shop] #app,
+html body[data-view=profile] #app,
+html body[data-view=leagues] #app,
+html body[data-view=profile] .screen,
+html body[data-view=profile] .view {
+  background: transparent !important;
+  background-image: none !important;
 }
 html body[data-view=profile] .ach,
 html body[data-view="profile"] .ach,

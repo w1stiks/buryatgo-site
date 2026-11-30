@@ -1,7 +1,7 @@
 /* BuryatGo — логика приложения: навигация, уроки, магазин, профиль, лиги, настройки, paywall */
 (function () {
   'use strict';
-  const APP_VERSION = 'BETA 1.11.53';
+  const APP_VERSION = 'BETA 1.11.54';
   window.BG_APP_VERSION = APP_VERSION;
 
   // Global lesson swipe-down lock
@@ -2498,15 +2498,15 @@ function horseModal(id) {
       ${prem ? `<div class="super-banner" id="pSuper"><div class="t">👑 BuryatGo Super активна</div><div class="d">Действует ${premUntil(s.premium)}${isLifetime(s.premium) ? '' : ' · управление в настройках'}</div></div>`
         : `<div class="super-banner" id="pSuper"><div class="t">👑 Попробуйте BuryatGo Super</div><div class="d">Все модули, двойные Буузы и праздничный дэгэл</div></div>`}
       <h2 class="sub fold-h" id="foldStats">Статистика <button type="button" class="fold-caret" data-silent aria-label="Свернуть">▾</button></h2>
-      <div class="stats-grid fold-body" id="statsBody">${stats.map(x => `<div class="stat-box"><div class="i">${x[0]}</div><div class="v">${x[1]}</div><div class="l">${x[2]}</div></div>`).join('')}</div>
+      <div class="fold-body" id="statsBody"><div class="stats-grid fold-in">${stats.map(x => `<div class="stat-box"><div class="i">${x[0]}</div><div class="v">${x[1]}</div><div class="l">${x[2]}</div></div>`).join('')}</div></div>
       <h2 class="sub fold-h" id="foldWeek">Опыт за неделю <button type="button" class="fold-caret" data-silent aria-label="Свернуть">▾</button></h2>
-      <div class="chart fold-body" id="weekBody">${days.map(d => `<div class="bar ${d.t ? 'today' : ''}"><b>${d.v || ''}</b><i style="height:${Math.max(4, (d.v / max) * 100)}%"></i><span>${WD[S.parseDay(d.k).getDay()]}</span></div>`).join('')}</div>
+      <div class="fold-body" id="weekBody"><div class="chart fold-in">${days.map(d => `<div class="bar ${d.t ? 'today' : ''}"><b>${d.v || ''}</b><i style="height:${Math.max(4, (d.v / max) * 100)}%"></i><span>${WD[S.parseDay(d.k).getDay()]}</span></div>`).join('')}</div></div>
       <h2 class="sub fold-h" id="foldAch">Достижения <button type="button" class="fold-caret" data-silent aria-label="Свернуть">▾</button></h2>
-      <div class="fold-body" id="achBody">${D.achievements.map(a => {
+      <div class="fold-body" id="achBody"><div class="fold-in">${D.achievements.map(a => {
         const got = s.unlockedAchievements.indexOf(a.id) >= 0, v = Math.min(a.goal, a.metric(s));
         return `<div class="ach ${got ? 'got' : 'lock'}"><div class="ai">${a.icon}</div><div style="flex:1"><div class="at">${esc(a.title)}</div><div class="ad">${esc(a.desc)}</div>
           <div class="minibar"><i style="width:${(v / a.goal) * 100}%"></i></div></div><div style="font-weight:900;color:#B8D4FF;font-size:13px">${v}/${a.goal}</div></div>`;
-      }).join('')}</div>
+      }).join('')}</div></div>
       <h2 class="sub">Наши соцсети</h2>
       <div class="soc-box">
         <a class="soc-link" href="https://t.me/buryatgotgk" target="_blank" rel="noopener">Telegram <small>t.me/buryatgotgk</small></a>
