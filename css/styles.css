@@ -2012,8 +2012,12 @@ html body[data-view=profile] .ach .pr-bar {
 
 /* === Leagues dark theme === */
 html body[data-view=leagues] .screen,
-html body[data-view=leagues] .view {
-  background: linear-gradient(180deg, #0D4389 0%, #155AB0 100%) !important;
+html body[data-view=leagues] .view,
+html body[data-view=leagues] .league-hero,
+html body[data-view=leagues] #lbList {
+  background: transparent !important;
+  background-image: none !important;
+  background-color: transparent !important;
 }
 html body[data-view=leagues] .lb-list,
 html body[data-view=leagues] .lb-wrap {
@@ -2046,6 +2050,9 @@ html body[data-view=leagues] .zone {
   font-weight: 800 !important;
   text-align: center !important;
   padding: 8px !important;
+}
+html body[data-view=leagues] .league-hero::after {
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='12' viewBox='0 0 16 12'%3E%3Cpath d='M0 1H16M0 11H16M3 11V3.5H13V8.5H7V6H10' fill='none' stroke='%23F2B705' stroke-opacity='1' stroke-width='1.8'/%3E%3C/svg%3E") repeat-x 0 0 / 16px 10px !important;
 }
 html body[data-view=leagues] .lb-online,
 html body[data-view=leagues] .online-box {
@@ -2825,7 +2832,7 @@ html body[data-view=leagues]::before {
   z-index: 0 !important;
   pointer-events: none !important;
   background: #061433 url(../assets/images/bg-night.jpg) center / cover no-repeat !important;
-  filter: blur(5px) saturate(1.05) brightness(.94) !important;
+  filter: blur(18px) saturate(1.05) brightness(.9) !important;
 }
 html body[data-view=home],
 html body[data-view=shop],
