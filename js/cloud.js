@@ -454,6 +454,22 @@ window.BG_CLOUD = (function () {
     try { await deleteSelf(); } catch (e) {}
     return true;
   }
+  async function readEvent(name) {
+    if (!configured() || !sess) return null;
+    const t = await token();
+    const ev = await request(fsDoc('events/' + encodeURIComponent(name)), { headers: { Authorization: 'Bearer ' + t } });
+    if (!ev.r.ok) return null;
+    try { return JSON.parse(((ev.j.fields || {}).list || {}).stringValue || 'null'); } catch (e) { return null; }
+  }
+  async function writeEvent(name, data) {
+    const t = await token();
+    const fields = { list: { stringValue: JSON.stringify(data) } };
+    const ev = await request(fsDoc('events/' + encodeURIComponent(name)) + '?updateMask.fieldPaths=list', {
+      method: 'PATCH', headers: { Authorization: 'Bearer ' + t, 'Content-Type': 'application/json' }, body: JSON.stringify({ fields })
+    });
+    if (!ev.r.ok) throw fail(errCode(ev.j));
+    return data;
+  }
   async function checkBan() {
     if (!configured() || !sess) return null;
     const ip = await myIp();
@@ -475,7 +491,7 @@ window.BG_CLOUD = (function () {
     syncedAt: () => (sess ? sess.syncedAt || 0 : 0),
     pending: () => !!(sess && (sess.dirty || timer)),
     signUp, signIn, signOut, push, pull, schedule, startupSync, ping, livePlayers, publishNy, readNy,
-    myIp, readBans, banPlayer, unban, checkBan, readPurged, purgeAccount, checkPurge,
+    myIp, readBans, banPlayer, unban, checkBan, readPurged, purgeAccount, checkPurge, readEvent, writeEvent,
     onChange(fn) { listeners.push(fn); }
   };
 })();

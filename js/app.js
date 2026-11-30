@@ -1,7 +1,7 @@
 /* BuryatGo — логика приложения: навигация, уроки, магазин, профиль, лиги, настройки, paywall */
 (function () {
   'use strict';
-  const APP_VERSION = 'BETA 1.11.57';
+  const APP_VERSION = 'BETA 1.11.58';
   window.BG_APP_VERSION = APP_VERSION;
 
   // Global lesson swipe-down lock
@@ -3041,6 +3041,57 @@ function horseModal(id) {
     if (clr) clr.onclick = () => { s.lessons = {}; S.save(); toast('📘 Все уроки сброшены'); };
   }
 
+  async function bindPayAdmin(scr) {
+    const C = window.BG_CLOUD;
+    const listEl = $('#promoList', scr);
+    const walletIn = $('#payWallet', scr);
+    const say = t => { if (listEl) listEl.textContent = t; };
+    if (!C || !C.user || !C.user() || !C.readEvent) { say('Войдите в аккаунт, чтобы сохранять кошелёк и промокоды для всех.'); return; }
+    let promos = {};
+    try {
+      const cfg = await C.readEvent('pay');
+      if (walletIn && cfg && cfg.wallet) walletIn.value = cfg.wallet;
+      promos = (await C.readEvent('promos')) || {};
+    } catch (e) { say('Не удалось прочитать оплату: ' + (e.message || '')); return; }
+    const draw = () => {
+      const keys = Object.keys(promos);
+      const builtin = Object.keys(D.promos || {});
+      const rows = builtin.map(k => `<div>${esc(k)} · в игре${promos[k] && promos[k].off ? ' · выключен' : ''}</div>`).concat(keys.filter(k => !(D.promos || {})[k]).map(k => {
+        const p = promos[k];
+        return `<div>${esc(k)} · ${p.off ? 'выключен' : (p.type === 'super' ? 'Super' : '+' + (p.amount | 0) + ' бууз')} <button type="button" data-promo-off="${esc(k)}">убрать</button></div>`;
+      }));
+      if (listEl) listEl.innerHTML = rows.join('') || 'Промокодов пока нет';
+      $$('[data-promo-off]', scr).forEach(b => { b.onclick = async () => {
+        const k = b.getAttribute('data-promo-off');
+        promos[k] = { off: true };
+        try { await C.writeEvent('promos', promos); draw(); toast('Промокод выключен'); }
+        catch (e) { toast(e.message || 'Не сохранилось'); }
+      }; });
+    };
+    draw();
+    const saveBtn = $('#paySave', scr);
+    if (saveBtn) saveBtn.onclick = async () => {
+      const wallet = String(walletIn.value || '').replace(/\D/g, '');
+      if (!/^41001\d{6,12}$/.test(wallet)) { toast('Номер кошелька ЮMoney начинается с 41001'); return; }
+      try {
+        await C.writeEvent('pay', { wallet, sum: D.prices.lifetime });
+        payCfgCache({ wallet, sum: D.prices.lifetime });
+        toast('Кошелёк сохранён. Оплата Super включена');
+      } catch (e) { toast(e.message || 'Не сохранилось'); }
+    };
+    const addBtn = $('#promoAdd', scr);
+    if (addBtn) addBtn.onclick = async () => {
+      const code = String($('#promoNew', scr).value || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+      const type = $('#promoType', scr).value;
+      const amount = Math.max(0, parseInt($('#promoAmt', scr).value, 10) || 0);
+      if (code.length < 4) { toast('Код от 4 символов, латиница и цифры'); return; }
+      if (type === 'buuza' && !amount) { toast('Укажите, сколько бууз'); return; }
+      promos[code] = type === 'super' ? { type: 'super' } : { type: 'buuza', amount };
+      try { await C.writeEvent('promos', promos); $('#promoNew', scr).value = ''; draw(); toast('Промокод ' + code + ' работает'); }
+      catch (e) { toast(e.message || 'Не сохранилось'); }
+    };
+  }
+
   function renderDeveloper(scr) {
     if (!ui.devAuth && devRemembered()) ui.devAuth = true;
     if (!ui.devAuth) { setTimeout(() => go('settings'), 0); return; }
@@ -3079,6 +3130,13 @@ function horseModal(id) {
       <div class="set-group">
         <div class="set-row"><div class="lb">👑 BuryatGo Super<small>${prem ? 'Активна ' + premUntil(s.premium) : 'Выключена'}</small></div><button class="switch ${prem ? 'on' : ''}" id="devPrem" role="switch" aria-checked="${prem}"></button></div>
       </div>
+      <h2 class="sub">Оплата и промокоды</h2>
+      <div class="set-group dev-pad">
+        <div class="dev-row"><input id="payWallet" inputmode="numeric" maxlength="20" placeholder="Кошелёк ЮMoney, 41001…"><button class="btn small blue" id="paySave" type="button">Сохранить</button></div>
+        <div class="muted dock-note">Сюда приходят 999 ₽ за Super. Пока кошелёк пустой, кнопка покупки Super не выдаёт.</div>
+        <div class="dev-row" style="margin-top:8px"><input id="promoNew" maxlength="24" autocapitalize="characters" placeholder="ПРОМОКОД"><select id="promoType" class="dev-sel"><option value="super">Super</option><option value="buuza">Буузы</option></select><input id="promoAmt" type="number" min="1" placeholder="Сумма" style="max-width:88px"><button class="btn small" id="promoAdd" type="button">Добавить</button></div>
+        <div id="promoList" class="muted dock-note">Загрузка промокодов…</div>
+      </div>
       <h2 class="sub">Новогодняя ночь</h2>
       <div class="set-group dev-pad">
         <div class="muted dock-note" id="nyStatus">Проверяем статус ивента…</div>
@@ -3115,6 +3173,7 @@ function horseModal(id) {
       toast(S.isPremium() ? '👑 Super включён' : 'Super выключен');
       render();
     };
+    bindPayAdmin(scr);
     $('#devBack').onclick = devClose;
     $('#devStreakSet').onclick = () => { s.streak = Math.max(0, parseInt($('#devStreak').value, 10) || 0); s.bestStreak = Math.max(s.bestStreak || 0, s.streak); S.save(); renderTop(); toast('🔥 Серия: ' + s.streak); };
     $('#devFreezeSet').onclick = () => { s.freezes = Math.max(0, Math.min(2, parseInt($('#devFreeze').value, 10) || 0)); S.save(); toast('🧊 Заморозки: ' + s.freezes); };
@@ -3324,62 +3383,127 @@ function horseModal(id) {
           <span class="pn"><b>Навсегда</b><small>Единоразовая покупка</small></span><span class="pp">${fmt(price)} ₽<small>один раз</small></span></div>
       </div>
       <div class="pw-warn" role="alert">⚠️ <b>Внимание! Покупка является безвозвратной, денежные средства за подписку не возвращаются.</b></div>
-      <button class="btn gold" id="pwBuy" data-silent>Купить навсегда за ${fmt(price)} ₽</button>
-      <div class="pw-promo"><div class="dev-row"><input type="text" id="pwCode" maxlength="24" autocomplete="off" autocapitalize="characters" placeholder="Промокод" aria-label="Промокод"><button class="btn small blue" id="pwApply">Применить</button></div>
-        <p class="pw-promo-hint">Промокоды появляются на наших официальных страницах в Telegram или MAX</p></div>
+      <button class="btn gold" id="pwBuy" data-silent>Оплатить ${fmt(price)} ₽</button>
+      <div class="pw-promo"><div class="dev-row"><input type="text" id="pwCode" maxlength="24" autocomplete="off" autocapitalize="characters" placeholder="Промокод" aria-label="Промокод"><button class="btn small blue" id="pwApply" type="button">Применить</button></div>
+        <p class="pw-promo-hint">Промокод с Telegram или MAX включает Super без оплаты</p></div>
       <div class="pw-links"><button class="link" id="pwRestore">Восстановить покупки</button></div>
-      <p class="pw-legal">Демо-версия: деньги не списываются. В релизной версии оплата проходит через Google Play. Это разовая покупка без автопродления: Super остаётся с вами навсегда.</p>
+      <p class="pw-legal">Оплата открывается на ЮMoney: карта или СБП. Super включается только после оплаты, само по себе нажатие ничего не выдаёт. Это разовая покупка без автопродления, деньги не возвращаются.</p>
     </div>`, { full: true });
     $('#pwClose', m).onclick = () => closeModal();
     $('#pwRestore', m).onclick = restorePurchases;
-    $('#pwBuy', m).onclick = () => purchase('lifetime');
+    $('#pwBuy', m).onclick = () => startPayment();
     const inp = $('#pwCode', m);
     $('#pwApply', m).onclick = () => applyPromo(inp.value);
-    inp.onkeydown = e => { if (e.key === 'Enter') applyPromo(inp.value); };
+    inp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); applyPromo(inp.value); } };
   }
 
-  /* v1.11: промокоды (список в data.js → promos). Один код — один раз на аккаунт */
-  function applyPromo(raw) {
-    const code = String(raw || '').toUpperCase().replace(/\s+/g, '');
+  const PAY_KEY = 'bg_pay_pending';
+  function payCfgCache(v) {
+    if (v) { try { localStorage.setItem('bg_pay_cfg', JSON.stringify(v)); } catch (e) {} return v; }
+    try { return JSON.parse(localStorage.getItem('bg_pay_cfg') || 'null'); } catch (e) { return null; }
+  }
+  async function loadPayCfg() {
+    const C = window.BG_CLOUD;
+    if (C && C.user && C.user() && C.readEvent) {
+      try {
+        const v = await C.readEvent('pay');
+        if (v && typeof v === 'object') return payCfgCache(v);
+      } catch (e) {}
+    }
+    return payCfgCache();
+  }
+  async function loadCloudPromos() {
+    const C = window.BG_CLOUD;
+    if (!C || !C.user || !C.user() || !C.readEvent) return {};
+    try {
+      const v = await C.readEvent('promos');
+      return v && typeof v === 'object' ? v : {};
+    } catch (e) { return {}; }
+  }
+  function grantSuper(via) {
+    const s = st();
+    const bonus = via === 'promo' ? 0 : 1000;
+    s.premium = { plan: 'lifetime', since: S.today(), until: LIFETIME_UNTIL, autoRenew: false, via: via || 'pay' };
+    if (bonus) { s.buzzy += bonus; s.buzzyEarned += bonus; }
+    saveReceipt(); S.save(); renderTop();
+    const ok = openModal(`<div class="r-m jump" style="width:140px;margin:0 auto">${M.svg({ hat: 'malgai_gold', outfit: 'degel_gold', hand: null, acc: null }, { mood: 'happy', cls: 'wave' })}</div>
+      <h2>Добро пожаловать в Super! 👑</h2>
+      <p>Все модули открыты навсегда. Баярлаа!</p>
+      ${bonus ? `<div class="bonus-pill"><img class=bz-ic src=assets/images/buuza-icon.png alt=Буузы draggable=false> +${bonus} ${plural(bonus, ['Бууза', 'Буузы', 'Бууз'])} на счёт</div>` : ''}
+      <button class="btn gold" data-ok>${(horseState().owned.length || horseState().freeUsed) ? 'Начать учиться' : '🐎 Выбрать коня'}</button>`, { center: true, onClose: () => { if (ui.view !== 'lesson') render(); } });
+    sfx('complete'); if (bonus) setTimeout(() => sfx('coin'), 450); haptic('success'); confetti();
+    $('[data-ok]', ok).onclick = () => { if (horseState().owned.length || horseState().freeUsed) closeModal(); else horsePicker(() => { if (ui.view !== 'lesson') render(); }); };
+  }
+  async function startPayment() {
+    const cfg = await loadPayCfg();
+    const wallet = String((cfg && cfg.wallet) || '').replace(/\D/g, '');
+    const sum = Math.max(1, Math.round((cfg && +cfg.sum) || D.prices.lifetime));
+    if (!/^41001\d{6,12}$/.test(wallet)) {
+      haptic('error');
+      toast('Оплата ещё не подключена. Можно ввести промокод');
+      return;
+    }
+    const label = 'BG' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+    try { localStorage.setItem(PAY_KEY, JSON.stringify({ label, at: Date.now(), sum })); } catch (e) {}
+    const back = 'https://w1stiks.github.io/buryatgo-site/?paysuper=' + encodeURIComponent(label);
+    const form = document.createElement('form');
+    form.method = 'POST';
+    form.action = 'https://yoomoney.ru/quickpay/confirm.xml';
+    form.acceptCharset = 'UTF-8';
+    const fields = { receiver: wallet, 'quickpay-form': 'shop', targets: 'BuryatGo Super', sum: sum + '.00', label, successURL: back };
+    Object.keys(fields).forEach(k => {
+      const inp = document.createElement('input');
+      inp.type = 'hidden'; inp.name = k; inp.value = fields[k];
+      form.appendChild(inp);
+    });
+    document.body.appendChild(form);
+    form.submit();
+  }
+  function consumePayReturn() {
+    let label = '';
+    try { label = new URLSearchParams(location.search).get('paysuper') || ''; } catch (e) {}
+    if (!label) return;
+    try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) {}
+    let pending = null;
+    try { pending = JSON.parse(localStorage.getItem(PAY_KEY) || 'null'); } catch (e) {}
+    try { localStorage.removeItem(PAY_KEY); } catch (e) {}
+    if (!pending || pending.label !== label || Date.now() - pending.at > 45 * 60 * 1000) {
+      toast('Оплата не подтвердилась. Если деньги списались, напишите в Telegram');
+      return;
+    }
+    if (S.isPremium()) { toast('👑 Super уже активна'); return; }
+    grantSuper('pay');
+  }
+
+  async function applyPromo(raw) {
+    const code = String(raw || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
     if (!code) { toast('Введите промокод'); return; }
-    const p = (D.promos || {})[code], s = st();
+    const cloud = await loadCloudPromos();
+    const builtin = (D.promos || {})[code];
+    const extra = cloud[code];
+    if (extra && extra.off) { haptic('error'); sfx('wrong'); toast('❌ Промокод не найден'); return; }
+    const p = extra || builtin;
+    const s = st();
     if (!Array.isArray(s.usedPromos)) s.usedPromos = [];
     if (!p) { haptic('error'); sfx('wrong'); toast('❌ Промокод не найден'); return; }
     if (s.usedPromos.indexOf(code) >= 0) { haptic('error'); toast('Этот промокод уже использован'); return; }
     s.usedPromos.push(code);
     if (p.type === 'super') {
-      s.premium = { plan: 'lifetime', since: S.today(), until: LIFETIME_UNTIL, autoRenew: false, promo: code };
-      saveReceipt(); S.save(); renderTop();
-      sfx('complete'); haptic('success'); confetti();
-      closeModal(); toast('👑 Промокод активирован: Super навсегда!'); render();
+      if (S.isPremium()) { s.usedPromos.pop(); toast('👑 Super уже активна'); return; }
+      S.save();
+      closeModal();
+      grantSuper('promo');
+      toast('👑 Промокод активирован: Super навсегда!');
     } else {
       const a = Math.max(0, p.amount | 0);
+      if (!a) { s.usedPromos.pop(); toast('❌ Промокод не найден'); return; }
       s.buzzy += a; s.buzzyEarned += a; S.save(); renderTop();
       sfx('coin'); haptic('success'); confetti();
       toast('🎁 Промокод активирован: +' + a + ' ' + BZI);
     }
   }
 
-  function purchase(plan) {
-    sfx('pop');
-    const m = openModal(`<div class="spinner"></div><h2>Обработка платежа…</h2><p>Пожалуйста, не закрывайте приложение</p>`, { center: true, locked: true });
-    setTimeout(() => {
-      const s = st();
-      s.premium = { plan: 'lifetime', since: S.today(), until: LIFETIME_UNTIL, autoRenew: false };
-      const bonus = 1000;
-      s.buzzy += bonus; s.buzzyEarned += bonus;
-      saveReceipt(); S.save(); renderTop();
-      if (!modalOpen()) return;
-      const ok = openModal(`<div class="r-m jump" style="width:140px;margin:0 auto">${M.svg({ hat: 'malgai_gold', outfit: 'degel_gold', hand: null, acc: null }, { mood: 'happy', cls: 'wave' })}</div>
-        <h2>Добро пожаловать в Super! 👑</h2>
-        <p>Все модули открыты навсегда. Баярлаа!</p>
-        <div class="bonus-pill"><img class=bz-ic src=assets/images/buuza-icon.png alt=Буузы draggable=false> +${bonus} ${plural(bonus, ['Бууза', 'Буузы', 'Бууз'])} на счёт</div>
-        <button class="btn gold" data-ok>${(horseState().owned.length || horseState().freeUsed) ? 'Начать учиться' : '🐎 Выбрать коня'}</button>`, { center: true, onClose: () => { if (ui.view !== 'lesson') render(); } });
-      sfx('complete'); setTimeout(() => sfx('coin'), 450); haptic('success'); confetti();
-      $('[data-ok]', ok).onclick = () => { if (horseState().owned.length || horseState().freeUsed) closeModal(); else horsePicker(() => { if (ui.view !== 'lesson') render(); }); };
-    }, 1600);
-    return m;
-  }
+  function purchase() { startPayment(); }
 
   /* ───────────────── Онбординг ───────────────── */
   function renderOnboarding(scr) {
@@ -3926,6 +4050,7 @@ function horseModal(id) {
     setTimeout(() => { if (st().onboarded && !st().age && !modalOpen()) ageModal(() => render(), true); }, 1900);
     ui.tab = 'home';
     render();
+    setTimeout(consumePayReturn, 900);
     document.addEventListener('fullscreenchange', syncFs);
     document.addEventListener('visibilitychange', () => {
       document.body.classList.toggle('is-hidden', document.hidden);
