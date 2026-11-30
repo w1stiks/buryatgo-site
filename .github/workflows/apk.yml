@@ -1,0 +1,19 @@
+name: Build APK
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  dispatch:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Start APK build
+        env:
+          TOKEN: ${{ secrets.APK_DISPATCH_TOKEN }}
+        run: |
+          curl -fsS -X POST \
+            -H "Authorization: Bearer $TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            https://api.github.com/repos/w1stiks/buryatgo-app/actions/workflows/build-apk.yml/dispatches \
+            -d '{"ref":"main"}'
