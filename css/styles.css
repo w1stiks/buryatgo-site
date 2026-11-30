@@ -723,8 +723,8 @@ body::after { content: ""; position: fixed; top: 0; bottom: 0; left: -50%; right
   animation: bgDrift 46s ease-in-out infinite alternate; will-change: transform; }
 @keyframes bgDrift { from { transform: translate3d(-12%, 0, 0); } to { transform: translate3d(12%, -2%, 0); } }
 #app { z-index: 1; }
-body[data-view=home] #app, body[data-view=shop] #app, body[data-view=leagues] #app { background: transparent !important; }
-body[data-view=home] .screen, body[data-view=shop] .screen, body[data-view=leagues] .screen { background: transparent !important; }
+body[data-view=home] #app, body[data-view=shop] #app, body[data-view=leagues] #app, body[data-view=profile] #app { background: transparent !important; }
+body[data-view=home] .screen, body[data-view=shop] .screen, body[data-view=leagues] .screen, body[data-view=profile] .screen { background: transparent !important; background-image: none !important; }
 
 /* Барашки: покачивание и ушки */
 .sheep { transform-box: fill-box; transform-origin: 50% 100%; animation: shBob 3.8s ease-in-out infinite; }
@@ -2329,24 +2329,22 @@ body[data-view="settings"] .back-btn {
 }
 
 
-/* Restore blur background on main screens */
+/* Фон закреплён на всё окно, не уезжает при прокрутке */
 body[data-view="home"] .screen,
 body[data-view="shop"] .screen,
 body[data-view="leagues"] .screen,
-body[data-view="profile"] .screen {
-  background: url("../assets/images/bg-night.jpg") center / cover no-repeat !important;
+body[data-view="profile"] .screen,
+body[data-view="profile"] .view,
+body[data-view="profile"] #app {
+  background: transparent !important;
+  background-image: none !important;
 }
 body[data-view="home"] .screen::before,
 body[data-view="shop"] .screen::before,
 body[data-view="leagues"] .screen::before,
 body[data-view="profile"] .screen::before {
-  content: "";
-  position: absolute;
-  inset: -20px;
-  background: url("../assets/images/bg-night.jpg") center / cover no-repeat;
-  filter: blur(16px);
-  transform: scale(1.08);
-  z-index: -1;
+  content: none !important;
+  display: none !important;
 }
 
 /* Age modal dark style */
@@ -2804,12 +2802,40 @@ body.is-hidden .wx-flakes, body.is-hidden .wx-drops { display: none; }
 .node.done { background: radial-gradient(circle at 32% 28%, #FFF6D2, #F0B429 48%, #C47A12) !important; box-shadow: 0 7px 0 #8A5410 !important; }
 .node.locked { background: linear-gradient(180deg, #F4FBFF, #C9DBEE) !important; box-shadow: 0 7px 0 #8EACC8 !important; }
 h2.fold-h { cursor: pointer; }
-h2.fold-h .fold-caret { margin-left: auto; width: 34px; height: 34px; border: 0; border-radius: 50%; background: #fff; color: #0F4C9A; font-size: 20px; font-weight: 900; line-height: 1; box-shadow: 0 2px 0 rgba(0,0,0,.2); cursor: pointer; }
+h2.fold-h .fold-caret { margin-left: auto; width: 34px; height: 34px; border: 0; border-radius: 50%; background: #fff; color: #0F4C9A; font-size: 20px; font-weight: 900; line-height: 1; box-shadow: 0 2px 0 rgba(0,0,0,.2); cursor: pointer; transition: transform .28s ease; }
+h2.fold-h.shut .fold-caret { transform: rotate(-90deg); }
+.fold-body { max-height: 2400px; overflow: hidden; opacity: 1; transition: max-height .35s ease, opacity .25s ease, margin .35s ease, padding .35s ease; }
 .fold-body.shut,
 html body[data-view=profile] #weekBody.shut,
 html body[data-view=profile] #statsBody.shut,
 html body[data-view=profile] #achBody.shut,
-html body[data-view="profile"] .chart.shut { display: none !important; }
+html body[data-view="profile"] .chart.shut {
+  max-height: 0 !important;
+  height: 0 !important;
+  opacity: 0 !important;
+  margin-top: 0 !important;
+  margin-bottom: 0 !important;
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+  border-width: 0 !important;
+  overflow: hidden !important;
+  pointer-events: none;
+}
+html body[data-view=profile] .ach,
+html body[data-view="profile"] .ach,
+html body[data-view=profile] .ach.lock,
+html body[data-view=profile] .ach.got {
+  background: #102A5C !important;
+  background-color: #102A5C !important;
+  background-image: none !important;
+  color: #fff !important;
+  border: 1px solid rgba(255,255,255,.16) !important;
+  box-shadow: none !important;
+}
+html body[data-view=profile] .ach .at { color: #FFFFFF !important; }
+html body[data-view=profile] .ach .ad { color: #B8D4FF !important; }
+html body[data-view=profile] .ach .ai { background: #193F85 !important; }
+html body[data-view=profile] .ach .minibar { background: rgba(255,255,255,.16) !important; }
 .soc-box { display: flex; flex-direction: column; gap: 8px; margin: 0 0 28px; }
 .soc-link { display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; border-radius: 14px; background: #102A5C; color: #fff !important; font-weight: 800; text-decoration: none; border: 1px solid rgba(255,255,255,.18); }
 .soc-link small { color: #B8D4FF; font-weight: 700; }

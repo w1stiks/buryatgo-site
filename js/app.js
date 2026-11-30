@@ -1,7 +1,7 @@
 /* BuryatGo — логика приложения: навигация, уроки, магазин, профиль, лиги, настройки, paywall */
 (function () {
   'use strict';
-  const APP_VERSION = 'BETA 1.11.52';
+  const APP_VERSION = 'BETA 1.11.53';
   window.BG_APP_VERSION = APP_VERSION;
 
   // Global lesson swipe-down lock
@@ -2505,7 +2505,7 @@ function horseModal(id) {
       <div class="fold-body" id="achBody">${D.achievements.map(a => {
         const got = s.unlockedAchievements.indexOf(a.id) >= 0, v = Math.min(a.goal, a.metric(s));
         return `<div class="ach ${got ? 'got' : 'lock'}"><div class="ai">${a.icon}</div><div style="flex:1"><div class="at">${esc(a.title)}</div><div class="ad">${esc(a.desc)}</div>
-          <div class="minibar"><i style="width:${(v / a.goal) * 100}%"></i></div></div><div style="font-weight:900;color:var(--muted);font-size:13px">${v}/${a.goal}</div></div>`;
+          <div class="minibar"><i style="width:${(v / a.goal) * 100}%"></i></div></div><div style="font-weight:900;color:#B8D4FF;font-size:13px">${v}/${a.goal}</div></div>`;
       }).join('')}</div>
       <h2 class="sub">Наши соцсети</h2>
       <div class="soc-box">
