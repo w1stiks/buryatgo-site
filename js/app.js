@@ -1,7 +1,7 @@
 /* BuryatGo — логика приложения: навигация, уроки, магазин, профиль, лиги, настройки, paywall */
 (function () {
   'use strict';
-  const APP_VERSION = 'BETA 1.11.76';
+  const APP_VERSION = 'BETA 1.11.77';
   window.BG_APP_VERSION = APP_VERSION;
 
   // Global lesson swipe-down lock
@@ -1876,6 +1876,7 @@
     if (!$('#liveBox')) return;
     liveFetch(force).then(c => {
       const b = $('#liveBox'); if (!b) return;
+      if (c.list) ui.liveCache = c.list;
       if (!c.list) { b.innerHTML = `<div class="live-h"><i class="dot"></i>Живые игроки</div><div class="live-note">${liveNote(c.err)}</div>`; return; }
       const q = (($('#liveFind') && $('#liveFind').value) || '').trim().toLowerCase();
       const on = c.list.filter(isLive).filter(p => !q || String(p.name || '').toLowerCase().indexOf(q) >= 0).sort((a, x) => (x.weekXp || 0) - (a.weekXp || 0));
@@ -1901,33 +1902,35 @@
     $('#invGo').onclick = () => { closeModal(); sendInvite(uid, name); };
   }
   function sendInvite(uid, name) {
-    const C = window.BG_CLOUD; if (!C || !C.inviteWrite) { toast('Облако недоступно'); return; }
+    const C = window.BG_CLOUD; if (!C || !C.ping) { toast('Облако недоступно'); return; }
     const s = st();
     const lobby = s.lobby && s.lobby.id ? s.lobby.id : ('lb' + Date.now().toString(36));
-    if (!s.lobby) s.lobby = { id: lobby, host: true, members: [] };
+    s.lobby = s.lobby || { id: lobby, host: true, members: [] };
     s.lobby.id = lobby; S.save();
-    const me = { name: s.name, equip: s.equip };
-    C.lobbyWrite(lobby, { host: C.user && C.user() || 'me', hostName: s.name, members: JSON.stringify([me].concat(s.lobby.members || [])), open: true }).catch(() => {});
-    C.inviteWrite(uid, { from: C.user && C.user() || '', fromName: s.name, lobby, at: String(Date.now()) }).then(ok => {
-      toast(ok ? '📩 Приглашение отправлено ' + name : 'Не удалось отправить');
-    }).catch(() => toast('Нет сети'));
+    s.pendingInvite = { to: uid, lobby, at: Date.now() };
+    S.save();
+    C.ping(true).then(ok => toast(ok ? '📩 Приглашение отправлено ' + name : 'Не удалось отправить')).catch(() => toast('Нет сети'));
   }
   function checkInvite() {
-    const C = window.BG_CLOUD; if (!C || !C.inviteRead || modalOpen()) return;
-    C.inviteRead().then(inv => {
-      if (!inv || !inv.lobby) return;
-      if (ui.inviteSeen === inv.at) return;
-      ui.inviteSeen = inv.at;
+    const C = window.BG_CLOUD; if (!C || !C.livePlayers || modalOpen()) return;
+    const me = st();
+    C.livePlayers().then(res => {
+      const list = res.players || [];
+      ui.liveCache = list;
+      const inv = list.find(p => p.inviteTo && p.inviteTo === (C.user && C.user()) && Date.now() - (p.inviteAt || 0) < 120000);
+      if (!inv) return;
+      if (ui.inviteSeen === inv.inviteAt) return;
+      ui.inviteSeen = inv.inviteAt;
       openModal(`<div class="modal-body" style="text-align:center">
         <h2>Приглашение в лобби</h2>
-        <p style="color:#B8D4FF">${esc(inv.fromName || 'Игрок')} зовёт в лобби.</p>
+        <p style="color:#B8D4FF">${esc(inv.name || 'Игрок')} зовёт в лобби.</p>
         <div class="stack" style="margin-top:12px">
           <button class="btn" id="joinYes">Присоединиться</button>
           <button class="btn ghost" id="joinNo">Отклонить</button>
         </div>
       </div>`, { locked: true });
-      $('#joinNo').onclick = () => { closeModal(); C.inviteWrite(C.user && '' || '', { lobby: '' }).catch(() => {}); };
-      $('#joinYes').onclick = () => { closeModal(); joinLobby(inv); };
+      $('#joinNo').onclick = closeModal;
+      $('#joinYes').onclick = () => { closeModal(); joinLobby({ lobby: inv.inviteLobby, fromName: inv.name }); };
     }).catch(() => {});
   }
   function joinLobby(inv) {
@@ -2879,6 +2882,12 @@ function horseModal(id) {
     const s = st(), box = $('#lbList');
     if (!box) return;
     const rows = board(S.weekKey(), s.league, weekFraction(), s.week.xp);
+    const real = (ui.liveCache || []).filter(p => !p.me && p.league === s.league);
+    real.forEach(p => {
+      const idx = rows.findIndex(r => !r.me && !r.real);
+      if (idx >= 0) rows[idx] = { name: p.name, xp: p.weekXp || 0, color: '#1CB0F6', me: false, real: true, uid: p.uid, equip: p.equip };
+    });
+    rows.sort((a, b) => b.xp - a.xp || (a.me ? -1 : b.me ? 1 : 0));
     const canUp = s.league < D.leagues.length - 1, canDown = s.league > 0;
     let h = '';
     rows.forEach((r, i) => {
@@ -2886,11 +2895,13 @@ function horseModal(id) {
       if (rank === 6 && canUp) h += '<div class="zone up">⬆ Зона повышения</div>';
       if (rank === rows.length - 2 && canDown) h += '<div class="zone down">⬇ Зона понижения</div>';
       const medal = rank === 1 ? '🥇' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : rank;
-      h += `<div class="lb-row ${r.me ? 'me' : ''}"><div class="rk ${rank <= 3 ? 'top' : ''}">${medal}</div>
-        <div class="av" style="background:${r.me ? '#DDF4FF' : r.color}">${r.me ? M.svg(s.equip, { cls: 'mini' }) : esc(r.name.charAt(0))}</div>
-        <div class="nm"><span class="nmt">${esc(r.name)}${r.me ? ' (вы)' : ''}</span>${r.me ? myTags(true, true) : botTag(r.name)}</div><div class="xp">${fmt(r.xp)} XP</div></div>`;
+      const av = r.me ? M.svg(s.equip, { cls: 'mini' }) : (r.real && r.equip ? M.svg(r.equip, { cls: 'mini' }) : esc(r.name.charAt(0)));
+      h += `<div class="lb-row ${r.me ? 'me' : ''} ${r.real ? 'real' : ''}" data-uid="${esc(r.uid || '')}" data-name="${esc(r.name)}"><div class="rk ${rank <= 3 ? 'top' : ''}">${medal}</div>
+        <div class="av" style="background:${r.me ? '#DDF4FF' : r.color}">${av}</div>
+        <div class="nm"><span class="nmt">${esc(r.name)}${r.me ? ' (вы)' : ''}</span>${r.me ? myTags(true, true) : (r.real ? '' : botTag(r.name))}</div><div class="xp">${fmt(r.xp)} XP</div></div>`;
     });
     box.innerHTML = h;
+    box.querySelectorAll('.lb-row.real').forEach(row => row.onclick = () => lobbyMenu(row.dataset.uid, row.dataset.name));
     if (ui.botsDirty) { ui.botsDirty = false; S.save(); }
   }
 
