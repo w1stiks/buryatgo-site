@@ -2994,8 +2994,13 @@ html body[data-view="profile"] .chart {
   border-radius: 18px !important;
   overflow: hidden !important;
 }
+html body[data-view=profile] .chart .bar {
+  border-radius: 14px !important;
+  overflow: hidden !important;
+  background: #0B1E42 !important;
+}
 html body[data-view=profile] .chart .bar i {
-  border-radius: 10px 10px 6px 6px !important;
+  border-radius: 12px !important;
 }
 html body[data-view=profile] .utag-btn,
 html body[data-view="profile"] .utag-btn {
