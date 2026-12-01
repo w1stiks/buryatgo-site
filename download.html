@@ -62,8 +62,10 @@
   .card p { margin: 0; color: var(--soft); font-weight: 700; line-height: 1.45; }
   .play { margin-top: 8px; width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px; background: var(--blue); color: #fff; border: 0; border-radius: 12px; padding: 10px 14px; font: inherit; font-weight: 900; box-shadow: 0 4px 0 var(--blue-d); cursor: pointer; }
   .play small { font-weight: 800; opacity: .85; }
-  .play:active { transform: translateY(3px); box-shadow: none; }
-  .thumb { width: 100%; height: 140px; object-fit: cover; border-radius: 14px; }
+  .play:disabled { opacity: .55; cursor: default; }
+  .thumb { width: 100%; height: 180px; object-fit: cover; border-radius: 14px; }
+  .reveal { opacity: 0; transform: translateY(28px); animation: rise .7s cubic-bezier(.2,.8,.2,1) forwards; }
+  .reveal.on { }
 
   .quiz { margin: 8px 20px 20px; }
   .quiz .card { max-width: 640px; margin: 0 auto; }
@@ -89,7 +91,7 @@
 </style>
 </head>
 <body>
-  <div class="ver" id="ver">BETA 1.10</div>
+  <div class="ver" id="ver">BETA 1.11</div>
 
   <section class="hero">
     <div class="hero-bg" id="bg"></div>
@@ -115,25 +117,25 @@
 
   <section class="sec">
     <div class="wrap">
-      <h2>Что внутри игры</h2>
+      <h2 class="reveal">Что внутри игры</h2>
       <div class="bento">
-        <div class="card">
+        <div class="card reveal">
           <b>Живая озвучка</b>
           <p>Больше 150 слов и фраз от носителей. Не робот — настоящий голос.</p>
           <button class="play" data-src="audio/amar.m4a"><span>▶ Амар мэндэ</span><small>Здравствуйте</small></button>
           <button class="play" data-src="audio/bayartai.m4a"><span>▶ Баяртай</span><small>До свидания</small></button>
           <button class="play" data-src="audio/sain_gut.m4a"><span>▶ Сайн бэйна гү</span><small>Как дела?</small></button>
         </div>
-        <div class="card">
+        <div class="card reveal">
           <b>Своя юрта и питомцы</b>
           <p>Обустраивай двор, заботься о коне, собаке и овцах, открывай Улан-Удэ.</p>
-          <img class="thumb" src="assets/images/bg-buryat.jpg" alt="Двор">
+          <img class="thumb" src="landing-yard.jpg" alt="Двор с юртой и Бато">
         </div>
-        <div class="card">
+        <div class="card reveal">
           <b>Игровые уроки</b>
           <p>Короткие задания: послушай, выбери, собери фразу. Без зубрёжки.</p>
         </div>
-        <div class="card">
+        <div class="card reveal">
           <b>Маскот Бато</b>
           <p>Помощник, который хвалит за верный ответ и зовёт продолжать.</p>
         </div>
@@ -141,7 +143,7 @@
     </div>
   </section>
 
-  <section class="quiz">
+  <section class="quiz reveal">
     <div class="card">
       <b>Попробуй прямо сейчас</b>
       <div class="q" id="qText">Как сказать «привет»?</div>
@@ -178,10 +180,22 @@ window.addEventListener('scroll', () => {
   bg.style.transform = 'scale(1.06) translateY(' + (window.scrollY * 0.18) + 'px)';
 }, { passive: true });
 
+let busy = false;
 document.querySelectorAll('.play').forEach(b => b.onclick = () => {
+  if (busy) return;
   const a = document.getElementById('voice');
+  busy = true;
+  document.querySelectorAll('.play').forEach(x => x.disabled = true);
   a.src = b.dataset.src;
-  a.currentTime = 0; a.play();
+  a.onended = () => { busy = false; document.querySelectorAll('.play').forEach(x => x.disabled = false); };
+  a.play().catch(() => { busy = false; document.querySelectorAll('.play').forEach(x => x.disabled = false); });
+});
+
+const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) e.target.style.animationPlayState = 'running'; }), { threshold: .2 });
+document.querySelectorAll('.reveal').forEach((el, i) => {
+  el.style.animationPlayState = 'paused';
+  el.style.animationDelay = (i * 0.08) + 's';
+  io.observe(el);
 });
 
 const quiz = [
