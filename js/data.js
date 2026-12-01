@@ -615,7 +615,7 @@ window.BG_DATA = (function () {
     /* Промокоды: код (большими буквами) -> награда.
        type 'discount' — скидка в рублях на оплату Super. */
     promos: {
-      'HAGAS': { type: 'discount', amount: 960 }
+      'HAGAS': { type: 'discount', price: 39 }
     },
     cupRefill: 15,
     premiumBonus: 500,

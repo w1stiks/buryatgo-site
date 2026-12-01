@@ -1,7 +1,7 @@
 /* BuryatGo — логика приложения: навигация, уроки, магазин, профиль, лиги, настройки, paywall */
 (function () {
   'use strict';
-  const APP_VERSION = 'BETA 1.11.62';
+  const APP_VERSION = 'BETA 1.11.63';
   window.BG_APP_VERSION = APP_VERSION;
 
   // Global lesson swipe-down lock
@@ -3403,7 +3403,9 @@ function horseModal(id) {
   function superPrice() {
     const list = D.prices.lifetime;
     const sale = D.prices.sale || list;
-    const off = Math.max(0, (st().promoOff && st().promoOff.amount) || 0);
+    const po = st().promoOff;
+    if (po && po.price) return { base: list, sale, off: Math.max(0, sale - po.price), price: po.price };
+    const off = Math.max(0, (po && po.amount) || 0);
     return { base: list, sale, off, price: Math.max(1, sale - off) };
   }
   function dayLimitModal() {
@@ -3565,15 +3567,16 @@ function horseModal(id) {
     const s = st();
     if (!Array.isArray(s.usedPromos)) s.usedPromos = [];
     if (!p) { haptic('error'); sfx('wrong'); toast('❌ Промокод не найден'); return; }
-    if (s.usedPromos.indexOf(code) >= 0) { haptic('error'); toast('Этот промокод уже использован'); return; }
-    s.usedPromos.push(code);
+    if (s.usedPromos.indexOf(code) >= 0 && p.type !== 'discount') { haptic('error'); toast('Этот промокод уже использован'); return; }
+    if (s.usedPromos.indexOf(code) < 0) s.usedPromos.push(code);
     if (p.type === 'discount') {
+      const fixed = Math.max(1, p.price | 0);
       const off = Math.max(0, p.amount | 0);
-      if (!off) { s.usedPromos.pop(); toast('❌ Промокод не найден'); return; }
-      s.promoOff = { code, amount: off };
+      if (!p.price && !off) { s.usedPromos.pop(); toast('❌ Промокод не найден'); return; }
+      s.promoOff = p.price ? { code, price: fixed } : { code, amount: off };
       S.save();
       sfx('coin'); haptic('success');
-      toast('Скидка ' + fmt(off) + ' ₽. К оплате ' + fmt(superPrice().price) + ' ₽');
+      toast('Скидка применена. К оплате ' + fmt(superPrice().price) + ' ₽');
       closeModal();
       openPaywall();
       return;
