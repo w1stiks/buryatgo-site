@@ -24,7 +24,9 @@
   .scene { position: absolute; inset: 0; }
   .scene svg { width: 100%; height: 100%; display: block; }
   .scene .snow-cover { opacity: 1 !important; }
-  .scene .puddles, .scene .ripples { opacity: 0 !important; }
+  .mascot-svg .m-back { display: none; }
+  .dog-svg .dg-back { display: none; }
+  .dog-svg .dg-bowl { display: none; }
   .cast { position: absolute; left: 0; right: 0; bottom: 7%; height: 40%; pointer-events: none; }
   .actor { position: absolute; bottom: 0; left: 50%; transform: translateX(-50%); filter: drop-shadow(0 8px 6px rgba(11,30,66,.28)); }
   .actor svg { width: 100%; height: auto; display: block; }
@@ -70,7 +72,7 @@
 </style>
 </head>
 <body>
-  <div class="ver">BETA 1.4</div>
+  <div class="ver">BETA 1.5</div>
   <section class="hero">
     <div class="stage">
       <div class="scene" id="scene"></div>
@@ -131,7 +133,7 @@ document.getElementById('dog').innerHTML = BG_ART.dogSvg();
 document.getElementById('sheepA').innerHTML = BG_ART.sheepSvg();
 document.getElementById('sheepB').innerHTML = BG_ART.sheepSvg();
 
-const spots = { horse: -340, sheepA: -190, dog: 210, sheepB: 360 };
+const spots = { horse: -300, sheepA: -430, dog: 280, sheepB: 430 };
 function layout(animate) {
   const w = document.querySelector('.stage').clientWidth;
   const k = Math.min(1, w / 980);
