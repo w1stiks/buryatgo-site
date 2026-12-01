@@ -1,7 +1,7 @@
 /* BuryatGo — логика приложения: навигация, уроки, магазин, профиль, лиги, настройки, paywall */
 (function () {
   'use strict';
-  const APP_VERSION = 'BETA 1.11.75';
+  const APP_VERSION = 'BETA 1.11.76';
   window.BG_APP_VERSION = APP_VERSION;
 
   // Global lesson swipe-down lock
@@ -1968,6 +1968,7 @@
     else paint([{ name: s.name, equip: s.equip }]);
   }
   setInterval(checkInvite, 8000);
+  function devPlayersFetch() {
     return Promise.all([S.fetchPlayers(), liveFetch(true)]).then(([loc, c]) => (c.list ? { source: 'cloud', players: c.list } : Object.assign({ cloudErr: c.err }, loc)));
   }
 
@@ -3899,6 +3900,7 @@ function horseModal(id) {
     sfx('coin'); confetti();
     toast('🎁 В шкафу подарок! +' + n + ' бууз');
   };
+  window.BG = {
     onPause() { try { A.pauseAll(); } catch (e) {} S.save(); },
     onResume() {
       try { A.resumeAll(); } catch (e) {}
