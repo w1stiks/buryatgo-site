@@ -60,7 +60,7 @@
   .card.wide { grid-column: 1 / -1; display: grid; grid-template-columns: 1.2fr .8fr; gap: 16px; align-items: center; }
   .card b { display: block; font-size: 20px; margin-bottom: 6px; }
   .card p { margin: 0; color: var(--soft); font-weight: 700; line-height: 1.45; }
-  .play { margin-top: 12px; display: inline-flex; align-items: center; gap: 8px; background: var(--blue); color: #fff; border: 0; border-radius: 12px; padding: 10px 14px; font: inherit; font-weight: 900; box-shadow: 0 4px 0 var(--blue-d); cursor: pointer; }
+  .play { margin-top: 10px; margin-right: 8px; display: inline-flex; align-items: center; gap: 8px; background: var(--blue); color: #fff; border: 0; border-radius: 12px; padding: 10px 14px; font: inherit; font-weight: 900; box-shadow: 0 4px 0 var(--blue-d); cursor: pointer; }
   .play:active { transform: translateY(3px); box-shadow: none; }
   .thumb { width: 100%; height: 140px; object-fit: cover; border-radius: 14px; }
 
@@ -88,7 +88,7 @@
 </style>
 </head>
 <body>
-  <div class="ver" id="ver">BETA 1.7</div>
+  <div class="ver" id="ver">BETA 1.8</div>
 
   <section class="hero">
     <div class="hero-bg" id="bg"></div>
@@ -119,12 +119,14 @@
         <div class="card">
           <b>Живая озвучка</b>
           <p>Больше 150 слов и фраз от носителей. Не робот — настоящий голос.</p>
-          <button class="play" id="hear">▶ Послушать «Амар мэндэ»</button>
+          <button class="play" data-src="audio/amar.m4a">▶ Амар мэндэ</button>
+          <button class="play" data-src="audio/bayartai.m4a">▶ Баяртай</button>
+          <button class="play" data-src="audio/p03_sayn_bayna_gut.m4a">▶ Сайн байна</button>
         </div>
         <div class="card">
           <b>Своя юрта и питомцы</b>
           <p>Обустраивай двор, заботься о коне, собаке и овцах, открывай Улан-Удэ.</p>
-          <img class="thumb" src="img/lesson-bg.jpg" alt="Юрта">
+          <img class="thumb" src="assets/images/bg-night.jpg" alt="Двор с юртой">
         </div>
         <div class="card">
           <b>Игровые уроки</b>
@@ -150,7 +152,7 @@
       <b>Попробуй прямо сейчас</b>
       <div class="q" id="qText">Как сказать «привет»?</div>
       <div class="opts" id="opts"></div>
-      <div class="reward" id="reward"><img src="assets/images/buuza.png" alt=""> +10 бууз. Так и в игре.</div>
+      <div class="reward" id="reward"><img src="assets/images/buuza.png" alt=""> +10 бууз. Бато: «Баярлаа!»</div>
     </div>
   </section>
 
@@ -182,14 +184,15 @@ window.addEventListener('scroll', () => {
   bg.style.transform = 'scale(1.06) translateY(' + (window.scrollY * 0.18) + 'px)';
 }, { passive: true });
 
-document.getElementById('hear').onclick = () => {
+document.querySelectorAll('.play').forEach(b => b.onclick = () => {
   const a = document.getElementById('voice');
+  a.src = b.dataset.src;
   a.currentTime = 0; a.play();
-};
+});
 
 const quiz = [
-  { q: 'Как сказать «привет»?', opts: ['Баярлаа', 'Амар мэндэ', 'Баяртай'], ok: 1 },
-  { q: 'Что значит «бууза»?', opts: ['Юрта', 'Бууза', 'Конь'], ok: 1 }
+  { q: 'Как переводится «Амар мэндэ»?', opts: ['Здравствуйте', 'Спасибо', 'Спокойной ночи'], ok: 0 },
+  { q: 'Как сказать «спасибо»?', opts: ['Баяртай', 'Баярлаа', 'Амар мэндэ'], ok: 1 }
 ];
 let qi = 0;
 function drawQ() {
