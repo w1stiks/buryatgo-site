@@ -1,7 +1,7 @@
 /* BuryatGo — логика приложения: навигация, уроки, магазин, профиль, лиги, настройки, paywall */
 (function () {
   'use strict';
-  const APP_VERSION = 'BETA 1.11.85';
+  const APP_VERSION = 'BETA 1.11.86';
   window.BG_APP_VERSION = APP_VERSION;
 
   // Global lesson swipe-down lock
@@ -572,15 +572,20 @@
     return q;
   }
 
-  function startLesson(gi) {
+  function startLesson(gi, resume) {
     const x = lessonState(gi);
     const unit = D.lessonIndex[gi].unit, lesson = D.lessonIndex[gi].lesson;
     if (!x.open) { toast('🔒 Сначала пройдите предыдущие модули'); haptic('error'); return; }
     if (x.premiumLocked) { openModuleOffer(unit.id); return; }
     if (!moduleAllowedToday(unit)) { dayLimitModal(); return; }
     markModuleToday(unit);
-    ui.lesson = { age: ageOf(), gi, unit, lesson, queue: buildQueue(unit, lesson), done: 0, mistakes: 0, combo: 0, maxCombo: 0, answered: 0, correct: 0,
-      cur: null, ready: false, answer: null, checked: false, evaluate: null, finished: false, onContinue: null };
+    if (resume && resume.queue && resume.queue.length) {
+      ui.lesson = { age: ageOf(), gi, unit, lesson, queue: resume.queue, done: resume.done || 0, mistakes: resume.mistakes || 0, combo: 0, maxCombo: resume.maxCombo || 0, answered: resume.answered || 0, correct: resume.correct || 0,
+        cur: null, ready: false, answer: null, checked: false, evaluate: null, finished: false, onContinue: null };
+    } else {
+      ui.lesson = { age: ageOf(), gi, unit, lesson, queue: buildQueue(unit, lesson), done: 0, mistakes: 0, combo: 0, maxCombo: 0, answered: 0, correct: 0,
+        cur: null, ready: false, answer: null, checked: false, evaluate: null, finished: false, onContinue: null };
+    }
     saveLesson();
     go('lesson');
     nextExercise();
@@ -614,13 +619,19 @@
       ok: 'Продолжить урок', cancel: 'Выйти', onCancel: () => { ui.lesson = null; clearLesson(); go('home'); } });
   }
   function saveLesson() {
-    try { if (ui.lesson && !ui.lesson.finished) localStorage.setItem('bg_lesson', JSON.stringify({ gi: ui.lesson.gi, done: ui.lesson.done })); else localStorage.removeItem('bg_lesson'); } catch (e) {}
+    try {
+      const L = ui.lesson;
+      if (L && !L.finished && L.queue) {
+        const rest = L.cur ? [L.cur].concat(L.queue) : L.queue.slice();
+        localStorage.setItem('bg_lesson', JSON.stringify({ gi: L.gi, done: Math.max(0, L.done - (L.cur ? 1 : 0)), queue: rest, mistakes: L.mistakes, answered: L.answered, correct: L.correct, maxCombo: L.maxCombo }));
+      } else localStorage.removeItem('bg_lesson');
+    } catch (e) {}
   }
   function clearLesson() { try { localStorage.removeItem('bg_lesson'); } catch (e) {} }
   function resumeLesson() {
     let saved = null;
     try { saved = JSON.parse(localStorage.getItem('bg_lesson') || 'null'); } catch (e) {}
-    if (!saved || saved.gi == null) return;
+    if (!saved || saved.gi == null || !saved.queue || !saved.queue.length) return;
     const x = lessonState(saved.gi);
     if (!x.open || x.done) { clearLesson(); return; }
     openModal(`<div class="modal-body" style="text-align:center">
@@ -631,7 +642,7 @@
         <button class="btn ghost" id="resNo">Начать заново</button>
       </div>
     </div>`, { locked: true });
-    $('#resYes').onclick = () => { closeModal(); startLesson(saved.gi); };
+    $('#resYes').onclick = () => { closeModal(); startLesson(saved.gi, saved); };
     $('#resNo').onclick = () => { closeModal(); clearLesson(); };
   }
 
