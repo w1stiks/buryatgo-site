@@ -1,7 +1,7 @@
 /* BuryatGo — логика приложения: навигация, уроки, магазин, профиль, лиги, настройки, paywall */
 (function () {
   'use strict';
-  const APP_VERSION = 'BETA 1.11.92';
+  const APP_VERSION = 'BETA 1.11.93';
   window.BG_APP_VERSION = APP_VERSION;
 
   // Global lesson swipe-down lock
@@ -413,11 +413,14 @@
       <button class="stat-chip chip-streak ${active ? '' : 'off'}" id="tStreak"><span class="ic">🔥</span><span>${s.streak}</span></button>
       <button class="stat-chip chip-buzzy" id="tBuzzy"><span class="ic"><img class=bz-ic src=assets/images/buuza-icon.png alt=Буузы draggable=false></span><span>${fmt(s.buzzy)}</span></button>
       <button class="stat-chip chip-xp" id="tXp"><span class="ic">⚡</span><span>${fmt(s.xp)}</span></button>
-      <button class="stat-chip chip-super" id="tSuper">${prem ? 'SUPER ✓' : 'SUPER'}</button>`;
+      <button class="stat-chip chip-super" id="tSuper">${prem ? 'SUPER ✓' : 'SUPER'}</button>
+      ${isOwner() ? '<button class="stat-chip" id="tAdmin" style="background:#FFD700;color:#111;font-weight:900">⚙️</button>' : ''}`;
     $('#tStreak').onclick = () => streakModal();
     $('#tBuzzy').onclick = () => go('shop');
     $('#tXp').onclick = () => go('profile');
     $('#tSuper').onclick = () => (prem ? go('settings') : openPaywall());
+    const adm = $('#tAdmin');
+    if (adm) adm.onclick = () => { ui.devAuth = true; go('developer'); };
   }
 
   /* ───────────────── Главная / карта ───────────────── */
@@ -3454,6 +3457,7 @@ function horseModal(id) {
   }
 
   function renderDeveloper(scr) {
+    if (isOwner()) ui.devAuth = true;
     if (!ui.devAuth && devRemembered()) ui.devAuth = true;
     if (!ui.devAuth) { setTimeout(() => go('settings'), 0); return; }
     const s = st();
