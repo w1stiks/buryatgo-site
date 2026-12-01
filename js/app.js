@@ -1,7 +1,7 @@
 /* BuryatGo — логика приложения: навигация, уроки, магазин, профиль, лиги, настройки, paywall */
 (function () {
   'use strict';
-  const APP_VERSION = 'BETA 1.11.90';
+  const APP_VERSION = 'BETA 1.11.91';
   window.BG_APP_VERSION = APP_VERSION;
 
   // Global lesson swipe-down lock
@@ -3069,6 +3069,7 @@ function horseModal(id) {
     const seen = new Set();
     cache.forEach(p => {
       if (!p.name || p.me) return;
+      if (Date.now() - (p.lastSeen || 0) > 864e5 * 3) return;
       const key = String(p.name).toLowerCase();
       if (seen.has(key)) return;
       seen.add(key);
@@ -3080,7 +3081,7 @@ function horseModal(id) {
     rows.forEach((r, i) => {
       const rank = i + 1;
       const medal = rank === 1 ? '🥇' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : rank;
-      const av = (r.me || r.equip) ? M.svg(r.equip || s.equip, { cls: 'mini' }) : esc(r.name.charAt(0));
+      const av = M.svg(r.equip || s.equip || { outfit: 'tshirt_green' }, { cls: 'mini' });
       const dot = r.me ? '' : `<i class="lg-dot ${r.online ? 'on' : ''}" title="${r.online ? 'в сети' : 'не в сети'}"></i>`;
       const tags = r.me ? myTags(true, true) : tagsFor({ owner: r.owner, premium: !!r.premium, age: r.age || 'big' }, true, true);
       const mark = verifyMark(r.owner);
@@ -3314,7 +3315,7 @@ function horseModal(id) {
     if (sr) sr.onclick = () => { s.premium.autoRenew = true; saveReceipt(); S.save(); toast('Автопродление включено 👑'); render(); };
     $('#reset').onclick = () => confirmBox({ emoji: '⚠️', title: 'Сбросить весь прогресс?', text: 'Уроки, XP, Буузы, серия и покупки в магазине будут удалены. Это нельзя отменить.',
       ok: 'Сбросить', okClass: 'red', cancel: 'Отмена',
-      onOk: () => { A.setMusic(false); if (native) bridge('setReminder', false, 0, 0); S.reset(); ui.onbStep = 0; ui.onbName = ''; ui.tab = 'home'; go('onboarding'); toast('Прогресс сброшен'); } });
+      onOk: () => { A.setMusic(false); if (native) bridge('setReminder', false, 0, 0); const C = window.BG_CLOUD; if (C && C.deleteSelf) C.deleteSelf().catch(() => {}); S.reset(); ui.onbStep = 0; ui.onbName = ''; ui.tab = 'home'; go('onboarding'); toast('Прогресс сброшен'); } });
   }
 
   /* ───────────────── Панель разработчика ─────────────────
