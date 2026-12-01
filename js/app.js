@@ -1,7 +1,7 @@
 /* BuryatGo — логика приложения: навигация, уроки, магазин, профиль, лиги, настройки, paywall */
 (function () {
   'use strict';
-  const APP_VERSION = 'BETA 1.11.89';
+  const APP_VERSION = 'BETA 1.11.90';
   window.BG_APP_VERSION = APP_VERSION;
 
   // Global lesson swipe-down lock
@@ -1139,13 +1139,14 @@
   const ageOf = () => { const a = st().age; return a === 'kids' || a === 'big' ? a : 'big'; };
   const ageInfo = id => AGES.find(a => a.id === id) || AGES[2];
   const isAdmin = () => devRemembered();
-  const TAGS = { admin: ['ADMIN', 'tg-admin'], super: ['SUPER', 'tg-super'], kids: ['ДЕТСКИЙ', 'tg-kids'], std: ['Стандарт', 'tg-std'], big: ['ВЗРОСЛЫЙ', 'tg-big'] };
+  const TAGS = { admin: ['ADMIN', 'tg-admin'], super: ['SUPER', 'tg-super'], kids: ['ДЕТСКИЙ', 'tg-kids'], std: ['Стандарт', 'tg-std'], big: ['ВЗРОСЛЫЙ', 'tg-big'], owner: ['OWNER', 'tg-owner'] };
   function tagHtml(kind, upper) {
     const t = TAGS[kind]; if (!t) return '';
     return `<span class="utag ${t[1]}">${upper ? t[0].toUpperCase() : t[0]}</span>`;
   }
   function tagsFor(o, withAge, upper) {
     let h = '';
+    if (o.owner) h += tagHtml('owner');
     if (o.admin) h += tagHtml('admin');
     if (o.premium) h += tagHtml('super');
     if (withAge) {
@@ -1154,7 +1155,9 @@
     }
     return h ? `<span class="utags">${h}</span>` : '';
   }
-  const myTags = (withAge, upper) => tagsFor({ admin: isAdmin(), premium: S.isPremium(), age: st().age }, withAge, upper);
+  const isOwner = () => { const C = window.BG_CLOUD; return !!(C && C.user && String(C.user()).toLowerCase() === 'wistiks'); };
+  const verifyMark = owner => owner ? '<svg class="verify" viewBox="0 0 24 24" width="16" height="16"><circle cx="12" cy="12" r="10" fill="#1DA1F2"/><path d="M7 12.5l3 3 7-7" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>' : '';
+  const myTags = (withAge, upper) => tagsFor({ owner: isOwner(), admin: isAdmin(), premium: S.isPremium(), age: st().age }, withAge, upper);
 
   /* Боты лиг: категория выдаётся случайно один раз и навсегда хранится в состоянии (локально + Firebase) */
   const BOT_CATS = ['kids', 'big', 'super'];
@@ -1922,7 +1925,7 @@
       if (c.list) { ui.liveCache = c.list; drawBoard(); }
       if (!c.list) { b.innerHTML = `<div class="live-h"><i class="dot"></i>Живые игроки</div><div class="live-note">${liveNote(c.err)}</div>`; return; }
       const q = (($('#liveFind') && $('#liveFind').value) || '').trim().toLowerCase();
-      const on = c.list.filter(isLive).filter(p => leagueOk(p.name) || p.me).filter(p => !q || String(p.name || '').toLowerCase().indexOf(q) >= 0).sort((a, x) => (x.weekXp || 0) - (a.weekXp || 0));
+      const on = c.list.filter(isLive).filter(p => !q || String(p.name || '').toLowerCase().indexOf(q) >= 0).sort((a, x) => (x.weekXp || 0) - (a.weekXp || 0));
       const day = c.list.filter(p => Date.now() - (p.lastSeen || 0) < 864e5).length;
       b.innerHTML = `<div class="live-h"><i class="dot ${on.length ? 'on' : ''}"></i>Сейчас в игре: <b id="liveN">${on.length}</b><span>за сутки ${day} · всего ${c.list.length}</span></div>` +
         (on.length ? `<div class="live-list">${on.slice(0, 30).map(p => `<div class="live-p ${p.me ? 'me' : ''}" data-uid="${esc(p.uid || '')}" data-name="${esc(p.name || '')}"><span class="lp-av">${M.svg(p.equip || {}, { cls: 'mini' })}</span>
@@ -3063,15 +3066,15 @@ function horseModal(id) {
     if (!box) return;
     const cache = ui.liveCache || [];
     const rows = [];
-    LEAGUE_ALLOW.forEach(n => {
-      if (n.toLowerCase() === String(s.name || '').toLowerCase()) return;
-      const p = cache.find(x => String(x.name || '').toLowerCase() === n.toLowerCase());
-      rows.push(p ? {
-        name: p.name, xp: p.weekXp || 0, color: '#1CB0F6', me: false, real: true,
-        uid: p.uid, equip: p.equip, premium: p.premium, age: p.age, online: isLive(p)
-      } : { name: n, xp: 0, color: AV_COLORS[0], me: false, real: true, online: false });
+    const seen = new Set();
+    cache.forEach(p => {
+      if (!p.name || p.me) return;
+      const key = String(p.name).toLowerCase();
+      if (seen.has(key)) return;
+      seen.add(key);
+      rows.push({ name: p.name, xp: p.weekXp || 0, color: '#1CB0F6', me: false, real: true, uid: p.uid, equip: p.equip, premium: p.premium, age: p.age, online: isLive(p), owner: String(p.name).toLowerCase() === 'wistiks' });
     });
-    rows.push({ name: s.name || 'Вы', xp: s.week ? s.week.xp : 0, me: true, equip: s.equip });
+    rows.push({ name: s.name || 'Вы', xp: s.week ? s.week.xp : 0, me: true, equip: s.equip, owner: isOwner() });
     rows.sort((a, b) => b.xp - a.xp || (a.me ? -1 : b.me ? 1 : 0));
     let h = '';
     rows.forEach((r, i) => {
@@ -3079,10 +3082,11 @@ function horseModal(id) {
       const medal = rank === 1 ? '🥇' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : rank;
       const av = (r.me || r.equip) ? M.svg(r.equip || s.equip, { cls: 'mini' }) : esc(r.name.charAt(0));
       const dot = r.me ? '' : `<i class="lg-dot ${r.online ? 'on' : ''}" title="${r.online ? 'в сети' : 'не в сети'}"></i>`;
-      const tags = r.me ? myTags(true, true) : tagsFor({ premium: !!r.premium, age: r.age || 'big' }, true, true);
+      const tags = r.me ? myTags(true, true) : tagsFor({ owner: r.owner, premium: !!r.premium, age: r.age || 'big' }, true, true);
+      const mark = verifyMark(r.owner);
       h += `<div class="lb-row ${r.me ? 'me' : ''} real" data-uid="${esc(r.uid || '')}" data-name="${esc(r.name)}"><div class="rk ${rank <= 3 ? 'top' : ''}">${medal}</div>
         <div class="av" style="background:${r.me ? '#DDF4FF' : r.color}">${av}</div>
-        <div class="nm"><span class="nmt">${esc(r.name)}${r.me ? ' (вы)' : ''}${dot}</span>${tags}</div><div class="xp">${fmt(r.xp)} XP</div></div>`;
+        <div class="nm"><span class="nmt">${esc(r.name)}${mark}${r.me ? ' (вы)' : ''}${dot}</span>${tags}</div><div class="xp">${fmt(r.xp)} XP</div></div>`;
     });
     box.innerHTML = h;
     box.querySelectorAll('.lb-row.real:not(.me)').forEach(row => { if (row.dataset.uid) row.onclick = () => lobbyMenu(row.dataset.uid, row.dataset.name); });
