@@ -1,7 +1,7 @@
 /* BuryatGo — логика приложения: навигация, уроки, магазин, профиль, лиги, настройки, paywall */
 (function () {
   'use strict';
-  const APP_VERSION = 'BETA 1.11.96';
+  const APP_VERSION = 'BETA 1.11.97';
   window.BG_APP_VERSION = APP_VERSION;
 
   // Global lesson swipe-down lock
@@ -1942,11 +1942,12 @@
     const p = (ui.liveCache || []).find(x => x.uid === uid);
     const online = p && isLive(p);
     const owner = isOwner();
+    const isTargetOwner = String(name || '').toLowerCase() === 'wistiks';
     openModal(`<div class="modal-body" style="text-align:center">
       <h2>${esc(name)}</h2>
-      <p style="color:#B8D4FF">${online ? 'Игрок в сети. Можно пригласить в лобби.' : 'Игрок не в сети. Пригласить нельзя.'}</p>
+      <p style="color:#B8D4FF">${isTargetOwner ? 'Владельца нельзя пригласить в лобби.' : (online ? 'Игрок в сети. Можно пригласить в лобби.' : 'Игрок не в сети. Пригласить нельзя.')}</p>
       <div class="stack" style="margin-top:12px">
-        ${online ? '<button class="btn" id="invGo">Пригласить в лобби</button>' : ''}
+        ${online && !isTargetOwner ? '<button class="btn" id="invGo">Пригласить в лобби</button>' : ''}
         ${owner ? '<button class="btn red" id="ownDel">Удалить аккаунт навсегда</button>' : ''}
         <button class="btn ghost" id="invNo">Закрыть</button>
       </div>
@@ -1981,6 +1982,7 @@
       } });
   }
   function sendInvite(uid, name) {
+    if (String(name || '').toLowerCase() === 'wistiks') { toast('Владельца нельзя пригласить'); return; }
     const C = window.BG_CLOUD; if (!C || !C.ping) { toast('Облако недоступно'); return; }
     const s = st();
     const lobby = 'lb' + Date.now().toString(36);
