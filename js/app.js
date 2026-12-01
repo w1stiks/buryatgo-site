@@ -1,7 +1,7 @@
 /* BuryatGo — логика приложения: навигация, уроки, магазин, профиль, лиги, настройки, paywall */
 (function () {
   'use strict';
-  const APP_VERSION = 'BETA 1.11.99';
+  const APP_VERSION = 'BETA 1.12.0';
   window.BG_APP_VERSION = APP_VERSION;
 
   // Global lesson swipe-down lock
@@ -1926,11 +1926,11 @@
     liveFetch(force).then(c => {
       const b = $('#liveBox'); if (!b) return;
       if (c.list) { ui.liveCache = c.list; drawBoard(); }
-      if (!c.list) { b.innerHTML = `<div class="live-h"><i class="dot"></i>Живые игроки</div><div class="live-note">${liveNote(c.err)}</div>`; return; }
+      if (!c.list) { b.innerHTML = `<div class="live-h"><i class="dot"></i>Полный список людей в онлайне на данный момент</div><div class="live-note">${liveNote(c.err)}</div>`; return; }
       const q = (($('#liveFind') && $('#liveFind').value) || '').trim().toLowerCase();
       const on = c.list.filter(isLive).filter(p => !q || String(p.name || '').toLowerCase().indexOf(q) >= 0).sort((a, x) => (x.weekXp || 0) - (a.weekXp || 0));
       const day = c.list.filter(p => Date.now() - (p.lastSeen || 0) < 864e5).length;
-      b.innerHTML = `<div class="live-h"><i class="dot ${on.length ? 'on' : ''}"></i>Сейчас в игре: <b id="liveN">${on.length}</b><span>за сутки ${day} · всего ${c.list.length}</span></div>` +
+      b.innerHTML = `<div class="live-h"><i class="dot ${on.length ? 'on' : ''}"></i>Полный список людей в онлайне на данный момент: <b id="liveN">${on.length}</b><span>за сутки ${day} · всего ${c.list.length}</span></div>` +
         (on.length ? `<div class="live-list">${on.slice(0, 30).map(p => `<div class="live-p ${p.me ? 'me' : ''}" data-uid="${esc(p.uid || '')}" data-name="${esc(p.name || '')}"><span class="lp-av">${M.svg(p.equip || {}, { cls: 'mini' })}</span>
           <span class="lp-n">${esc(p.name || 'Ученик')}${p.me ? ' (вы)' : ''}${tagsFor({ admin: p.me && isAdmin(), premium: p.premium, age: p.age }, true, true)}<small>${esc((D.leagues[p.league] || D.leagues[0]).name)} лига · 🔥 ${p.streak || 0}</small></span><b>${fmt(p.weekXp || 0)} XP</b></div>`).join('')}</div>`
           : '<div class="live-note">' + (q ? 'Никого с таким ником нет в сети.' : 'Сейчас в сети никого нет.') + '</div>');
@@ -2104,7 +2104,7 @@
       const leave = document.getElementById('lbLeave');
       if (leave) leave.onclick = () => { s.lobby = null; s.pendingInvite = null; s.lobbyChat = '[]'; s.chatSend = ''; S.save(); bar.remove(); const ch = document.getElementById('lobbyChat'); if (ch) ch.remove(); const C = window.BG_CLOUD; if (C && C.ping) C.ping(true).catch(() => {}); toast('Вы вышли из лобби'); };
       const tog = document.getElementById('lbChatTog');
-      if (tog) tog.onclick = () => { s.chatOpen = s.chatOpen === false; S.save(); const C = window.BG_CLOUD; if (C && C.ping) C.ping(true).catch(() => {}); };
+      if (tog) tog.onclick = () => { s.chatOpen = s.chatOpen === false; S.save(); const C = window.BG_CLOUD; if (C && C.ping) C.ping(true).catch(() => {}); renderLobbyBar(); if (document.getElementById('lobbyChat')) { document.getElementById('lobbyChat').remove(); toggleChatPanel(); } toast(s.chatOpen ? 'Чат открыт' : 'Чат закрыт'); };
       const chatBtn = document.getElementById('lbChatBtn');
       if (chatBtn) chatBtn.onclick = () => toggleChatPanel();
       bar.querySelectorAll('.lb-kick').forEach(b => b.onclick = () => { s.kickUid = b.dataset.ku; S.save(); const C = window.BG_CLOUD; if (C && C.ping) C.ping(true).catch(() => {}); toast('Кик отправлен'); setTimeout(() => { s.kickUid = ''; S.save(); }, 8000); });
@@ -3093,7 +3093,7 @@ function horseModal(id) {
         <div class="tm" style="margin-top:4px">⏳ До конца недели: <b id="lgTime">${timeLeft()}</b></div></div>
       <div id="lbList"></div>
       <div class="live-search"><input id="liveFind" type="search" placeholder="Найти игрока по нику" autocomplete="off"></div>
-      <div id="liveBox" class="live-box"><div class="live-h"><i class="dot"></i>Живые игроки<span>загрузка…</span></div></div>
+      <div id="liveBox" class="live-box"><div class="live-h"><i class="dot"></i>Полный список людей в онлайне на данный момент<span>загрузка…</span></div></div>
     </div>`;
     drawBoard(); drawLive(true);
     const find = $('#liveFind');
