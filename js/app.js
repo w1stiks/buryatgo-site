@@ -1,7 +1,7 @@
 /* BuryatGo — логика приложения: навигация, уроки, магазин, профиль, лиги, настройки, paywall */
 (function () {
   'use strict';
-  const APP_VERSION = 'BETA 1.11.88';
+  const APP_VERSION = 'BETA 1.11.89';
   window.BG_APP_VERSION = APP_VERSION;
 
   // Global lesson swipe-down lock
@@ -2007,7 +2007,7 @@
     const meUid = C && C.uid ? C.uid() : '';
     if (!s.lobby.host) {
       const kick = list.find(p => p.kickUid && p.kickUid === meUid && p.lobby === s.lobby.id);
-      if (kick) { s.lobby = null; s.pendingInvite = null; S.save(); const bar = document.getElementById('lobbyBar'); if (bar) bar.remove(); toast('Вас исключили из лобби'); if (C && C.ping) C.ping(true).catch(() => {}); return; }
+      if (kick) { s.lobby = null; s.pendingInvite = null; S.save(); const bar = document.getElementById('lobbyBar'); if (bar) bar.remove(); const ch = document.getElementById('lobbyChat'); if (ch) ch.remove(); toast('Вас исключили из лобби'); if (C && C.ping) C.ping(true).catch(() => {}); return; }
     }
     const here = list.filter(p => p.lobby === s.lobby.id);
     if (here.length) {
@@ -2075,6 +2075,7 @@
       <div class="lb-msgs" id="lbMsgs"></div>
       ${open ? '<div class="lb-input"><input id="lbIn" maxlength="100" placeholder="Написать…"><button id="lbSend">➤</button></div>' : '<div class="lb-closed">Чат закрыт</div>'}`;
     document.body.appendChild(ch);
+    makeDraggable(ch, ch.querySelector('.lc-head'));
     document.getElementById('lcClose').onclick = () => ch.remove();
     const inp = document.getElementById('lbIn'), snd = document.getElementById('lbSend');
     if (inp && snd) { const go = () => { sendChat(inp.value); inp.value = ''; inp.focus(); }; snd.onclick = go; inp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); go(); } }; }
@@ -2104,6 +2105,28 @@
     S.save();
     const C = window.BG_CLOUD; if (C && C.ping) C.ping(true).catch(() => {});
     paintChat();
+  }
+  function makeDraggable(el, handle) {
+    let ox = 0, oy = 0, sx = 0, sy = 0;
+    const down = e => {
+      const t = e.touches ? e.touches[0] : e;
+      sx = t.clientX; sy = t.clientY;
+      const r = el.getBoundingClientRect();
+      ox = r.left; oy = r.top;
+      el.style.right = 'auto'; el.style.bottom = 'auto';
+      el.style.left = ox + 'px'; el.style.top = oy + 'px';
+      const move = ev => {
+        const p = ev.touches ? ev.touches[0] : ev;
+        el.style.left = (ox + p.clientX - sx) + 'px';
+        el.style.top = (oy + p.clientY - sy) + 'px';
+        if (ev.cancelable) ev.preventDefault();
+      };
+      const up = () => { document.removeEventListener('mousemove', move); document.removeEventListener('mouseup', up); document.removeEventListener('touchmove', move); document.removeEventListener('touchend', up); };
+      document.addEventListener('mousemove', move); document.addEventListener('mouseup', up);
+      document.addEventListener('touchmove', move, { passive: false }); document.addEventListener('touchend', up);
+    };
+    (handle || el).addEventListener('mousedown', down);
+    (handle || el).addEventListener('touchstart', down, { passive: true });
   }
   function paintChat() {
     const box = document.getElementById('lbMsgs'); if (!box) return;
