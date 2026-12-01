@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>BuryatGo — учи бурятский</title>
+<meta name="description" content="BuryatGo — игра, в которой учат бурятский язык. Скачай на Android или открой на iPhone.">
+<link rel="icon" href="landing-buuza.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  :root { --ink:#0B1E42; --card:#102A5C; --sky:#1E4E9E; --gold:#F2B705; --text:#fff; --soft:#B8D4FF; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: #071433; color: var(--text); font-family: Nunito, system-ui, sans-serif; }
+  a { color: inherit; }
+  .hero { position: relative; min-height: 100vh; overflow: hidden; display: flex; flex-direction: column; align-items: center; }
+  .sky { position: absolute; inset: 0; background: linear-gradient(180deg, #7EB6FF 0%, #4C8FE8 38%, #1E4E9E 72%, #0B1E42 100%); }
+  .sun { position: absolute; top: 7vh; right: 12vw; width: 92px; height: 92px; border-radius: 50%; background: radial-gradient(circle at 40% 40%, #FFF6C8, #F2B705 60%, #E08A00); box-shadow: 0 0 60px 18px rgba(242,183,5,.45); }
+  .mountains { position: absolute; left: 0; right: 0; bottom: 18vh; height: 46vh; }
+  .snow { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+  .flake { position: absolute; top: -12px; width: 6px; height: 6px; border-radius: 50%; background: #fff; opacity: .8; animation: fall linear infinite; }
+  @keyframes fall { to { transform: translateY(110vh) translateX(20px); } }
+  .stage { position: relative; width: min(920px, 100%); height: 62vh; min-height: 420px; margin-top: 4vh; }
+  .ground { position: absolute; left: -10%; right: -10%; bottom: 0; height: 90px; background: linear-gradient(180deg, #F4FBFF, #D7E8F8); border-radius: 50% 50% 0 0 / 40px; }
+  .cast { position: absolute; left: 50%; bottom: 54px; width: 0; height: 0; }
+  .actor { position: absolute; bottom: 0; transform: translateX(-50%); filter: drop-shadow(0 10px 8px rgba(11,30,66,.25)); }
+  .actor svg { display: block; width: 100%; height: auto; }
+  .yurt { width: 250px; z-index: 1; }
+  .bato { width: 168px; z-index: 5; }
+  .horse { width: 190px; z-index: 3; }
+  .dog { width: 120px; z-index: 4; }
+  .sheep { width: 108px; z-index: 3; }
+  .sheep2 { width: 96px; z-index: 2; }
+  .actor.hide { opacity: 0; }
+  .copy { position: relative; z-index: 6; text-align: center; padding: 8px 20px 28px; margin-top: -18px; }
+  .badge { display: inline-flex; align-items: center; gap: 8px; background: rgba(11,30,66,.45); border: 1px solid rgba(255,255,255,.25); border-radius: 999px; padding: 6px 12px; font-weight: 800; letter-spacing: .4px; }
+  .badge img { width: 22px; height: 14px; border-radius: 2px; }
+  h1 { margin: 12px 0 4px; font-size: clamp(40px, 7vw, 72px); font-weight: 900; letter-spacing: -1px; text-shadow: 0 4px 18px rgba(7,20,51,.35); }
+  h1 span { color: #FFE27A; }
+  .lead { margin: 0 auto 18px; max-width: 560px; font-size: 18px; font-weight: 700; color: #F4FBFF; }
+  .btns { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+  .btn { display: inline-flex; align-items: center; gap: 10px; min-height: 56px; padding: 12px 22px; border-radius: 16px; text-decoration: none; font-weight: 900; font-size: 17px; border: 1px solid transparent; }
+  .btn.apk { background: var(--gold); color: #3A2A00; box-shadow: 0 6px 0 #B88300; }
+  .btn.ios { background: #fff; color: var(--ink); box-shadow: 0 6px 0 #C9D7EA; }
+  .btn:active { transform: translateY(4px); box-shadow: none; }
+  .btn small { display: block; font-size: 11px; font-weight: 800; opacity: .7; }
+  .info { position: relative; z-index: 2; background: linear-gradient(180deg, #0B1E42, #071433); padding: 28px 18px 60px; }
+  .wrap { max-width: 980px; margin: 0 auto; }
+  .info h2 { text-align: center; font-size: 30px; margin: 8px 0 18px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+  .card { background: var(--card); border: 1px solid rgba(255,255,255,.14); border-radius: 18px; padding: 16px; }
+  .card b { display: block; font-size: 17px; margin-bottom: 4px; }
+  .card p { margin: 0; color: var(--soft); font-weight: 700; line-height: 1.4; }
+  .how { margin-top: 22px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .how .card ol { margin: 8px 0 0; padding-left: 18px; color: var(--soft); font-weight: 700; }
+  .foot { text-align: center; color: var(--soft); margin-top: 22px; font-weight: 700; }
+  .foot a { color: #FFE27A; }
+  @media (max-width: 720px) {
+    .how { grid-template-columns: 1fr; }
+    .stage { height: 54vh; min-height: 360px; }
+    .yurt { width: 190px; } .bato { width: 132px; } .horse { width: 150px; } .dog { width: 96px; } .sheep { width: 86px; }
+  }
+</style>
+</head>
+<body>
+  <section class="hero">
+    <div class="sky"></div>
+    <div class="sun"></div>
+    <svg class="mountains" viewBox="0 0 1200 420" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M0 280 L140 120 L250 230 L390 70 L520 210 L680 40 L820 190 L980 90 L1120 200 L1200 140 L1200 420 L0 420 Z" fill="#1A3E86"/>
+      <path d="M0 320 L160 190 L280 270 L420 140 L560 250 L700 130 L860 240 L1000 170 L1200 230 L1200 420 L0 420 Z" fill="#163674"/>
+      <path d="M120 150 L150 190 L100 190 Z M400 100 L430 150 L370 150 Z M690 70 L724 130 L656 130 Z M990 120 L1020 165 L960 165 Z" fill="#F7FBFF"/>
+    </svg>
+    <div class="snow" id="snow"></div>
+    <div class="stage">
+      <div class="ground"></div>
+      <div class="cast" id="cast">
+        <div class="actor yurt" id="yurt"></div>
+        <div class="actor horse hide" id="horse"></div>
+        <div class="actor sheep hide" id="sheep"></div>
+        <div class="actor sheep2 hide" id="sheep2"></div>
+        <div class="actor dog hide" id="dog"></div>
+        <div class="actor bato" id="bato"></div>
+      </div>
+    </div>
+    <div class="copy">
+      <div class="badge"><img src="landing-flag.png" alt=""> Буряад хэлэн</div>
+      <h1>Buryat<span>Go</span></h1>
+      <p class="lead">Игра, в которой учат бурятский: живая озвучка, уроки, юрта, питомцы и Бато.</p>
+      <div class="btns">
+        <a class="btn apk" href="https://github.com/w1stiks/buryatgo-app/releases/download/apk-latest/BuryatGo.apk">Скачать APK<small>Android</small></a>
+        <a class="btn ios" href="https://w1stiks.github.io/buryatgo-site/">Открыть на iPhone<small>через сайт</small></a>
+      </div>
+    </div>
+  </section>
+  <section class="info">
+    <div class="wrap">
+      <h2>Что внутри</h2>
+      <div class="grid">
+        <div class="card"><b>Уроки с голосом</b><p>Фразы и слова на бурятском с живой озвучкой, не роботом. Детский и взрослый формат.</p></div>
+        <div class="card"><b>Юрта и двор</b><p>Свой двор: юрта, сэргэ, горы, снег. Можно зайти внутрь и обставить дом.</p></div>
+        <div class="card"><b>Питомцы</b><p>Конь, собака-банхар и овцы. Одежда, новогодние костюмы и поездки.</p></div>
+        <div class="card"><b>Магазин</b><p>Дэгэлы, шапки, унты и праздничные вещи за буузы. Бато носит всё, что купил.</p></div>
+        <div class="card"><b>Super</b><p>Все модули без дневного лимита, двойные буузы и праздничный дэгэл. Есть промокоды.</p></div>
+        <div class="card"><b>Лиги и профиль</b><p>Опыт, серии, достижения, часы Улан-Удэ и Москвы, погода по городам России.</p></div>
+      </div>
+      <div class="how">
+        <div class="card"><b>Android</b>
+          <ol><li>Нажми «Скачать APK».</li><li>Разреши установку из этого источника.</li><li>Открой BuryatGo и зарегистрируйся.</li></ol>
+        </div>
+        <div class="card"><b>iPhone</b>
+          <ol><li>Нажми «Открыть на iPhone».</li><li>Сайт откроется в браузере.</li><li>Можно добавить на экран «Домой».</li></ol>
+        </div>
+      </div>
+      <p class="foot">BuryatGo · <a href="https://t.me/buryatgotgk">Telegram</a> · <a href="https://w1stiks.github.io/buryatgo-site/">Играть на сайте</a></p>
+    </div>
+  </section>
+<script>
+const BATO = `<svg viewBox="0 0 200 250">
+  <ellipse cx="100" cy="236" rx="46" ry="8" fill="rgba(11,30,66,.18)"/>
+  <path d="M62 150 Q58 210 78 226 L122 226 Q142 210 138 150 Z" fill="#E7B15A"/>
+  <path d="M70 168 Q100 160 130 168 L126 214 Q100 206 74 214 Z" fill="#C9842A"/>
+  <path d="M78 214 L86 236 L96 220 L104 236 L114 220 L122 236 L122 214 Z" fill="#5C3A21"/>
+  <rect x="84" y="226" width="14" height="12" rx="3" fill="#3E2A1C"/>
+  <rect x="106" y="226" width="14" height="12" rx="3" fill="#3E2A1C"/>
+  <circle cx="100" cy="78" r="40" fill="#E7B98A"/>
+  <path d="M64 78 Q62 34 100 30 Q138 34 136 78 Q128 62 100 60 Q72 62 64 78 Z" fill="#241A13"/>
+  <path d="M70 46 Q100 18 130 46 L124 58 Q100 40 76 58 Z" fill="#C0392B"/>
+  <circle cx="100" cy="22" r="7" fill="#C0392B"/>
+  <circle cx="86" cy="76" r="4" fill="#241A13"/><circle cx="114" cy="76" r="4" fill="#241A13"/>
+  <path d="M90 90 Q100 98 110 90" stroke="#241A13" stroke-width="3" fill="none" stroke-linecap="round"/>
+  <circle cx="78" cy="88" r="5" fill="#F4A6A0" opacity=".7"/><circle cx="122" cy="88" r="5" fill="#F4A6A0" opacity=".7"/>
+  <path d="M58 130 Q40 160 52 176" stroke="#E7B98A" stroke-width="14" fill="none" stroke-linecap="round"/>
+  <path d="M142 130 Q160 160 148 176" stroke="#E7B98A" stroke-width="14" fill="none" stroke-linecap="round"/>
+</svg>`;
+const HORSE = `<svg viewBox="0 0 240 180">
+  <ellipse cx="120" cy="166" rx="70" ry="8" fill="rgba(11,30,66,.16)"/>
+  <path d="M40 120 Q30 70 70 60 Q90 20 130 34 Q150 10 176 28 Q198 18 206 46 Q230 70 214 104 Q200 130 160 124 L150 150 L126 124 L70 128 Z" fill="#8B5A2B"/>
+  <path d="M150 150 L158 168 M126 150 L118 168 M70 128 L62 166 M54 124 L46 164" stroke="#6B4522" stroke-width="8" stroke-linecap="round"/>
+  <circle cx="198" cy="52" r="5" fill="#241A13"/>
+  <path d="M70 70 Q40 40 48 18" stroke="#241A13" stroke-width="7" fill="none"/>
+  <path d="M186 40 Q210 34 214 48" stroke="#241A13" stroke-width="4" fill="none"/>
+</svg>`;
+const DOG = `<svg viewBox="0 0 160 140">
+  <ellipse cx="80" cy="128" rx="40" ry="6" fill="rgba(11,30,66,.16)"/>
+  <path d="M30 96 Q28 60 58 52 Q70 30 96 40 Q120 28 132 52 Q150 70 140 100 Q120 112 80 110 Q46 112 30 96 Z" fill="#C4682A"/>
+  <circle cx="124" cy="58" r="4" fill="#241A13"/>
+  <path d="M96 46 Q110 20 100 14 Q92 24 96 40" fill="#A34E1C"/>
+  <path d="M70 50 Q60 16 72 12 Q80 26 74 46" fill="#A34E1C"/>
+  <ellipse cx="108" cy="70" rx="10" ry="8" fill="#F3D2B0"/>
+  <path d="M40 100 L34 124 M58 108 L54 126 M100 108 L104 126 M124 100 L132 122" stroke="#A34E1C" stroke-width="7" stroke-linecap="round"/>
+  <path d="M36 78 Q16 70 22 96" stroke="#C4682A" stroke-width="8" fill="none" stroke-linecap="round"/>
+</svg>`;
+const SHEEP = `<svg viewBox="0 0 140 120">
+  <ellipse cx="70" cy="110" rx="36" ry="6" fill="rgba(11,30,66,.16)"/>
+  <circle cx="48" cy="62" r="22" fill="#F7FBFF"/><circle cx="70" cy="54" r="24" fill="#F7FBFF"/><circle cx="90" cy="64" r="20" fill="#F7FBFF"/>
+  <circle cx="104" cy="58" r="14" fill="#F4E2C4"/>
+  <circle cx="108" cy="56" r="2.4" fill="#241A13"/>
+  <path d="M96 50 Q108 36 102 32" stroke="#E7C9A0" stroke-width="4" fill="none"/>
+  <path d="M46 96 L42 112 M62 100 L60 114 M84 100 L88 114 M100 96 L106 110" stroke="#C9B59A" stroke-width="6" stroke-linecap="round"/>
+</svg>`;
+const YURT = `<svg viewBox="0 0 260 200">
+  <ellipse cx="130" cy="186" rx="90" ry="10" fill="rgba(11,30,66,.12)"/>
+  <path d="M40 120 Q130 20 220 120 L206 168 Q130 150 54 168 Z" fill="#F4E7CF" stroke="#C9A57A" stroke-width="3"/>
+  <path d="M130 36 L130 160 M70 70 L190 150 M190 70 L70 150" stroke="#E7C9A0" stroke-width="2" opacity=".7"/>
+  <path d="M108 112 Q130 96 152 112 L152 164 Q130 154 108 164 Z" fill="#8B5A2B"/>
+  <circle cx="142" cy="136" r="3" fill="#F2B705"/>
+  <path d="M118 28 Q130 8 142 28" stroke="#C0392B" stroke-width="4" fill="none"/>
+</svg>`;
+
+document.getElementById('bato').innerHTML = BATO;
+document.getElementById('horse').innerHTML = HORSE;
+document.getElementById('dog').innerHTML = DOG;
+document.getElementById('sheep').innerHTML = SHEEP;
+document.getElementById('sheep2').innerHTML = SHEEP;
+document.getElementById('yurt').innerHTML = YURT;
+
+const snow = document.getElementById('snow');
+for (let i = 0; i < 40; i++) {
+  const f = document.createElement('i');
+  f.className = 'flake';
+  const s = 3 + Math.random() * 5;
+  f.style.width = f.style.height = s + 'px';
+  f.style.left = Math.random() * 100 + '%';
+  f.style.animationDuration = (6 + Math.random() * 8) + 's';
+  f.style.animationDelay = (-Math.random() * 10) + 's';
+  f.style.opacity = 0.45 + Math.random() * 0.5;
+  snow.appendChild(f);
+}
+
+const spots = {
+  yurt: { x: 0, delay: 0 },
+  horse: { x: -210, delay: 350 },
+  dog: { x: 200, delay: 550 },
+  sheep: { x: -330, delay: 750 },
+  sheep2: { x: 310, delay: 920 }
+};
+function place() {
+  const w = document.querySelector('.stage').clientWidth;
+  const scale = Math.min(1, w / 920);
+  Object.entries(spots).forEach(([id, s]) => {
+    const el = document.getElementById(id);
+    el.style.transition = 'none';
+    el.style.transform = `translateX(-50%) translateX(${s.x * scale}px)`;
+  });
+}
+function enter() {
+  place();
+  Object.entries(spots).forEach(([id, s]) => {
+    if (id === 'yurt') return;
+    const el = document.getElementById(id);
+    el.style.transform = 'translateX(-50%) scale(.4)';
+    setTimeout(() => {
+      el.classList.remove('hide');
+      el.style.transition = 'transform .8s cubic-bezier(.2,1.4,.4,1), opacity .4s';
+      el.style.transform = `translateX(-50%) translateX(${s.x * Math.min(1, document.querySelector('.stage').clientWidth / 920)}px)`;
+    }, s.delay);
+  });
+}
+window.addEventListener('load', enter);
+window.addEventListener('resize', place);
+</script>
+</body>
+</html>
