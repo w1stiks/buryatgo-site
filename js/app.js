@@ -1,7 +1,7 @@
 /* BuryatGo — логика приложения: навигация, уроки, магазин, профиль, лиги, настройки, paywall */
 (function () {
   'use strict';
-  const APP_VERSION = 'BETA 1.11.82';
+  const APP_VERSION = 'BETA 1.11.83';
   window.BG_APP_VERSION = APP_VERSION;
 
   // Global lesson swipe-down lock
@@ -580,6 +580,7 @@
     markModuleToday(unit);
     ui.lesson = { age: ageOf(), gi, unit, lesson, queue: buildQueue(unit, lesson), done: 0, mistakes: 0, combo: 0, maxCombo: 0, answered: 0, correct: 0,
       cur: null, ready: false, answer: null, checked: false, evaluate: null, finished: false, onContinue: null };
+    saveLesson();
     go('lesson');
     nextExercise();
   }
@@ -609,7 +610,28 @@
 
   function quitLesson() {
     confirmBox({ emoji: '😢', title: 'Подождите, не уходите!', text: 'Если выйдете сейчас, прогресс этого урока пропадёт.',
-      ok: 'Продолжить урок', cancel: 'Выйти', onCancel: () => { ui.lesson = null; go('home'); } });
+      ok: 'Продолжить урок', cancel: 'Выйти', onCancel: () => { ui.lesson = null; clearLesson(); go('home'); } });
+  }
+  function saveLesson() {
+    try { if (ui.lesson && !ui.lesson.finished) localStorage.setItem('bg_lesson', JSON.stringify({ gi: ui.lesson.gi, done: ui.lesson.done })); else localStorage.removeItem('bg_lesson'); } catch (e) {}
+  }
+  function clearLesson() { try { localStorage.removeItem('bg_lesson'); } catch (e) {} }
+  function resumeLesson() {
+    let saved = null;
+    try { saved = JSON.parse(localStorage.getItem('bg_lesson') || 'null'); } catch (e) {}
+    if (!saved || saved.gi == null) return;
+    const x = lessonState(saved.gi);
+    if (!x.open || x.done) { clearLesson(); return; }
+    openModal(`<div class="modal-body" style="text-align:center">
+      <h2>Незаконченный урок</h2>
+      <p style="color:#B8D4FF">Вы вышли из урока. Продолжить с того же места?</p>
+      <div class="stack" style="margin-top:12px">
+        <button class="btn" id="resYes">Продолжить урок</button>
+        <button class="btn ghost" id="resNo">Начать заново</button>
+      </div>
+    </div>`, { locked: true });
+    $('#resYes').onclick = () => { closeModal(); startLesson(saved.gi); };
+    $('#resNo').onclick = () => { closeModal(); clearLesson(); };
   }
 
   function updateProgress() {
@@ -632,6 +654,8 @@
     L.cur = L.queue.shift() || null;
     if (!L.cur) { updateProgress(); setTimeout(finishLesson, 250); return; }
     L.checked = false; L.ready = false; L.answer = null; L.evaluate = null;
+    L.done++;
+    saveLesson();
     updateProgress();
     renderExercise();
   }
@@ -864,6 +888,7 @@
   function finishLesson() {
     const L = ui.lesson, s = st();
     if (!L || L.finished) return;
+    clearLesson();
     const rec = s.lessons[L.lesson.id] || { done: false, times: 0, best: 0 };
     const first = !rec.done;
     const acc = L.answered ? Math.round((L.correct / L.answered) * 100) : 100;
@@ -2888,7 +2913,7 @@ function horseModal(id) {
       <div id="lbList"></div>
       <div class="live-search"><input id="liveFind" type="search" placeholder="Найти игрока по нику" autocomplete="off"></div>
       <div id="liveBox" class="live-box"><div class="live-h"><i class="dot"></i>Живые игроки<span>загрузка…</span></div></div>
-      <p class="disclaimer">Соперники — виртуальные участники офлайн-режима. Их очки растут в течение недели, рейтинг обновляется автоматически.</p></div>`;
+    </div>`;
     drawBoard(); drawLive(true);
     const find = $('#liveFind');
     if (find) find.oninput = () => drawLive();
@@ -4366,6 +4391,7 @@ function horseModal(id) {
     ui.tab = 'home';
     render();
     setTimeout(consumePayReturn, 900);
+    setTimeout(resumeLesson, 1200);
     document.addEventListener('fullscreenchange', syncFs);
     document.addEventListener('visibilitychange', () => {
       document.body.classList.toggle('is-hidden', document.hidden);
