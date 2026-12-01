@@ -1,7 +1,7 @@
 /* BuryatGo — логика приложения: навигация, уроки, магазин, профиль, лиги, настройки, paywall */
 (function () {
   'use strict';
-  const APP_VERSION = 'BETA 1.11.83';
+  const APP_VERSION = 'BETA 1.11.84';
   window.BG_APP_VERSION = APP_VERSION;
 
   // Global lesson swipe-down lock
@@ -268,9 +268,10 @@
   function speak(text, slow, audio, onEnded) {
     if (!st().settings.tts) { if (typeof onEnded === 'function') setTimeout(onEnded, 0); return; }
     const cfg = st().settings;
-    const base = cfg.ttsRate === 0.85 ? 0.92 : (cfg.ttsRate || 0.92);
+    const kids = ageOf() === 'kids';
     let file = Array.isArray(audio) ? audio[0] : audio;
     if (!file && A.fileFor) file = A.fileFor(text);
+    const base = (cfg.ttsRate === 0.85 ? 0.92 : (cfg.ttsRate || 0.92)) * (kids && file ? 1.12 : 1);
     if (!file && A.isBuryat && A.isBuryat(text)) {
       console.warn('Нет озвучки для фразы:', text);
       if (typeof onEnded === 'function') setTimeout(onEnded, 0);
@@ -1221,6 +1222,11 @@
   let kVoiceT = null;
   function kidsVoice(text, then) {
     clearTimeout(kVoiceT);
+    const L = ui.lesson;
+    const said = L && L.saidKids;
+    if (L && !L.saidKids) L.saidKids = {};
+    if (said && said[text]) { if (typeof then === 'function') then(); return; }
+    if (L) L.saidKids[text] = true;
     const id = KIDS_AUDIO[text];
     const audio = id ? audioFor(id) : null;
     const done = () => { if (ui.lesson && typeof then === 'function') then(); };
@@ -1280,7 +1286,8 @@
     clearTimeout(kVoiceT);
     const pText = ok ? PRAISE_K[Math.floor(Math.random() * PRAISE_K.length)] : 'Ой! Это вот так.';
     const pId = KIDS_AUDIO[pText];
-    speak(pText, false, pId ? audioFor(pId) : null);
+    const L = ui.lesson;
+    if (!ok || (L && L.correct % 3 === 0)) speak(pText, false, pId ? audioFor(pId) : null);
     if (!ok && r.kidsWord) kVoiceT = setTimeout(() => speak(r.kidsWord.bu, false, audioOf(r.kidsWord)), 1300);
     $('#sNext').onclick = () => { sh.classList.remove('show'); nextExercise(); };
   }
