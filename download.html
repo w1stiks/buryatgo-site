@@ -16,8 +16,8 @@
   }
   * { box-sizing: border-box; }
   html, body { margin: 0; background: #071433; color: #fff; font-family: Nunito, system-ui, sans-serif; }
-  .hero-bg { position: absolute; inset: -8%; background: url('assets/images/bg-buryat.jpg') center/cover no-repeat; transform: scale(1.06); filter: blur(2px); }
-  .hero-bg::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(7,20,51,.25) 0%, rgba(7,20,51,.55) 55%, #071433 100%); }
+  .hero-bg { position: absolute; inset: 0; background: url('assets/images/bg-buryat.jpg') center/cover no-repeat; }
+  .hero-bg::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(7,20,51,.2), rgba(7,20,51,.42)); }
   .mascot-svg .m-back { display: none; }
   .mascot-svg .m-cheek, .mascot-svg .m-chewm, .mascot-svg .m-bitebz { opacity: 0; }
   a { color: inherit; text-decoration: none; }
@@ -26,8 +26,8 @@
   .ver { position: fixed; top: 14px; right: 14px; z-index: 30; background: rgba(11,30,66,.7); border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; font-size: 12px; font-weight: 900; backdrop-filter: blur(8px); }
 
   .hero { position: relative; min-height: 100vh; display: flex; align-items: center; overflow: hidden; padding: 72px 20px 48px; background: transparent; }
-  .hero-bg { position: absolute; inset: -8%; background: url('assets/images/bg-buryat.jpg') center/cover no-repeat; transform: scale(1.06); filter: blur(2px); }
-  .hero-bg::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(7,20,51,.25) 0%, rgba(7,20,51,.55) 55%, #071433 100%); }
+  .hero-bg { position: absolute; inset: 0; background: url('assets/images/bg-buryat.jpg') center/cover no-repeat; }
+  .hero-bg::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(7,20,51,.2), rgba(7,20,51,.42)); }
   .hero-in { position: relative; z-index: 2; width: min(1080px, 100%); margin: 0 auto; display: grid; grid-template-columns: 1.1fr .9fr; gap: 36px; align-items: center; }
   .badge { display: inline-flex; align-items: center; gap: 8px; background: rgba(11,30,66,.55); border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; font-weight: 800; backdrop-filter: blur(6px); }
   .badge img { width: 22px; height: 14px; border-radius: 2px; }
