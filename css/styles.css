@@ -1018,7 +1018,9 @@ body[data-view=shop] .seg button img, body[data-view=shop] .seg button .ic { fle
 .lb-kick { position: absolute; top: -4px; right: -4px; width: 18px; height: 18px; border-radius: 50%; background: #FF4B4B; color: #fff; border: none; font-size: 11px; cursor: pointer; }
 .lb-slot { position: relative; }
 .owner-nick { font-family: 'Nunito', system-ui, sans-serif; font-weight: 900; color: #fff; -webkit-text-stroke: 3px #111; paint-order: stroke fill; letter-spacing: .4px; }
-.owner-row { background: linear-gradient(90deg, rgba(255,215,0,.12), transparent) !important; border: 1px solid rgba(255,215,0,.35) !important; }
+.lg-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #FF4B4B; margin-left: 6px; vertical-align: middle; box-shadow: 0 0 0 2px rgba(255,75,75,.25); }
+.owner-row { background: linear-gradient(90deg, #FF2D95, #00F0FF, #FF2D95, #00F0FF) !important; background-size: 200% 100% !important; animation: tagFlow 3s linear infinite !important; border: 1px solid rgba(255,45,149,.4) !important; }
+.gta-star { filter: drop-shadow(0 0 3px #FFD700); }
 .verify { display: inline-block; vertical-align: middle; margin-left: 4px; }
 .lg-dot.on { background: #58CC02; box-shadow: 0 0 0 2px rgba(88,204,2,.3); }
 .live-h { display: flex; align-items: center; gap: 6px; font-weight: 800; flex-wrap: wrap; }

@@ -1,7 +1,7 @@
 /* BuryatGo — логика приложения: навигация, уроки, магазин, профиль, лиги, настройки, paywall */
 (function () {
   'use strict';
-  const APP_VERSION = 'BETA 1.11.95';
+  const APP_VERSION = 'BETA 1.11.96';
   window.BG_APP_VERSION = APP_VERSION;
 
   // Global lesson swipe-down lock
@@ -420,7 +420,7 @@
     $('#tXp').onclick = () => go('profile');
     $('#tSuper').onclick = () => (prem ? go('settings') : openPaywall());
     const adm = $('#tAdmin');
-    if (adm) adm.onclick = () => { ui.devAuth = true; go('developer'); };
+    if (adm) adm.onclick = () => { ui.prevView = ui.view; ui.devAuth = true; go('developer'); };
   }
 
   /* ───────────────── Главная / карта ───────────────── */
@@ -1865,7 +1865,7 @@
     $('#devCancel', m).onclick = closeModal;
     setTimeout(() => inp.focus(), 80);
   }
-  function devClose() { ui.devAuth = false; go('settings'); }
+  function devClose() { ui.devAuth = false; go(ui.prevView || 'home'); }
   function wxDevHtml() {
     return `<div class="dev-wx"><h3>🌦️ Управление погодой</h3><p class="dev-wx-st" id="wxDevSt"></p>
       <div class="wx-seg"><button data-wx="sun">☀️ Солнечно</button><button data-wx="rain">🌧️ Дождь</button><button data-wx="snow">❄️ Снег</button></div>
@@ -2996,11 +2996,11 @@ function horseModal(id) {
 
   function editName() {
     const m = openModal(`<h2>Сменить ник</h2><p>Ник виден в профиле и в лигах. Занятый взять нельзя.</p>
-      <input type="text" id="nmIn" maxlength="16" value="${esc(st().name)}" style="width:100%;margin-bottom:14px">
+      <input type="text" id="nmIn" maxlength="10" value="${esc(st().name)}" style="width:100%;margin-bottom:14px">
       <div class="stack"><button class="btn" id="nmOk">Сохранить</button><button class="btn ghost" data-close>Отмена</button></div>`);
     const inp = $('#nmIn', m);
     const save = async () => {
-      const v = Array.from(inp.value.trim()).slice(0, 16).join('').trim();
+      const v = Array.from(inp.value.trim()).slice(0, 10).join('').trim();
       if (!v) { toast('Введите ник'); return; }
       if (v.toLowerCase() === String(st().name || '').toLowerCase()) { closeModal(); return; }
       const C = window.BG_CLOUD;
@@ -3110,7 +3110,7 @@ function horseModal(id) {
     let h = '';
     if (meOwner) {
       const av = M.svg(s.equip || { outfit: 'tshirt_green' }, { cls: 'mini' });
-      h += `<div class="lb-row me owner-row"><div class="rk">★</div><div class="av" style="background:#DDF4FF">${av}</div>
+      h += `<div class="lb-row me owner-row"><div class="rk"><svg class="gta-star" viewBox="0 0 24 24" width="22" height="22"><path d="M12 2l2.4 7.4H22l-6 4.4 2.3 7.2L12 16.8 5.7 21l2.3-7.2-6-4.4h7.6z" fill="#FFD700" stroke="#111" stroke-width="1.2"/></svg></div><div class="av" style="background:#DDF4FF">${av}</div>
         <div class="nm"><span class="nmt">${esc(s.name || 'wistiks')}${verifyMark(true)}</span>${tagsFor({ owner: true }, false)}</div><div class="xp">∞ XP</div></div>`;
     }
     rows.forEach((r, i) => {
