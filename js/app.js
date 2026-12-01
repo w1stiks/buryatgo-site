@@ -1,7 +1,7 @@
 /* BuryatGo — логика приложения: навигация, уроки, магазин, профиль, лиги, настройки, paywall */
 (function () {
   'use strict';
-  const APP_VERSION = 'BETA 1.11.72';
+  const APP_VERSION = 'BETA 1.11.73';
   window.BG_APP_VERSION = APP_VERSION;
 
   // Global lesson swipe-down lock
@@ -936,6 +936,13 @@
     L.onContinue = () => {
       const lessonId = L.lesson.id;
       ui.lesson = null;
+      const s2 = st();
+      if (s2.tutorial && s2.tutorial.on && !s2.tutorial.lesson) {
+        s2.tutorial.lesson = true; s2.tutorial.step = 1; S.save();
+        go('home');
+        setTimeout(tutorialModal, 400);
+        return;
+      }
       go('home');
       const chain = [];
       if (res.streakGrew) chain.push(cb => streakModal(cb, true));
@@ -3695,9 +3702,67 @@ function horseModal(id) {
     s.onboarded = true;
     S.save();
     sfx('complete'); confetti();
+    tutorialAsk();
+  }
+
+  function tutorialAsk() {
+    openModal(`<div class="modal-body" style="text-align:center">
+      <div style="font-size:42px">🎓</div>
+      <h2 style="margin:8px 0">Пройти обучение?</h2>
+      <p style="color:#B8D4FF">Покажу уроки, магазин, модули, как добыть ёлку, где донат и промокоды. Можно пропустить.</p>
+      <div class="stack" style="margin-top:14px">
+        <button class="btn" id="tutYes">Да, показать всё</button>
+        <button class="btn ghost" id="tutNo">Нет, я сам разберусь</button>
+      </div>
+    </div>`, { locked: true });
+    $('#tutYes').onclick = () => { closeModal(); startTutorial(); };
+    $('#tutNo').onclick = () => { closeModal(); finishTutorial(true); };
+  }
+  function startTutorial() {
+    const s = st();
+    s.tutorial = { on: true, step: 0, lesson: false };
+    S.save();
     ui.tab = 'home';
     go('home');
-    toast('Сайн байна, ' + esc(s.name) + '! Начнём с первого урока 👋');
+    setTimeout(tutorialModal, 300);
+  }
+  function finishTutorial(skipped) {
+    const s = st();
+    s.tutorial = { on: false, done: true, skipped: !!skipped };
+    S.save();
+    ui.tab = 'home';
+    go('home');
+    toast(skipped ? 'Обучение пропущено' : '🎓 Обучение пройдено!');
+  }
+  const TUT_STEPS = [
+    { t: 'Уроки', d: 'Начни с первого урока. Нужно пройти хотя бы один, чтобы понять, как устроены задания.', btn: 'К первому уроку', act: 'lesson' },
+    { t: 'Магазин и одежда', d: 'Внизу вкладка «Магазин». Там шапки, одежда, унты и питомцы. Купил — сразу наделось. Буузы копятся за уроки.', btn: 'Дальше' },
+    { t: 'Модули', d: 'На главной 15 модулей. Бесплатно первые 3, дальше — Super. Модули открываются по порядку: следующий нельзя начать, пока не пройден предыдущий.', btn: 'Дальше' },
+    { t: 'Новогодняя ёлка', d: 'Ёлка не продаётся. Купи топор в магазине → «В руку» за 50 бууз, возьми его в руку, сядь на коня. С шансом 50% попадёшь в зимний лес — там сруби ёлку и поставь у юрты.', btn: 'Дальше' },
+    { t: 'Донат Super', d: 'Super открывает все модули и даёт ×2 бууз. Кнопка в шапке или в профиле. Можно оплатить картой, а промокодом снизить цену.', btn: 'Дальше' },
+    { t: 'Промокоды', d: 'Промокоды вводятся в окне покупки Super, в поле под ценой. Сейчас работает HAGAS. После выхода из окна цена возвращается обычная.', btn: 'Понятно' }
+  ];
+  function tutorialModal() {
+    const s = st();
+    if (!s.tutorial || !s.tutorial.on) return;
+    const i = s.tutorial.step || 0;
+    if (i >= TUT_STEPS.length) { finishTutorial(false); return; }
+    const step = TUT_STEPS[i];
+    const needLesson = i === 0 && !s.tutorial.lesson;
+    openModal(`<div class="modal-body" style="text-align:center">
+      <div style="font-size:13px;color:#B8D4FF;font-weight:800">Обучение · ${i + 1} из ${TUT_STEPS.length}</div>
+      <h2 style="margin:6px 0">${step.t}</h2>
+      <p style="color:#B8D4FF">${step.d}</p>
+      <div class="stack" style="margin-top:14px">
+        <button class="btn" id="tutNext">${needLesson ? 'К первому уроку' : step.btn}</button>
+        <button class="btn ghost" id="tutSkip">Пропустить обучение</button>
+      </div>
+    </div>`, { locked: true });
+    $('#tutNext').onclick = () => {
+      if (needLesson) { closeModal(); startLesson(0); return; }
+      s.tutorial.step = i + 1; S.save(); closeModal(); tutorialModal();
+    };
+    $('#tutSkip').onclick = () => { closeModal(); finishTutorial(true); };
   }
 
   /* ───────────────── Кнопка «Назад» и жизненный цикл ───────────────── */
