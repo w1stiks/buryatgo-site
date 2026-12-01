@@ -1,7 +1,7 @@
 /* BuryatGo — логика приложения: навигация, уроки, магазин, профиль, лиги, настройки, paywall */
 (function () {
   'use strict';
-  const APP_VERSION = 'BETA 1.11.64';
+  const APP_VERSION = 'BETA 1.11.65';
   window.BG_APP_VERSION = APP_VERSION;
 
   // Global lesson swipe-down lock
@@ -3400,12 +3400,16 @@ function horseModal(id) {
     } else toast('Активных покупок не найдено');
   }
 
+  let payPromo = null;
+  function clearPayPromo() {
+    payPromo = null;
+    const s = st();
+    if (s.promoOff) { s.promoOff = null; S.save(); }
+  }
   function superPrice() {
     const list = D.prices.lifetime;
     const sale = D.prices.sale || list;
-    const po = st().promoOff;
-    if (po && po.price >= 39) return { base: list, sale, off: Math.max(0, sale - po.price), price: po.price };
-    if (po) st().promoOff = null;
+    if (payPromo && payPromo.price) return { base: list, sale, off: Math.max(0, sale - payPromo.price), price: payPromo.price };
     return { base: list, sale, off: 0, price: sale };
   }
   function dayLimitModal() {
@@ -3428,8 +3432,9 @@ function horseModal(id) {
     $('#buyOne', m).onclick = () => startPayment({ type: 'module', unitId: unit.id, title: unit.title });
     $('#buyAll', m).onclick = () => startPayment({ type: 'super' });
   }
-  function openPaywall() {
+  function openPaywall(keepPromo) {
     if (S.isPremium()) { toast('👑 BuryatGo Super уже активна'); return; }
+    if (!keepPromo) clearPayPromo();
     const sp = superPrice();
     const priceHtml = `<span class="pp"><s style="opacity:.55;font-weight:700">${fmt(sp.base)} ₽</s><br>${fmt(sp.price)} ₽<small>${sp.off ? 'со скидкой' : 'в игре'}</small></span>`;
     const m = openModal(`<div class="paywall">
@@ -3453,7 +3458,7 @@ function horseModal(id) {
       <div class="pw-links"><button class="link" id="pwRestore">Восстановить покупки</button></div>
       <p class="pw-legal">Игрок вводит только данные карты. Аккаунт ЮMoney ему не нужен. Деньги приходят на ваш кошелёк. Super включается после оплаты и не возвращается.</p>
     </div>`, { full: true });
-    $('#pwClose', m).onclick = () => closeModal();
+    $('#pwClose', m).onclick = () => { clearPayPromo(); closeModal(); };
     $('#pwRestore', m).onclick = restorePurchases;
     $('#pwBuy', m).onclick = () => startPayment({ type: 'super' });
     const inp = $('#pwCode', m);
@@ -3571,14 +3576,12 @@ function horseModal(id) {
     if (s.usedPromos.indexOf(code) < 0) s.usedPromos.push(code);
     if (p.type === 'discount') {
       const fixed = Math.max(1, p.price | 0);
-      const off = Math.max(0, p.amount | 0);
-      if (!p.price && !off) { s.usedPromos.pop(); toast('❌ Промокод не найден'); return; }
-      s.promoOff = p.price ? { code, price: fixed } : { code, amount: off };
-      S.save();
+      if (!fixed) { toast('❌ Промокод не найден'); return; }
+      payPromo = { code, price: fixed };
       sfx('coin'); haptic('success');
-      toast('Скидка применена. К оплате ' + fmt(superPrice().price) + ' ₽');
+      toast('Скидка только в этом окне. К оплате ' + fmt(fixed) + ' ₽');
       closeModal();
-      openPaywall();
+      openPaywall(true);
       return;
     }
     if (p.type === 'super') {
