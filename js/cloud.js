@@ -478,7 +478,71 @@ window.BG_CLOUD = (function () {
     return hit || null;
   }
 
-  window.addEventListener('online', () => { if (sess && sess.dirty) push().catch(() => {}); });
+  async function claimName(name) {
+    if (!configured() || !sess) return false;
+    const key = String(name || '').trim().toLowerCase();
+    if (!key) return false;
+    const t = await token();
+    const url = fsDoc('names/' + encodeURIComponent(key));
+    const { r, j } = await request(url, { headers: { Authorization: 'Bearer ' + t } });
+    if (r.ok && j.fields && (j.fields.uid || {}).stringValue && j.fields.uid.stringValue !== sess.uid) return false;
+    const body = { fields: { uid: { stringValue: sess.uid }, name: { stringValue: String(name).slice(0, 24) }, at: { integerValue: String(Date.now()) } } };
+    const { r: w } = await request(url, { method: 'PATCH', headers: { Authorization: 'Bearer ' + t, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    return w.ok;
+  }
+  async function nameTaken(name) {
+    if (!configured()) return false;
+    const key = String(name || '').trim().toLowerCase();
+    if (!key) return false;
+    try {
+      const t = sess ? await token() : null;
+      const headers = t ? { Authorization: 'Bearer ' + t } : {};
+      const { r, j } = await request(fsDoc('names/' + encodeURIComponent(key)), { headers });
+      if (!r.ok) return false;
+      const uid = (j.fields && j.fields.uid || {}).stringValue || '';
+      return !!(uid && (!sess || uid !== sess.uid));
+    } catch (e) { return false; }
+  }
+  async function lobbyWrite(id, data) {
+    if (!configured() || !sess) return false;
+    const t = await token();
+    const fields = {};
+    Object.keys(data).forEach(k => {
+      const v = data[k];
+      if (typeof v === 'boolean') fields[k] = { booleanValue: v };
+      else if (typeof v === 'number') fields[k] = { integerValue: String(Math.round(v)) };
+      else fields[k] = { stringValue: String(v == null ? '' : v) };
+    });
+    const mask = Object.keys(fields).map(f => 'updateMask.fieldPaths=' + f).join('&');
+    const { r } = await request(fsDoc('lobbies/' + id) + '?' + mask, { method: 'PATCH', headers: { Authorization: 'Bearer ' + t, 'Content-Type': 'application/json' }, body: JSON.stringify({ fields }) });
+    return r.ok;
+  }
+  async function lobbyRead(id) {
+    if (!configured() || !sess) return null;
+    const t = await token();
+    const { r, j } = await request(fsDoc('lobbies/' + id), { headers: { Authorization: 'Bearer ' + t } });
+    if (!r.ok) return null;
+    const f = j.fields || {}, s = k => (f[k] || {}).stringValue || '';
+    return { id, host: s('host'), hostName: s('hostName'), members: s('members'), open: !!(f.open && f.open.booleanValue) };
+  }
+  async function inviteWrite(toUid, data) {
+    if (!configured() || !sess) return false;
+    const t = await token();
+    const fields = {};
+    Object.keys(data).forEach(k => { fields[k] = { stringValue: String(data[k] == null ? '' : data[k]) }; });
+    const mask = Object.keys(fields).map(f => 'updateMask.fieldPaths=' + f).join('&');
+    const { r } = await request(fsDoc('invites/' + toUid) + '?' + mask, { method: 'PATCH', headers: { Authorization: 'Bearer ' + t, 'Content-Type': 'application/json' }, body: JSON.stringify({ fields }) });
+    return r.ok;
+  }
+  async function inviteRead() {
+    if (!configured() || !sess) return null;
+    const t = await token();
+    const { r, j } = await request(fsDoc('invites/' + sess.uid), { headers: { Authorization: 'Bearer ' + t } });
+    if (!r.ok) return null;
+    const f = j.fields || {}, s = k => (f[k] || {}).stringValue || '';
+    if (!s('lobby')) return null;
+    return { from: s('from'), fromName: s('fromName'), lobby: s('lobby'), at: parseInt(s('at'), 10) || 0 };
+  }
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden' && sess && (timer || sess.dirty)) push(true).catch(() => {});
   });
@@ -491,6 +555,7 @@ window.BG_CLOUD = (function () {
     syncedAt: () => (sess ? sess.syncedAt || 0 : 0),
     pending: () => !!(sess && (sess.dirty || timer)),
     signUp, signIn, signOut, push, pull, schedule, startupSync, ping, livePlayers, publishNy, readNy,
+    claimName, nameTaken, lobbyWrite, lobbyRead, inviteWrite, inviteRead,
     myIp, readBans, banPlayer, unban, checkBan, readPurged, purgeAccount, checkPurge, readEvent, writeEvent,
     onChange(fn) { listeners.push(fn); }
   };

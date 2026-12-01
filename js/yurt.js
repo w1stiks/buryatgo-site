@@ -155,7 +155,10 @@
   function bind(svg) {
     if (!svg) return;
     const wd = svg.querySelector('.yi-ward');
-    if (wd) wd.addEventListener('click', e => { e.stopPropagation(); wd.classList.toggle('open'); });
+    if (wd) wd.addEventListener('click', e => {
+      e.stopPropagation(); wd.classList.toggle('open');
+      if (wd.classList.contains('open') && window.BG_GIFT) window.BG_GIFT();
+    });
     const cat = svg.querySelector('.yi-cat'); if (!cat) return;
     const meowF = cat.querySelector('.yi-meow-f');
     const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;

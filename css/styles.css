@@ -996,7 +996,14 @@ body[data-view=shop] .seg button img, body[data-view=shop] .seg button .ic { fle
 .dev-live b { display: block; font-size: 20px; }
 .dev-live small { color: var(--muted, #777); font-weight: 700; font-size: 11px; }
 /* Живые игроки в лигах */
-.live-box { margin: 14px 0 4px; border: 2px solid var(--line, #E5E5E5); border-radius: 16px; padding: 12px; background: var(--card, #fff); }
+.live-search { margin: 10px 0; }
+.live-search input { width: 100%; background: #0B1E42; color: #fff; border: 1px solid rgba(255,255,255,.15); border-radius: 12px; padding: 10px 12px; font: inherit; font-weight: 800; }
+.lobby-bar { position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%); z-index: 60; background: #102A5C; border: 1px solid rgba(255,255,255,.2); border-radius: 18px; padding: 10px 14px; display: flex; align-items: center; gap: 12px; box-shadow: 0 10px 30px rgba(0,0,0,.35); }
+.lobby-row { display: flex; align-items: flex-end; gap: 8px; }
+.lb-slot { text-align: center; }
+.lb-slot svg { width: 42px; height: auto; }
+.lb-slot.host svg { width: 56px; }
+.lb-nick { font-size: 11px; font-weight: 900; color: #fff; margin-bottom: 2px; }
 .live-h { display: flex; align-items: center; gap: 6px; font-weight: 800; flex-wrap: wrap; }
 .live-h b { color: #58CC02; font-size: 18px; }
 .live-h span { margin-left: auto; color: var(--muted, #777); font-size: 12px; font-weight: 700; }
