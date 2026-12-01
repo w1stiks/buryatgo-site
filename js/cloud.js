@@ -491,7 +491,14 @@ window.BG_CLOUD = (function () {
     return hit || null;
   }
 
-  async function claimName(name) {
+  async function freeName(name) {
+    if (!configured() || !sess) return false;
+    const key = String(name || '').trim().toLowerCase();
+    if (!key) return false;
+    const t = await token();
+    const { r } = await request(fsDoc('names/' + encodeURIComponent(key)), { method: 'DELETE', headers: { Authorization: 'Bearer ' + t } });
+    return r.ok || r.status === 404;
+  }
     if (!configured() || !sess) return false;
     const key = String(name || '').trim().toLowerCase();
     if (!key) return false;
@@ -569,7 +576,7 @@ window.BG_CLOUD = (function () {
     syncedAt: () => (sess ? sess.syncedAt || 0 : 0),
     pending: () => !!(sess && (sess.dirty || timer)),
     signUp, signIn, signOut, push, pull, schedule, startupSync, ping, livePlayers, publishNy, readNy,
-    claimName, nameTaken, lobbyWrite, lobbyRead, inviteWrite, inviteRead,
+    claimName, nameTaken, freeName, lobbyWrite, lobbyRead, inviteWrite, inviteRead,
     myIp, readBans, banPlayer, unban, checkBan, readPurged, purgeAccount, checkPurge, readEvent, writeEvent,
     onChange(fn) { listeners.push(fn); }
   };

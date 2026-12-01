@@ -1,7 +1,7 @@
 /* BuryatGo — логика приложения: навигация, уроки, магазин, профиль, лиги, настройки, paywall */
 (function () {
   'use strict';
-  const APP_VERSION = 'BETA 1.11.91';
+  const APP_VERSION = 'BETA 1.11.92';
   window.BG_APP_VERSION = APP_VERSION;
 
   // Global lesson swipe-down lock
@@ -1938,17 +1938,36 @@
     if (!uid) return;
     const p = (ui.liveCache || []).find(x => x.uid === uid);
     const online = p && isLive(p);
+    const owner = isOwner();
     openModal(`<div class="modal-body" style="text-align:center">
       <h2>${esc(name)}</h2>
       <p style="color:#B8D4FF">${online ? 'Игрок в сети. Можно пригласить в лобби.' : 'Игрок не в сети. Пригласить нельзя.'}</p>
       <div class="stack" style="margin-top:12px">
         ${online ? '<button class="btn" id="invGo">Пригласить в лобби</button>' : ''}
+        ${owner ? '<button class="btn red" id="ownDel">Удалить аккаунт навсегда</button>' : ''}
         <button class="btn ghost" id="invNo">Закрыть</button>
       </div>
     </div>`);
     $('#invNo').onclick = closeModal;
     const go = $('#invGo');
     if (go) go.onclick = () => { closeModal(); sendInvite(uid, name); };
+    const del = $('#ownDel');
+    if (del) del.onclick = () => ownerDelete(uid, name);
+  }
+  function ownerDelete(uid, name) {
+    confirmBox({ emoji: '⚠️', title: 'Удалить ' + name + '?', text: 'Аккаунт исчезнет из лиг навсегда, ник станет свободен.',
+      ok: 'Удалить', okClass: 'red', cancel: 'Отмена',
+      onOk: () => {
+        const C = window.BG_CLOUD;
+        if (!C || !C.purgeAccount) { toast('Облако недоступно'); return; }
+        C.purgeAccount(uid).then(() => {
+          if (C.freeName) C.freeName(name).catch(() => {});
+          ui.liveCache = (ui.liveCache || []).filter(p => p.uid !== uid);
+          closeModal();
+          drawBoard();
+          toast(name + ' удалён. Ник свободен.');
+        }).catch(() => toast('Не удалось удалить'));
+      } });
   }
   function sendInvite(uid, name) {
     const C = window.BG_CLOUD; if (!C || !C.ping) { toast('Облако недоступно'); return; }
@@ -3071,26 +3090,35 @@ function horseModal(id) {
       if (!p.name || p.me) return;
       if (Date.now() - (p.lastSeen || 0) > 864e5 * 3) return;
       const key = String(p.name).toLowerCase();
-      if (seen.has(key)) return;
+      if (seen.has(key) || key === 'wistiks') return;
       seen.add(key);
-      rows.push({ name: p.name, xp: p.weekXp || 0, color: '#1CB0F6', me: false, real: true, uid: p.uid, equip: p.equip, premium: p.premium, age: p.age, online: isLive(p), owner: String(p.name).toLowerCase() === 'wistiks' });
+      rows.push({ name: p.name, xp: p.weekXp || 0, color: '#1CB0F6', me: false, real: true, uid: p.uid, equip: p.equip, premium: p.premium, age: p.age, online: isLive(p) });
     });
-    rows.push({ name: s.name || 'Вы', xp: s.week ? s.week.xp : 0, me: true, equip: s.equip, owner: isOwner() });
-    rows.sort((a, b) => b.xp - a.xp || (a.me ? -1 : b.me ? 1 : 0));
+    rows.sort((a, b) => b.xp - a.xp);
+    const meOwner = isOwner();
     let h = '';
+    if (meOwner) {
+      const av = M.svg(s.equip || { outfit: 'tshirt_green' }, { cls: 'mini' });
+      h += `<div class="lb-row me owner-row"><div class="rk">★</div><div class="av" style="background:#DDF4FF">${av}</div>
+        <div class="nm"><span class="nmt owner-nick">${esc(s.name || 'wistiks')}${verifyMark(true)}</span>${tagsFor({ owner: true, premium: true }, false)}</div><div class="xp">∞ XP</div></div>`;
+    }
     rows.forEach((r, i) => {
       const rank = i + 1;
       const medal = rank === 1 ? '🥇' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : rank;
-      const av = M.svg(r.equip || s.equip || { outfit: 'tshirt_green' }, { cls: 'mini' });
-      const dot = r.me ? '' : `<i class="lg-dot ${r.online ? 'on' : ''}" title="${r.online ? 'в сети' : 'не в сети'}"></i>`;
-      const tags = r.me ? myTags(true, true) : tagsFor({ owner: r.owner, premium: !!r.premium, age: r.age || 'big' }, true, true);
-      const mark = verifyMark(r.owner);
-      h += `<div class="lb-row ${r.me ? 'me' : ''} real" data-uid="${esc(r.uid || '')}" data-name="${esc(r.name)}"><div class="rk ${rank <= 3 ? 'top' : ''}">${medal}</div>
-        <div class="av" style="background:${r.me ? '#DDF4FF' : r.color}">${av}</div>
-        <div class="nm"><span class="nmt">${esc(r.name)}${mark}${r.me ? ' (вы)' : ''}${dot}</span>${tags}</div><div class="xp">${fmt(r.xp)} XP</div></div>`;
+      const av = M.svg(r.equip || { outfit: 'tshirt_green' }, { cls: 'mini' });
+      const dot = `<i class="lg-dot ${r.online ? 'on' : ''}" title="${r.online ? 'в сети' : 'не в сети'}"></i>`;
+      const tags = tagsFor({ premium: !!r.premium, age: r.age || 'big' }, true, true);
+      h += `<div class="lb-row real" data-uid="${esc(r.uid || '')}" data-name="${esc(r.name)}"><div class="rk ${rank <= 3 ? 'top' : ''}">${medal}</div>
+        <div class="av" style="background:${r.color}">${av}</div>
+        <div class="nm"><span class="nmt">${esc(r.name)}${dot}</span>${tags}</div><div class="xp">${fmt(r.xp)} XP</div></div>`;
     });
+    if (!meOwner) {
+      const av = M.svg(s.equip || { outfit: 'tshirt_green' }, { cls: 'mini' });
+      h += `<div class="lb-row me"><div class="rk">—</div><div class="av" style="background:#DDF4FF">${av}</div>
+        <div class="nm"><span class="nmt">${esc(s.name || 'Вы')} (вы)</span>${myTags(true, true)}</div><div class="xp">${fmt(s.week ? s.week.xp : 0)} XP</div></div>`;
+    }
     box.innerHTML = h;
-    box.querySelectorAll('.lb-row.real:not(.me)').forEach(row => { if (row.dataset.uid) row.onclick = () => lobbyMenu(row.dataset.uid, row.dataset.name); });
+    box.querySelectorAll('.lb-row.real').forEach(row => { if (row.dataset.uid) row.onclick = () => lobbyMenu(row.dataset.uid, row.dataset.name); });
   }
 
   /* ───────────────── Настройки ───────────────── */
