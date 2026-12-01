@@ -339,7 +339,7 @@ window.BG_MASCOT = (function () {
         ? `<path d="M90 109Q100 101 110 109" stroke="#5A2A2A" stroke-width="3.5" fill="none" stroke-linecap="round"/>`
         : `<path d="M89 102Q100 112 111 102" stroke="#5A2A2A" stroke-width="3.5" fill="none" stroke-linecap="round"/>`;
     const pants = pantsIt ? pantsIt.color : ((base && base.pants) || '#34405E');
-    const sc = robe ? null : (base.socks || (vest && vest.socks) || null), scd = '#D9A436';
+    const sc = robe ? null : (base.socks || (vest && vest.socks) || '#F2C14E'), scd = '#D9A436';
     const SOCK = '#FBF7EE', SOCK_L = '#6E604C', SOCK_C = '#2F5FB3', SOCK_P = '#CFE0F7';
     const socks = sc && !robe ? `<rect x="80" y="204" width="14" height="12" rx="4" fill="${SOCK}" stroke="${SOCK_L}" stroke-width="1.1"/><rect x="106" y="204" width="14" height="12" rx="4" fill="${SOCK}" stroke="${SOCK_L}" stroke-width="1.1"/>
         <path d="M81.5 208h11M107.5 208h11" stroke="#E03131" stroke-width="1.2"/><path d="M81.5 211h11M107.5 211h11" stroke="${SOCK_C}" stroke-width="1.1"/>

@@ -275,7 +275,11 @@ window.BG_CLOUD = (function () {
       inviteLobby: { stringValue: String((Store() && Store().state && Store().state.pendingInvite && Store().state.pendingInvite.lobby) || '') },
       inviteAt: I(Store() && Store().state && Store().state.pendingInvite ? Store().state.pendingInvite.at : 0),
       lobby: { stringValue: String((Store() && Store().state && Store().state.lobby && Store().state.lobby.id) || '') },
-      lobbyHost: { booleanValue: !!(Store() && Store().state && Store().state.lobby && Store().state.lobby.host) }
+      lobbyHost: { booleanValue: !!(Store() && Store().state && Store().state.lobby && Store().state.lobby.host) },
+      lobbyChat: { stringValue: String((Store() && Store().state && Store().state.lobbyChat) || '[]').slice(0, 8000) },
+      chatSend: { stringValue: String((Store() && Store().state && Store().state.chatSend) || '').slice(0, 120) },
+      chatOpen: { booleanValue: Store() && Store().state && Store().state.chatOpen !== false },
+      kickUid: { stringValue: String((Store() && Store().state && Store().state.kickUid) || '') }
     } };
     const keys = Object.keys(body.fields);
     const mask = keys.map(f => 'updateMask.fieldPaths=' + f).join('&');
@@ -304,6 +308,8 @@ window.BG_CLOUD = (function () {
           xp: num('xp'), weekXp: num('weekXp'), league: num('league'), streak: num('streak'), lastSeen: num('lastSeen'),
           inviteTo: (f.inviteTo || {}).stringValue || '', inviteLobby: (f.inviteLobby || {}).stringValue || '', inviteAt: num('inviteAt'),
           lobby: (f.lobby || {}).stringValue || '', lobbyHost: !!(f.lobbyHost && f.lobbyHost.booleanValue),
+          lobbyChat: (f.lobbyChat || {}).stringValue || '[]', chatSend: (f.chatSend || {}).stringValue || '',
+          chatOpen: !f.chatOpen || !!f.chatOpen.booleanValue, kickUid: (f.kickUid || {}).stringValue || '',
           me: uid === sess.uid,
           ip: (f.ip || {}).stringValue || snap.ip || '',
           app: (f.app || {}).stringValue || snap.app || ''

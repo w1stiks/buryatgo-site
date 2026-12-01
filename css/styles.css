@@ -1003,7 +1003,18 @@ body[data-view=shop] .seg button img, body[data-view=shop] .seg button .ic { fle
 .lb-slot { display: flex; flex-direction: column; align-items: center; gap: 2px; }
 .lb-slot svg { width: 48px; height: auto; display: block; }
 .lb-slot.host svg { width: 68px; }
-.lb-nick { font-size: 14px; font-weight: 900; color: #fff; -webkit-text-stroke: 4px #111; paint-order: stroke fill; font-family: 'Nunito', system-ui, sans-serif; white-space: nowrap; letter-spacing: .3px; }
+.lb-chat { width: 100%; max-width: 280px; background: rgba(0,0,0,.25); border-radius: 12px; padding: 8px; margin-top: 4px; }
+.lb-chat.closed { opacity: .6; }
+.lb-msgs { max-height: 120px; overflow-y: auto; font-family: 'Nunito', system-ui, sans-serif; }
+.lb-msg { font-size: 13px; color: #fff; -webkit-text-stroke: 2px #111; paint-order: stroke fill; text-shadow: 0 1px 0 #000; margin: 2px 0; word-break: break-word; }
+.lb-msg b { color: #FFD700; }
+.lb-input { display: flex; gap: 6px; margin-top: 6px; }
+.lb-input input { flex: 1; background: #0B1E42; color: #fff; border: 1px solid rgba(255,255,255,.2); border-radius: 8px; padding: 6px 8px; font-size: 13px; }
+.lb-input button { background: #0088FF; color: #fff; border: none; border-radius: 8px; padding: 6px 10px; cursor: pointer; }
+.lb-closed { text-align: center; color: #B8D4FF; font-size: 12px; padding: 6px; }
+.lb-btns { display: flex; gap: 8px; margin-top: 6px; }
+.lb-kick { position: absolute; top: -4px; right: -4px; width: 18px; height: 18px; border-radius: 50%; background: #FF4B4B; color: #fff; border: none; font-size: 11px; cursor: pointer; }
+.lb-slot { position: relative; }
 .lg-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #FF4B4B; margin-left: 6px; vertical-align: middle; box-shadow: 0 0 0 2px rgba(255,75,75,.25); }
 .lg-dot.on { background: #58CC02; box-shadow: 0 0 0 2px rgba(88,204,2,.3); }
 .live-h { display: flex; align-items: center; gap: 6px; font-weight: 800; flex-wrap: wrap; }

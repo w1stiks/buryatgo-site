@@ -1,7 +1,7 @@
 /* BuryatGo — логика приложения: навигация, уроки, магазин, профиль, лиги, настройки, paywall */
 (function () {
   'use strict';
-  const APP_VERSION = 'BETA 1.11.86';
+  const APP_VERSION = 'BETA 1.11.87';
   window.BG_APP_VERSION = APP_VERSION;
 
   // Global lesson swipe-down lock
@@ -1933,22 +1933,28 @@
   }
   function lobbyMenu(uid, name) {
     if (!uid) return;
+    const p = (ui.liveCache || []).find(x => x.uid === uid);
+    const online = p && isLive(p);
     openModal(`<div class="modal-body" style="text-align:center">
       <h2>${esc(name)}</h2>
-      <p style="color:#B8D4FF">Игрок в сети. Можно пригласить в лобби.</p>
+      <p style="color:#B8D4FF">${online ? 'Игрок в сети. Можно пригласить в лобби.' : 'Игрок не в сети. Пригласить нельзя.'}</p>
       <div class="stack" style="margin-top:12px">
-        <button class="btn" id="invGo">Пригласить в лобби</button>
+        ${online ? '<button class="btn" id="invGo">Пригласить в лобби</button>' : ''}
         <button class="btn ghost" id="invNo">Закрыть</button>
       </div>
     </div>`);
     $('#invNo').onclick = closeModal;
-    $('#invGo').onclick = () => { closeModal(); sendInvite(uid, name); };
+    const go = $('#invGo');
+    if (go) go.onclick = () => { closeModal(); sendInvite(uid, name); };
   }
   function sendInvite(uid, name) {
     const C = window.BG_CLOUD; if (!C || !C.ping) { toast('Облако недоступно'); return; }
     const s = st();
     const lobby = 'lb' + Date.now().toString(36);
     s.lobby = { id: lobby, host: true, members: [{ name: s.name, equip: s.equip }] };
+    s.lobbyChat = '[]';
+    s.chatOpen = true;
+    s.kickUid = '';
     s.pendingInvite = { to: uid, lobby, at: Date.now() };
     S.save();
     C.ping(true).then(ok => {
@@ -1997,9 +2003,31 @@
   }
   function refreshLobby(list) {
     const s = st(); if (!s.lobby) return;
+    const C = window.BG_CLOUD;
+    const meUid = C && C.uid ? C.uid() : '';
+    if (!s.lobby.host) {
+      const kick = list.find(p => p.kickUid && p.kickUid === meUid && p.lobby === s.lobby.id);
+      if (kick) { s.lobby = null; s.pendingInvite = null; S.save(); const bar = document.getElementById('lobbyBar'); if (bar) bar.remove(); toast('Вас исключили из лобби'); if (C && C.ping) C.ping(true).catch(() => {}); return; }
+    }
     const here = list.filter(p => p.lobby === s.lobby.id);
     if (here.length) {
-      s.lobby.members = here.map(p => ({ name: p.name, equip: p.equip || {}, host: !!p.lobbyHost }));
+      s.lobby.members = here.map(p => ({ name: p.name, equip: p.equip || {}, host: !!p.lobbyHost, uid: p.uid }));
+      const hostP = here.find(p => p.lobbyHost);
+      if (hostP) { s.lobbyChat = hostP.lobbyChat || '[]'; s.chatOpen = hostP.chatOpen !== false; }
+      if (s.lobby.host) {
+        here.forEach(p => {
+          if (p.uid === meUid || !p.chatSend) return;
+          const parts = p.chatSend.split('|');
+          const text = cleanChat(parts[0]);
+          const at = parseInt(parts[1], 10) || 0;
+          if (!text || Date.now() - at > 30000) return;
+          const arr = JSON.parse(s.lobbyChat || '[]');
+          if (!arr.some(m => m.at === at && m.name === p.name)) {
+            arr.push({ name: p.name, text, at });
+            s.lobbyChat = JSON.stringify(arr.slice(-30));
+          }
+        });
+      }
       S.save();
     }
     renderLobbyBar();
@@ -2011,13 +2039,66 @@
     const members = s.lobby.members || [{ name: s.name, equip: s.equip, host: true }];
     const host = members.find(m => m.host) || members[0];
     const rest = members.filter(m => m !== host);
+    const amHost = !!s.lobby.host;
+    const chatOpen = s.chatOpen !== false;
     bar.innerHTML = `<div class="lobby-row">
-      ${rest.slice(0, 1).map(m => `<div class="lb-slot"><div class="lb-nick">${esc(m.name)}</div>${M.svg(m.equip || {}, { cls: 'mini' })}</div>`).join('')}
+      ${rest.slice(0, 1).map(m => `<div class="lb-slot" data-kick="${esc(m.uid || '')}"><div class="lb-nick">${esc(m.name)}</div>${M.svg(m.equip || {}, { cls: 'mini' })}${amHost && m.uid ? '<button class="lb-kick" data-ku="' + esc(m.uid) + '">✕</button>' : ''}</div>`).join('')}
       <div class="lb-slot host"><div class="lb-nick">${esc(host.name)} · создатель</div>${M.svg(host.equip || {}, { cls: 'mini' })}</div>
-      ${rest.slice(1, 3).map(m => `<div class="lb-slot"><div class="lb-nick">${esc(m.name)}</div>${M.svg(m.equip || {}, { cls: 'mini' })}</div>`).join('')}
-    </div><button class="btn small red" id="lbLeave">Выйти из лобби</button>`;
+      ${rest.slice(1, 3).map(m => `<div class="lb-slot" data-kick="${esc(m.uid || '')}"><div class="lb-nick">${esc(m.name)}</div>${M.svg(m.equip || {}, { cls: 'mini' })}${amHost && m.uid ? '<button class="lb-kick" data-ku="' + esc(m.uid) + '">✕</button>' : ''}</div>`).join('')}
+    </div>
+    <div class="lb-chat ${chatOpen ? '' : 'closed'}" id="lbChat">
+      <div class="lb-msgs" id="lbMsgs"></div>
+      ${chatOpen ? '<div class="lb-input"><input id="lbIn" maxlength="100" placeholder="Написать…"><button id="lbSend">➤</button></div>' : '<div class="lb-closed">Чат закрыт создателем</div>'}
+    </div>
+    <div class="lb-btns">
+      ${amHost ? '<button class="btn small" id="lbChatTog">' + (chatOpen ? '🔒 Закрыть чат' : '🔓 Открыть чат') + '</button>' : ''}
+      <button class="btn small red" id="lbLeave">Выйти из лобби</button>
+    </div>`;
+    paintChat();
     const leave = document.getElementById('lbLeave');
-    if (leave) leave.onclick = () => { s.lobby = null; s.pendingInvite = null; S.save(); bar.remove(); const C = window.BG_CLOUD; if (C && C.ping) C.ping(true).catch(() => {}); toast('Вы вышли из лобби'); };
+    if (leave) leave.onclick = () => { s.lobby = null; s.pendingInvite = null; s.lobbyChat = '[]'; s.chatSend = ''; S.save(); bar.remove(); const C = window.BG_CLOUD; if (C && C.ping) C.ping(true).catch(() => {}); toast('Вы вышли из лобби'); };
+    const tog = document.getElementById('lbChatTog');
+    if (tog) tog.onclick = () => { s.chatOpen = !chatOpen; S.save(); const C = window.BG_CLOUD; if (C && C.ping) C.ping(true).catch(() => {}); renderLobbyBar(); };
+    bar.querySelectorAll('.lb-kick').forEach(b => b.onclick = () => { s.kickUid = b.dataset.ku; S.save(); const C = window.BG_CLOUD; if (C && C.ping) C.ping(true).catch(() => {}); toast('Игрок исключён'); });
+    const inp = document.getElementById('lbIn'), snd = document.getElementById('lbSend');
+    if (inp && snd) {
+      const go = () => { sendChat(inp.value); inp.value = ''; };
+      snd.onclick = go;
+      inp.onkeydown = e => { if (e.key === 'Enter') go(); };
+    }
+  }
+  const BAD_WORDS = ['блять', 'бля', 'сука', 'хуй', 'пизд', 'ебан', 'ебат', 'нахуй', 'пидор', 'мудак', 'дебил', 'идиот', 'fuck', 'shit', 'bitch'];
+  function cleanChat(t) {
+    let s = String(t || '').trim().slice(0, 100);
+    BAD_WORDS.forEach(w => { s = s.replace(new RegExp(w, 'gi'), '***'); });
+    return s;
+  }
+  function sendChat(text) {
+    const s = st(); if (!s.lobby) return;
+    const msg = cleanChat(text);
+    if (!msg) return;
+    const recent = (s.myChats || []).filter(x => Date.now() - x.at < 60000);
+    if (recent.filter(x => x.text === msg).length >= 2) { toast('Не спамь одинаковыми сообщениями'); return; }
+    recent.push({ text: msg, at: Date.now() });
+    s.myChats = recent.slice(-6);
+    if (s.lobby.host) {
+      const arr = JSON.parse(s.lobbyChat || '[]');
+      arr.push({ name: s.name, text: msg, at: Date.now() });
+      s.lobbyChat = JSON.stringify(arr.slice(-30));
+    } else {
+      s.chatSend = msg + '|' + Date.now();
+    }
+    S.save();
+    const C = window.BG_CLOUD; if (C && C.ping) C.ping(true).catch(() => {});
+    paintChat();
+  }
+  function paintChat() {
+    const box = document.getElementById('lbMsgs'); if (!box) return;
+    const s = st();
+    let arr = [];
+    try { arr = JSON.parse(s.lobbyChat || '[]'); } catch (e) { arr = []; }
+    box.innerHTML = arr.map(m => `<div class="lb-msg"><b>${esc(m.name)}:</b> ${esc(m.text)}</div>`).join('') || '<div class="lb-msg muted">Пока тихо…</div>';
+    box.scrollTop = box.scrollHeight;
   }
   setInterval(checkInvite, 4000);
   function devPlayersFetch() {
