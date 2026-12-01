@@ -1,7 +1,7 @@
 /* BuryatGo — логика приложения: навигация, уроки, магазин, профиль, лиги, настройки, paywall */
 (function () {
   'use strict';
-  const APP_VERSION = 'BETA 1.11.79';
+  const APP_VERSION = 'BETA 1.11.80';
   window.BG_APP_VERSION = APP_VERSION;
 
   // Global lesson swipe-down lock
@@ -1879,7 +1879,7 @@
       if (c.list) ui.liveCache = c.list;
       if (!c.list) { b.innerHTML = `<div class="live-h"><i class="dot"></i>Живые игроки</div><div class="live-note">${liveNote(c.err)}</div>`; return; }
       const q = (($('#liveFind') && $('#liveFind').value) || '').trim().toLowerCase();
-      const on = c.list.filter(isLive).filter(p => !q || String(p.name || '').toLowerCase().indexOf(q) >= 0).sort((a, x) => (x.weekXp || 0) - (a.weekXp || 0));
+      const on = c.list.filter(isLive).filter(p => leagueOk(p.name) || p.me).filter(p => !q || String(p.name || '').toLowerCase().indexOf(q) >= 0).sort((a, x) => (x.weekXp || 0) - (a.weekXp || 0));
       const day = c.list.filter(p => Date.now() - (p.lastSeen || 0) < 864e5).length;
       b.innerHTML = `<div class="live-h"><i class="dot ${on.length ? 'on' : ''}"></i>Сейчас в игре: <b id="liveN">${on.length}</b><span>за сутки ${day} · всего ${c.list.length}</span></div>` +
         (on.length ? `<div class="live-list">${on.slice(0, 30).map(p => `<div class="live-p ${p.me ? 'me' : ''}" data-uid="${esc(p.uid || '')}" data-name="${esc(p.name || '')}"><span class="lp-av">${M.svg(p.equip || {}, { cls: 'mini' })}</span>
@@ -1911,6 +1911,7 @@
     C.ping(true).then(ok => {
       toast(ok ? '📩 Приглашение отправлено ' + name : 'Не удалось отправить');
       if (ok) openLobby();
+      setTimeout(() => { if (st().pendingInvite && st().pendingInvite.at === s.pendingInvite.at) { st().pendingInvite = null; S.save(); if (C.ping) C.ping(true).catch(() => {}); } }, 60000);
     }).catch(() => toast('Нет сети'));
   }
   function checkInvite() {
@@ -1921,7 +1922,7 @@
       if (st().lobby) { refreshLobby(list); return; }
       if (modalOpen()) return;
       const meUid = C.uid ? C.uid() : '';
-      const inv = list.find(p => p.inviteTo && meUid && p.inviteTo === meUid && Date.now() - (p.inviteAt || 0) < 180000);
+      const inv = list.find(p => p.inviteTo && meUid && p.inviteTo === meUid && p.inviteAt && Date.now() - p.inviteAt < 90000 && p.uid !== meUid);
       if (!inv) return;
       if (ui.inviteSeen === inv.inviteAt) return;
       ui.inviteSeen = inv.inviteAt;
@@ -2801,12 +2802,26 @@ function horseModal(id) {
   }
 
   function editName() {
-    const m = openModal(`<h2>Ваше имя</h2><p>Оно отображается в профиле и в лидерборде.</p>
-      <input type="text" id="nmIn" maxlength="10" value="${esc(st().name)}" style="width:100%;margin-bottom:14px">
-      <div class="stack"><button class="btn" id="nmOk">Сохранить</button></div>`);
+    const m = openModal(`<h2>Сменить ник</h2><p>Ник виден в профиле и в лигах. Занятый взять нельзя.</p>
+      <input type="text" id="nmIn" maxlength="16" value="${esc(st().name)}" style="width:100%;margin-bottom:14px">
+      <div class="stack"><button class="btn" id="nmOk">Сохранить</button><button class="btn ghost" data-close>Отмена</button></div>`);
     const inp = $('#nmIn', m);
-    const save = () => { const v = Array.from(inp.value.trim()).slice(0, NAME_MAX).join('').trim(); if (!v) { toast('Введите имя'); return; } st().name = v; S.save(); closeModal(); render(); };
+    const save = async () => {
+      const v = Array.from(inp.value.trim()).slice(0, 16).join('').trim();
+      if (!v) { toast('Введите ник'); return; }
+      if (v.toLowerCase() === String(st().name || '').toLowerCase()) { closeModal(); return; }
+      const C = window.BG_CLOUD;
+      if (C && C.nameTaken) {
+        const taken = await C.nameTaken(v).catch(() => false);
+        if (taken) { toast('Этот ник уже занят'); return; }
+      }
+      st().name = v; S.save();
+      if (C && C.claimName) C.claimName(v).catch(() => {});
+      if (C && C.ping) C.ping(true).catch(() => {});
+      closeModal(); render(); toast('Ник изменён на ' + v);
+    };
     $('#nmOk', m).onclick = save;
+    $('[data-close]', m).onclick = closeModal;
     inp.addEventListener('keydown', e => { if (e.key === 'Enter') save(); });
   }
 
@@ -2816,13 +2831,13 @@ function horseModal(id) {
     const f = (Date.now() - S.weekStart().getTime()) / (7 * 86400000);
     return Math.max(0, Math.min(1, f));
   }
+  const LEAGUE_ALLOW = ['эрдэни', 'burmolsa', 'naraanasan'];
+  function leagueOk(name) { return LEAGUE_ALLOW.indexOf(String(name || '').toLowerCase()) >= 0; }
   function board(weekKey, league, f, playerXp) {
-    const r = mulberry32(hash(weekKey + '|' + league));
-    const names = shuffle(D.botNames, r).slice(0, 14);
-    const rows = names.map((n, i) => {
-      const target = Math.round((30 + r() * 390) * (1 + league * 0.35));
-      const curve = 0.6 + r() * 1.2;
-      return { name: n, xp: Math.round(target * Math.pow(f, curve)), color: AV_COLORS[i % AV_COLORS.length], me: false };
+    const rows = [];
+    LEAGUE_ALLOW.forEach((n, i) => {
+      if (n.toLowerCase() === String(st().name || '').toLowerCase()) return;
+      rows.push({ name: n, xp: 20 + i * 8, color: AV_COLORS[i % AV_COLORS.length], me: false, real: true });
     });
     rows.push({ name: st().name || 'Вы', xp: playerXp, me: true });
     rows.sort((a, b) => b.xp - a.xp || (a.me ? -1 : b.me ? 1 : 0));
@@ -2887,7 +2902,7 @@ function horseModal(id) {
     const s = st(), box = $('#lbList');
     if (!box) return;
     const rows = board(S.weekKey(), s.league, weekFraction(), s.week.xp);
-    const real = (ui.liveCache || []).filter(p => !p.me && p.league === s.league);
+    const real = (ui.liveCache || []).filter(p => !p.me && p.league === s.league && leagueOk(p.name));
     real.forEach(p => {
       const idx = rows.findIndex(r => !r.me && !r.real);
       if (idx >= 0) rows[idx] = { name: p.name, xp: p.weekXp || 0, color: '#1CB0F6', me: false, real: true, uid: p.uid, equip: p.equip };
@@ -4334,6 +4349,7 @@ function horseModal(id) {
     processWeek();
     if (st().hero === 'narana') { st().hero = 'bato'; S.save(); }
     if (st().admin && !devRemembered()) { st().admin = false; S.save(); }
+    if (st().pendingInvite) { st().pendingInvite = null; S.save(); }
     const horseGift = grantModuleHorse();
     const sr = S.checkStreak();
     applyReminder();
