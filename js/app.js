@@ -1,7 +1,7 @@
 /* BuryatGo — логика приложения: навигация, уроки, магазин, профиль, лиги, настройки, paywall */
 (function () {
   'use strict';
-  const APP_VERSION = 'BETA 1.11.97';
+  const APP_VERSION = 'BETA 1.11.98';
   window.BG_APP_VERSION = APP_VERSION;
 
   // Global lesson swipe-down lock
@@ -3109,11 +3109,14 @@ function horseModal(id) {
     });
     rows.sort((a, b) => b.xp - a.xp);
     const meOwner = isOwner();
+    const ownerP = cache.find(p => String(p.name || '').toLowerCase() === 'wistiks');
     let h = '';
-    if (meOwner) {
-      const av = M.svg(s.equip || { outfit: 'tshirt_green' }, { cls: 'mini' });
-      h += `<div class="lb-row me owner-row"><div class="rk"><svg class="gta-star" viewBox="0 0 24 24" width="22" height="22"><path d="M12 2l2.4 7.4H22l-6 4.4 2.3 7.2L12 16.8 5.7 21l2.3-7.2-6-4.4h7.6z" fill="#FFD700" stroke="#111" stroke-width="1.2"/></svg></div><div class="av" style="background:#DDF4FF">${av}</div>
-        <div class="nm"><span class="nmt">${esc(s.name || 'wistiks')}${verifyMark(true)}</span>${tagsFor({ owner: true }, false)}</div><div class="xp">∞ XP</div></div>`;
+    if (ownerP || meOwner) {
+      const eq = meOwner ? (s.equip || { outfit: 'tshirt_green' }) : (ownerP && ownerP.equip || { outfit: 'tshirt_green' });
+      const av = M.svg(eq, { cls: 'mini' });
+      const nm = meOwner ? (s.name || 'wistiks') : (ownerP && ownerP.name || 'wistiks');
+      h += `<div class="lb-row ${meOwner ? 'me' : ''} owner-row"><div class="rk"><svg class="gta-star" viewBox="0 0 24 24" width="22" height="22"><path d="M12 2l2.4 7.4H22l-6 4.4 2.3 7.2L12 16.8 5.7 21l2.3-7.2-6-4.4h7.6z" fill="#FFD700" stroke="#111" stroke-width="1.2"/></svg></div><div class="av" style="background:#DDF4FF">${av}</div>
+        <div class="nm"><span class="nmt">${esc(nm)}${verifyMark(true)}</span>${tagsFor({ owner: true }, false)}</div><div class="xp">∞ XP</div></div>`;
     }
     rows.forEach((r, i) => {
       const rank = i + 1;
