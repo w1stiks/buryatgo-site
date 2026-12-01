@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-<meta name="landing-ver" content="1.13">
+<meta name="landing-ver" content="1.14">
 <title>BuryatGo — учи бурятский играючи</title>
 <meta name="description" content="BuryatGo — игра для изучения бурятского языка. Живая озвучка, юрта, питомцы и Бато.">
 <link rel="icon" href="img/icon-512.png">
@@ -17,8 +17,6 @@
   }
   * { box-sizing: border-box; }
   html, body { margin: 0; background: #071433; color: #fff; font-family: Nunito, system-ui, sans-serif; }
-  .hero-bg { position: absolute; inset: 0; background: url('assets/images/bg-buryat.jpg') center/cover no-repeat; }
-  .hero-bg::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(7,20,51,.2), rgba(7,20,51,.42)); }
   .mascot-svg .m-back { display: none; }
   .mascot-svg .m-cheek, .mascot-svg .m-chewm, .mascot-svg .m-bitebz { opacity: 0; }
   a { color: inherit; text-decoration: none; }
@@ -26,10 +24,9 @@
 
   .ver { position: fixed; top: 14px; right: 14px; z-index: 30; background: rgba(11,30,66,.7); border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; font-size: 12px; font-weight: 900; backdrop-filter: blur(8px); }
 
-  .hero { position: relative; min-height: 100vh; display: flex; align-items: center; overflow: hidden; padding: 72px 20px 48px; background: #1E4E9E; }
-  .hero-bg { position: absolute; inset: 0; z-index: 0; background: #1E4E9E url('assets/images/bg-buryat.jpg') center/cover no-repeat; }
-  .hero-bg::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(7,20,51,.2), rgba(7,20,51,.42)); }
-  .hero-in { position: relative; z-index: 2; width: min(1080px, 100%); margin: 0 auto; display: grid; grid-template-columns: 1.1fr .9fr; gap: 36px; align-items: center; }
+  .hero { position: relative; min-height: 100vh; display: flex; align-items: center; padding: 72px 20px 48px; background: #1E4E9E url('assets/images/bg-buryat.jpg') center/cover no-repeat; }
+  .hero::before { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(7,20,51,.25), rgba(7,20,51,.45)); z-index: 0; pointer-events: none; }
+  .hero-in { position: relative; z-index: 1; width: min(1080px, 100%); margin: 0 auto; display: grid; grid-template-columns: 1.1fr .9fr; gap: 36px; align-items: center; }
   .badge { display: inline-flex; align-items: center; gap: 8px; background: rgba(11,30,66,.55); border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; font-weight: 800; backdrop-filter: blur(6px); }
   .badge img { width: 22px; height: 14px; border-radius: 2px; }
   h1 { margin: 14px 0 8px; font-size: clamp(46px, 7vw, 78px); font-weight: 900; letter-spacing: -1.5px; line-height: .95; }
@@ -92,10 +89,9 @@
 </style>
 </head>
 <body>
-  <div class="ver" id="ver">BETA 1.13</div>
+  <div class="ver" id="ver">BETA 1.14</div>
 
   <section class="hero">
-    <div class="hero-bg" id="bg"></div>
     <div class="hero-in">
       <div>
         <div class="badge"><img src="assets/images/flag-rb.png" alt=""> Буряад хэлэн</div>
@@ -171,7 +167,7 @@ window.BG_DATA = { itemsById: {
 <script src="js/mascot.js"></script>
 <script>
 if (navigator.serviceWorker) navigator.serviceWorker.getRegistrations().then(rs => rs.forEach(r => r.unregister()));
-const LANDING = '1.13';
+const LANDING = '1.14';
 setInterval(() => {
   fetch('download.html?ts=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(t => {
     const m = t.match(/landing-ver" content="([^"]+)"/);
@@ -184,9 +180,9 @@ fetch('version.json').then(r => r.json()).then(v => {
   if (v && v.version) document.getElementById('appVer').textContent = v.version;
 }).catch(() => {});
 
-const bg = document.getElementById('bg');
+const bg = document.querySelector('.hero');
 window.addEventListener('scroll', () => {
-  bg.style.transform = 'scale(1.06) translateY(' + (window.scrollY * 0.18) + 'px)';
+  if (bg) bg.style.backgroundPosition = 'center ' + (window.scrollY * 0.12) + 'px';
 }, { passive: true });
 
 let busy = false;
