@@ -1,7 +1,7 @@
 /* BuryatGo — логика приложения: навигация, уроки, магазин, профиль, лиги, настройки, paywall */
 (function () {
   'use strict';
-  const APP_VERSION = 'BETA 1.11.70';
+  const APP_VERSION = 'BETA 1.11.71';
   window.BG_APP_VERSION = APP_VERSION;
 
   // Global lesson swipe-down lock
@@ -1104,18 +1104,21 @@
     let h = '';
     if (o.admin) h += tagHtml('admin');
     if (o.premium) h += tagHtml('super');
-    if (withAge && TAGS[o.age]) h += tagHtml(o.age, upper);
+    if (withAge) {
+      const age = o.age === 'kids' ? 'kids' : 'big';
+      h += tagHtml(age, upper);
+    }
     return h ? `<span class="utags">${h}</span>` : '';
   }
   const myTags = (withAge, upper) => tagsFor({ admin: isAdmin(), premium: S.isPremium(), age: st().age }, withAge, upper);
 
   /* Боты лиг: категория выдаётся случайно один раз и навсегда хранится в состоянии (локально + Firebase) */
-  const BOT_CATS = ['kids', 'std', 'big', 'super'];
+  const BOT_CATS = ['kids', 'big', 'super'];
   function botCat(name) {
     const s = st();
     if (!s.bots || typeof s.bots !== 'object') s.bots = {};
     let c = s.bots[name];
-    if (BOT_CATS.indexOf(c) < 0) { c = BOT_CATS[Math.floor(Math.random() * BOT_CATS.length)]; s.bots[name] = c; ui.botsDirty = true; }
+    if (c === 'std' || BOT_CATS.indexOf(c) < 0) { c = Math.random() < 0.5 ? 'kids' : 'big'; s.bots[name] = c; ui.botsDirty = true; }
     return c;
   }
   const botTag = name => { const c = botCat(name); return `<span class="utags">${c === 'super' ? tagHtml('super') : tagHtml(c, true)}</span>`; };
