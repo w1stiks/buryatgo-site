@@ -93,7 +93,7 @@ h2.sub { font-size: 18px; font-weight: 900; margin: 22px 0 10px; }
 .node { width: 76px; height: 70px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 30px;
   color: #fff; position: relative; transition: transform .1s, box-shadow .1s; }
 .node:active { transform: translateY(6px); box-shadow: 0 0 0 transparent !important; }
-.node.done { background: var(--yellow); box-shadow: 0 7px 0 var(--yellow-d); }
+.node.done { background: #1E4E9E; box-shadow: 0 7px 0 #0B1E42; }
 .node.locked { background: #E5E5E5; box-shadow: 0 7px 0 #CECECE; color: #AFAFAF; }
 .node.premium-lock { background: #E9DDFC; box-shadow: 0 7px 0 #C7B0F0; }
 .node .crown { position: absolute; bottom: -6px; right: -6px; background: #fff; border-radius: 10px; font-size: 13px; padding: 1px 5px;
