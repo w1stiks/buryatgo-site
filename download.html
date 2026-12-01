@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-<meta name="landing-ver" content="1.16">
+<meta name="landing-ver" content="1.17">
 <title>BuryatGo — учи бурятский играючи</title>
 <meta name="description" content="BuryatGo — игра для изучения бурятского языка. Живая озвучка, юрта, питомцы и Бато.">
 <link rel="icon" href="img/icon-512.png">
@@ -49,7 +49,7 @@
   .sec { padding: 28px 20px 10px; }
   .wrap { width: min(1080px, 100%); margin: 0 auto; }
   h2 { text-align: center; font-size: 32px; margin: 8px 0 18px; }
-  .bento { display: grid; grid-template-columns: 1.2fr 1fr; gap: 12px; }
+  .bento { display: grid; grid-template-columns: 1.2fr 1fr; gap: 12px; align-items: start; }
   .card { background: #102A5C; border: 1px solid var(--line); border-radius: 20px; padding: 18px; box-shadow: 0 10px 30px rgba(0,0,0,.22); }
   .card b { display: block; font-size: 20px; margin-bottom: 6px; }
   .card p { margin: 0 0 10px; color: var(--soft); font-weight: 700; line-height: 1.45; }
@@ -62,7 +62,9 @@
   .wx { position: absolute; top: 10px; right: 10px; background: #fff; color: var(--ink); border-radius: 12px; padding: 6px 10px; font-size: 12px; font-weight: 900; box-shadow: 0 4px 12px rgba(0,0,0,.2); }
   .wx small { display: block; color: #1E4E9E; font-weight: 800; }
 
-  .reveal { opacity: 0; transform: translateY(24px); transition: opacity .6s ease, transform .6s ease; }
+  .snow { position: fixed; inset: 0; pointer-events: none; z-index: 40; overflow: hidden; }
+  .flake { position: absolute; top: -10px; color: #fff; opacity: .75; animation: fall linear infinite; text-shadow: 0 0 6px rgba(255,255,255,.6); }
+  @keyframes fall { to { transform: translateY(110vh) rotate(360deg); } }
   .reveal.in { opacity: 1; transform: none; }
 
   .quiz { margin: 8px 20px 20px; }
@@ -85,7 +87,8 @@
 </style>
 </head>
 <body>
-  <div class="ver">BETA 1.16</div>
+  <div class="snow" id="snow"></div>
+  <div class="ver">BETA 1.17</div>
 
   <section class="hero">
     <div class="hero-in">
@@ -173,7 +176,7 @@ fetch('version.json').then(function (r) { return r.json(); }).then(function (v) 
   if (v && v.version) document.getElementById('appVer').textContent = v.version;
 }).catch(function () {});
 
-var LANDING = '1.16';
+var LANDING = '1.17';
 setInterval(function () {
   fetch('download.html?ts=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (t) {
     var m = t.match(/landing-ver" content="([^"]+)"/);
@@ -184,14 +187,31 @@ setInterval(function () {
 function click() {
   try {
     var ctx = click.ctx || (click.ctx = new (window.AudioContext || window.webkitAudioContext)());
+    if (ctx.state === 'suspended') ctx.resume();
     var o = ctx.createOscillator(), g = ctx.createGain();
-    o.type = 'triangle'; o.frequency.value = 880;
-    g.gain.setValueAtTime(.18, ctx.currentTime);
+    o.type = 'sine'; o.frequency.setValueAtTime(920, ctx.currentTime);
+    o.frequency.exponentialRampToValueAtTime(420, ctx.currentTime + .09);
+    g.gain.setValueAtTime(.22, ctx.currentTime);
     g.gain.exponentialRampToValueAtTime(.001, ctx.currentTime + .12);
-    o.connect(g); g.connect(ctx.destination); o.start(); o.stop(ctx.currentTime + .12);
+    o.connect(g); g.connect(ctx.destination); o.start(); o.stop(ctx.currentTime + .13);
   } catch (e) {}
 }
-document.querySelectorAll('.btn, .opt').forEach(function (b) { b.addEventListener('pointerdown', click); });
+document.querySelectorAll('.btn, .play, .opt').forEach(function (b) { b.addEventListener('pointerdown', click); });
+
+(function () {
+  var box = document.getElementById('snow');
+  for (var i = 0; i < 40; i++) {
+    var s = document.createElement('span');
+    s.className = 'flake';
+    s.textContent = '❄';
+    s.style.left = Math.random() * 100 + '%';
+    s.style.fontSize = (8 + Math.random() * 10) + 'px';
+    s.style.animationDuration = (6 + Math.random() * 8) + 's';
+    s.style.animationDelay = (-Math.random() * 10) + 's';
+    s.style.opacity = .4 + Math.random() * .5;
+    box.appendChild(s);
+  }
+})();
 
 var playing = false, audio = document.getElementById('voice');
 document.querySelectorAll('.play').forEach(function (b) {
