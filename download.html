@@ -60,7 +60,8 @@
   .card.wide { grid-column: 1 / -1; display: grid; grid-template-columns: 1.2fr .8fr; gap: 16px; align-items: center; }
   .card b { display: block; font-size: 20px; margin-bottom: 6px; }
   .card p { margin: 0; color: var(--soft); font-weight: 700; line-height: 1.45; }
-  .play { margin-top: 10px; margin-right: 8px; display: inline-flex; align-items: center; gap: 8px; background: var(--blue); color: #fff; border: 0; border-radius: 12px; padding: 10px 14px; font: inherit; font-weight: 900; box-shadow: 0 4px 0 var(--blue-d); cursor: pointer; }
+  .play { margin-top: 8px; width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px; background: var(--blue); color: #fff; border: 0; border-radius: 12px; padding: 10px 14px; font: inherit; font-weight: 900; box-shadow: 0 4px 0 var(--blue-d); cursor: pointer; }
+  .play small { font-weight: 800; opacity: .85; }
   .play:active { transform: translateY(3px); box-shadow: none; }
   .thumb { width: 100%; height: 140px; object-fit: cover; border-radius: 14px; }
 
@@ -88,7 +89,7 @@
 </style>
 </head>
 <body>
-  <div class="ver" id="ver">BETA 1.9</div>
+  <div class="ver" id="ver">BETA 1.10</div>
 
   <section class="hero">
     <div class="hero-bg" id="bg"></div>
@@ -119,14 +120,14 @@
         <div class="card">
           <b>Живая озвучка</b>
           <p>Больше 150 слов и фраз от носителей. Не робот — настоящий голос.</p>
-          <button class="play" data-src="audio/amar.m4a">▶ Амар мэндэ</button>
-          <button class="play" data-src="audio/bayartai.m4a">▶ Баяртай</button>
-          <button class="play" data-src="audio/p03_sayn_bayna_gut.m4a">▶ Сайн байна</button>
+          <button class="play" data-src="audio/amar.m4a"><span>▶ Амар мэндэ</span><small>Здравствуйте</small></button>
+          <button class="play" data-src="audio/bayartai.m4a"><span>▶ Баяртай</span><small>До свидания</small></button>
+          <button class="play" data-src="audio/sain_gut.m4a"><span>▶ Сайн бэйна гү</span><small>Как дела?</small></button>
         </div>
         <div class="card">
           <b>Своя юрта и питомцы</b>
           <p>Обустраивай двор, заботься о коне, собаке и овцах, открывай Улан-Удэ.</p>
-          <img class="thumb" src="assets/images/bg-night.jpg" alt="Двор с юртой">
+          <img class="thumb" src="assets/images/bg-buryat.jpg" alt="Двор">
         </div>
         <div class="card">
           <b>Игровые уроки</b>
@@ -135,13 +136,6 @@
         <div class="card">
           <b>Маскот Бато</b>
           <p>Помощник, который хвалит за верный ответ и зовёт продолжать.</p>
-        </div>
-        <div class="card wide">
-          <div>
-            <b>Ночь у юрты</b>
-            <p>Зимний двор, снег и тот же Бато, что в игре. Всё на одном языке и в одном стиле.</p>
-          </div>
-          <img class="thumb" src="assets/images/bg-night.jpg" alt="Ночной фон">
         </div>
       </div>
     </div>
