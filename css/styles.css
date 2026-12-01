@@ -2970,3 +2970,36 @@ html body[data-view=profile] .ach .ad { color: #B8D4FF !important; }
 .wx-row b { flex: 1; min-width: 0; font-size: 14px; }
 .wx-row small { display: block; color: #B8D4FF; font-weight: 700; font-size: 11px; }
 .wx-row .t { font-weight: 900; min-width: 64px; text-align: right; color: #fff; }
+
+/* === 1.11.69 profile polish === */
+html body[data-view=profile] .super-banner,
+html body[data-view="profile"] .super-banner {
+  margin: 12px 16px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  text-align: center !important;
+  gap: 4px !important;
+}
+html body[data-view=profile] .super-banner .t,
+html body[data-view=profile] .super-banner .d,
+html body[data-view="profile"] .super-banner .t,
+html body[data-view="profile"] .super-banner .d {
+  text-align: center !important;
+  width: 100% !important;
+}
+html body[data-view=profile] .chart,
+html body[data-view="profile"] .chart {
+  border-radius: 18px !important;
+  overflow: hidden !important;
+}
+html body[data-view=profile] .chart .bar i {
+  border-radius: 10px 10px 6px 6px !important;
+}
+html body[data-view=profile] .utag-btn,
+html body[data-view="profile"] .utag-btn {
+  background: #0B1E42 !important;
+  border: 1px solid rgba(255,255,255,.2) !important;
+  color: #fff !important;
+}
