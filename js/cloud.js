@@ -556,6 +556,7 @@ window.BG_CLOUD = (function () {
   return {
     configured,
     user: () => (sess ? sess.login : null),
+    uid: () => (sess ? sess.uid : null),
     syncedAt: () => (sess ? sess.syncedAt || 0 : 0),
     pending: () => !!(sess && (sess.dirty || timer)),
     signUp, signIn, signOut, push, pull, schedule, startupSync, ping, livePlayers, publishNy, readNy,

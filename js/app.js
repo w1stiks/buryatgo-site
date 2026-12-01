@@ -1,7 +1,7 @@
 /* BuryatGo — логика приложения: навигация, уроки, магазин, профиль, лиги, настройки, paywall */
 (function () {
   'use strict';
-  const APP_VERSION = 'BETA 1.11.77';
+  const APP_VERSION = 'BETA 1.11.78';
   window.BG_APP_VERSION = APP_VERSION;
 
   // Global lesson swipe-down lock
@@ -1917,7 +1917,8 @@
     C.livePlayers().then(res => {
       const list = res.players || [];
       ui.liveCache = list;
-      const inv = list.find(p => p.inviteTo && p.inviteTo === (C.user && C.user()) && Date.now() - (p.inviteAt || 0) < 120000);
+      const meUid = C.uid ? C.uid() : '';
+      const inv = list.find(p => p.inviteTo && meUid && p.inviteTo === meUid && Date.now() - (p.inviteAt || 0) < 180000);
       if (!inv) return;
       if (ui.inviteSeen === inv.inviteAt) return;
       ui.inviteSeen = inv.inviteAt;
@@ -1970,7 +1971,7 @@
     if (C && C.lobbyRead) C.lobbyRead(s.lobby.id).then(lb => paint(lb && lb.members ? JSON.parse(lb.members || '[]') : [{ name: s.name, equip: s.equip }])).catch(() => paint([{ name: s.name, equip: s.equip }]));
     else paint([{ name: s.name, equip: s.equip }]);
   }
-  setInterval(checkInvite, 8000);
+  setInterval(checkInvite, 4000);
   function devPlayersFetch() {
     return Promise.all([S.fetchPlayers(), liveFetch(true)]).then(([loc, c]) => (c.list ? { source: 'cloud', players: c.list } : Object.assign({ cloudErr: c.err }, loc)));
   }
