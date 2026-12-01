@@ -2,7 +2,8 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta name="landing-ver" content="1.13">
 <title>BuryatGo — учи бурятский играючи</title>
 <meta name="description" content="BuryatGo — игра для изучения бурятского языка. Живая озвучка, юрта, питомцы и Бато.">
 <link rel="icon" href="img/icon-512.png">
@@ -91,7 +92,7 @@
 </style>
 </head>
 <body>
-  <div class="ver" id="ver">BETA 1.12</div>
+  <div class="ver" id="ver">BETA 1.13</div>
 
   <section class="hero">
     <div class="hero-bg" id="bg"></div>
@@ -169,6 +170,14 @@ window.BG_DATA = { itemsById: {
 <script src="js/art.js"></script>
 <script src="js/mascot.js"></script>
 <script>
+if (navigator.serviceWorker) navigator.serviceWorker.getRegistrations().then(rs => rs.forEach(r => r.unregister()));
+const LANDING = '1.13';
+setInterval(() => {
+  fetch('download.html?ts=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(t => {
+    const m = t.match(/landing-ver" content="([^"]+)"/);
+    if (m && m[1] !== LANDING) location.reload();
+  }).catch(() => {});
+}, 20000);
 document.getElementById('bato').innerHTML = BG_MASCOT.svg({ hat: 'malgai_blue', outfit: 'degel_blue' }, { mood: 'happy' });
 
 fetch('version.json').then(r => r.json()).then(v => {
