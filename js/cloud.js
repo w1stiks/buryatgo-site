@@ -499,6 +499,7 @@ window.BG_CLOUD = (function () {
     const { r } = await request(fsDoc('names/' + encodeURIComponent(key)), { method: 'DELETE', headers: { Authorization: 'Bearer ' + t } });
     return r.ok || r.status === 404;
   }
+  async function claimName(name) {
     if (!configured() || !sess) return false;
     const key = String(name || '').trim().toLowerCase();
     if (!key) return false;
