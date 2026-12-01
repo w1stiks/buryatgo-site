@@ -1,7 +1,7 @@
 /* BuryatGo — логика приложения: навигация, уроки, магазин, профиль, лиги, настройки, paywall */
 (function () {
   'use strict';
-  const APP_VERSION = 'BETA 1.11.93';
+  const APP_VERSION = 'BETA 1.11.94';
   window.BG_APP_VERSION = APP_VERSION;
 
   // Global lesson swipe-down lock
@@ -3103,7 +3103,7 @@ function horseModal(id) {
     if (meOwner) {
       const av = M.svg(s.equip || { outfit: 'tshirt_green' }, { cls: 'mini' });
       h += `<div class="lb-row me owner-row"><div class="rk">★</div><div class="av" style="background:#DDF4FF">${av}</div>
-        <div class="nm"><span class="nmt owner-nick">${esc(s.name || 'wistiks')}${verifyMark(true)}</span>${tagsFor({ owner: true, premium: true }, false)}</div><div class="xp">∞ XP</div></div>`;
+        <div class="nm"><span class="nmt">${esc(s.name || 'wistiks')}${verifyMark(true)}</span>${tagsFor({ owner: true }, false)}</div><div class="xp">∞ XP</div></div>`;
     }
     rows.forEach((r, i) => {
       const rank = i + 1;

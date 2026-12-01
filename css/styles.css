@@ -1051,7 +1051,9 @@ body[data-view=shop] .seg button img, body[data-view=shop] .seg button .ic { fle
 @keyframes tagGlow { 0%,100% { filter: drop-shadow(0 0 0 rgba(255,150,0,0)); } 50% { filter: drop-shadow(0 0 5px rgba(206,130,255,.75)); } }
 @keyframes tagShine { 0%,55% { transform: translateX(-120%); } 85%,100% { transform: translateX(120%); } }
 .lb-row .nm { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; min-width: 0; }
-.lb-row .nm .nmt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+.lb-row .nm .nmt { font-family: 'Nunito', system-ui, sans-serif; font-weight: 900; color: #fff; -webkit-text-stroke: 3px #111; paint-order: stroke fill; letter-spacing: .3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+.tg-owner { background: linear-gradient(90deg, #FF2D95, #00F0FF, #FF2D95, #00F0FF, #FF2D95); background-size: 200% 100%; animation: tagFlow 2.6s linear infinite; position: relative; overflow: hidden; color: #fff; font-weight: 900; }
+.tg-owner::after { content: ''; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 30%, rgba(255,255,255,.7) 50%, transparent 70%); transform: translateX(-120%); animation: tagShine 2.4s ease-in-out infinite; pointer-events: none; }
 .lb-row .nm .utags { margin-left: 0; }
 .p-tags { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 6px 0 2px; align-items: center; }
 .p-tags .utag { font-size: 12px; padding: 3px 10px; }
