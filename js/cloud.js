@@ -273,7 +273,9 @@ window.BG_CLOUD = (function () {
       app: { stringValue: String(p.app || window.BG_APP_VERSION || '').slice(0, 24) },
       inviteTo: { stringValue: String((Store() && Store().state && Store().state.pendingInvite && Store().state.pendingInvite.to) || '') },
       inviteLobby: { stringValue: String((Store() && Store().state && Store().state.pendingInvite && Store().state.pendingInvite.lobby) || '') },
-      inviteAt: I(Store() && Store().state && Store().state.pendingInvite ? Store().state.pendingInvite.at : 0)
+      inviteAt: I(Store() && Store().state && Store().state.pendingInvite ? Store().state.pendingInvite.at : 0),
+      lobby: { stringValue: String((Store() && Store().state && Store().state.lobby && Store().state.lobby.id) || '') },
+      lobbyHost: { booleanValue: !!(Store() && Store().state && Store().state.lobby && Store().state.lobby.host) }
     } };
     const keys = Object.keys(body.fields);
     const mask = keys.map(f => 'updateMask.fieldPaths=' + f).join('&');
@@ -301,6 +303,7 @@ window.BG_CLOUD = (function () {
           id: snap.id || uid, uid, name: (f.name || {}).stringValue || snap.name || 'Ученик',
           xp: num('xp'), weekXp: num('weekXp'), league: num('league'), streak: num('streak'), lastSeen: num('lastSeen'),
           inviteTo: (f.inviteTo || {}).stringValue || '', inviteLobby: (f.inviteLobby || {}).stringValue || '', inviteAt: num('inviteAt'),
+          lobby: (f.lobby || {}).stringValue || '', lobbyHost: !!(f.lobbyHost && f.lobbyHost.booleanValue),
           me: uid === sess.uid,
           ip: (f.ip || {}).stringValue || snap.ip || '',
           app: (f.app || {}).stringValue || snap.app || ''

@@ -1,7 +1,7 @@
 /* BuryatGo — логика приложения: навигация, уроки, магазин, профиль, лиги, настройки, paywall */
 (function () {
   'use strict';
-  const APP_VERSION = 'BETA 1.11.78';
+  const APP_VERSION = 'BETA 1.11.79';
   window.BG_APP_VERSION = APP_VERSION;
 
   // Global lesson swipe-down lock
@@ -1904,19 +1904,22 @@
   function sendInvite(uid, name) {
     const C = window.BG_CLOUD; if (!C || !C.ping) { toast('Облако недоступно'); return; }
     const s = st();
-    const lobby = s.lobby && s.lobby.id ? s.lobby.id : ('lb' + Date.now().toString(36));
-    s.lobby = s.lobby || { id: lobby, host: true, members: [] };
-    s.lobby.id = lobby; S.save();
+    const lobby = 'lb' + Date.now().toString(36);
+    s.lobby = { id: lobby, host: true, members: [{ name: s.name, equip: s.equip }] };
     s.pendingInvite = { to: uid, lobby, at: Date.now() };
     S.save();
-    C.ping(true).then(ok => toast(ok ? '📩 Приглашение отправлено ' + name : 'Не удалось отправить')).catch(() => toast('Нет сети'));
+    C.ping(true).then(ok => {
+      toast(ok ? '📩 Приглашение отправлено ' + name : 'Не удалось отправить');
+      if (ok) openLobby();
+    }).catch(() => toast('Нет сети'));
   }
   function checkInvite() {
-    const C = window.BG_CLOUD; if (!C || !C.livePlayers || modalOpen()) return;
-    const me = st();
+    const C = window.BG_CLOUD; if (!C || !C.livePlayers) return;
     C.livePlayers().then(res => {
       const list = res.players || [];
       ui.liveCache = list;
+      if (st().lobby) { refreshLobby(list); return; }
+      if (modalOpen()) return;
       const meUid = C.uid ? C.uid() : '';
       const inv = list.find(p => p.inviteTo && meUid && p.inviteTo === meUid && Date.now() - (p.inviteAt || 0) < 180000);
       if (!inv) return;
@@ -1931,45 +1934,46 @@
         </div>
       </div>`, { locked: true });
       $('#joinNo').onclick = closeModal;
-      $('#joinYes').onclick = () => { closeModal(); joinLobby({ lobby: inv.inviteLobby, fromName: inv.name }); };
+      $('#joinYes').onclick = () => { closeModal(); joinLobby({ lobby: inv.inviteLobby, fromName: inv.name, hostName: inv.name, hostEquip: inv.equip }); };
     }).catch(() => {});
   }
   function joinLobby(inv) {
-    const C = window.BG_CLOUD, s = st();
-    s.lobby = { id: inv.lobby, host: false, members: [] };
+    const s = st();
+    s.lobby = { id: inv.lobby, host: false, members: [{ name: inv.hostName, equip: inv.hostEquip || {} }, { name: s.name, equip: s.equip }] };
+    s.pendingInvite = null;
     S.save();
-    C.lobbyRead(inv.lobby).then(lb => {
-      const me = { name: s.name, equip: s.equip };
-      const list = lb && lb.members ? JSON.parse(lb.members || '[]') : [];
-      if (!list.some(m => m.name === s.name)) list.push(me);
-      C.lobbyWrite(inv.lobby, { host: lb && lb.host || '', hostName: lb && lb.hostName || inv.fromName, members: JSON.stringify(list), open: true }).catch(() => {});
-      s.lobby.members = list; S.save();
-      openLobby();
-    }).catch(() => openLobby());
+    const C = window.BG_CLOUD;
+    if (C && C.ping) C.ping(true).catch(() => {});
+    openLobby();
   }
   function openLobby() {
     const s = st(); if (!s.lobby) return;
     ui.tab = 'shop'; ui.shopFull = true; go('shop');
     setTimeout(renderLobbyBar, 300);
   }
+  function refreshLobby(list) {
+    const s = st(); if (!s.lobby) return;
+    const here = list.filter(p => p.lobby === s.lobby.id);
+    if (here.length) {
+      s.lobby.members = here.map(p => ({ name: p.name, equip: p.equip || {}, host: !!p.lobbyHost }));
+      S.save();
+    }
+    renderLobbyBar();
+  }
   function renderLobbyBar() {
     const s = st(); if (!s.lobby || !$('#screen')) return;
     let bar = document.getElementById('lobbyBar');
     if (!bar) { bar = document.createElement('div'); bar.id = 'lobbyBar'; bar.className = 'lobby-bar'; document.body.appendChild(bar); }
-    const C = window.BG_CLOUD;
-    const paint = members => {
-      const host = members[0] || { name: s.name, equip: s.equip };
-      const rest = members.slice(1);
-      bar.innerHTML = `<div class="lobby-row">
-        ${rest.slice(0, 1).map(m => `<div class="lb-slot"><div class="lb-nick">${esc(m.name)}</div>${M.svg(m.equip || {}, { cls: 'mini' })}</div>`).join('')}
-        <div class="lb-slot host"><div class="lb-nick">${esc(host.name)} · создатель</div>${M.svg(host.equip || s.equip, { cls: 'mini' })}</div>
-        ${rest.slice(1, 3).map(m => `<div class="lb-slot"><div class="lb-nick">${esc(m.name)}</div>${M.svg(m.equip || {}, { cls: 'mini' })}</div>`).join('')}
-      </div><button class="btn small red" id="lbLeave">Выйти из лобби</button>`;
-      const leave = document.getElementById('lbLeave');
-      if (leave) leave.onclick = () => { s.lobby = null; S.save(); bar.remove(); toast('Вы вышли из лобби'); };
-    };
-    if (C && C.lobbyRead) C.lobbyRead(s.lobby.id).then(lb => paint(lb && lb.members ? JSON.parse(lb.members || '[]') : [{ name: s.name, equip: s.equip }])).catch(() => paint([{ name: s.name, equip: s.equip }]));
-    else paint([{ name: s.name, equip: s.equip }]);
+    const members = s.lobby.members || [{ name: s.name, equip: s.equip, host: true }];
+    const host = members.find(m => m.host) || members[0];
+    const rest = members.filter(m => m !== host);
+    bar.innerHTML = `<div class="lobby-row">
+      ${rest.slice(0, 1).map(m => `<div class="lb-slot"><div class="lb-nick">${esc(m.name)}</div>${M.svg(m.equip || {}, { cls: 'mini' })}</div>`).join('')}
+      <div class="lb-slot host"><div class="lb-nick">${esc(host.name)} · создатель</div>${M.svg(host.equip || {}, { cls: 'mini' })}</div>
+      ${rest.slice(1, 3).map(m => `<div class="lb-slot"><div class="lb-nick">${esc(m.name)}</div>${M.svg(m.equip || {}, { cls: 'mini' })}</div>`).join('')}
+    </div><button class="btn small red" id="lbLeave">Выйти из лобби</button>`;
+    const leave = document.getElementById('lbLeave');
+    if (leave) leave.onclick = () => { s.lobby = null; s.pendingInvite = null; S.save(); bar.remove(); const C = window.BG_CLOUD; if (C && C.ping) C.ping(true).catch(() => {}); toast('Вы вышли из лобби'); };
   }
   setInterval(checkInvite, 4000);
   function devPlayersFetch() {
