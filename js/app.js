@@ -1,7 +1,7 @@
 /* BuryatGo — логика приложения: навигация, уроки, магазин, профиль, лиги, настройки, paywall */
 (function () {
   'use strict';
-  const APP_VERSION = 'BETA 1.11.94';
+  const APP_VERSION = 'BETA 1.11.95';
   window.BG_APP_VERSION = APP_VERSION;
 
   // Global lesson swipe-down lock
@@ -1957,15 +1957,23 @@
     const del = $('#ownDel');
     if (del) del.onclick = () => ownerDelete(uid, name);
   }
+  const purgedUids = new Set();
+  function loadPurged() {
+    const C = window.BG_CLOUD;
+    if (!C || !C.readPurged) return;
+    C.readPurged().then(list => { (list || []).forEach(u => purgedUids.add(u)); if (ui.liveCache) drawBoard(); }).catch(() => {});
+  }
+  setTimeout(loadPurged, 1500);
   function ownerDelete(uid, name) {
     confirmBox({ emoji: '⚠️', title: 'Удалить ' + name + '?', text: 'Аккаунт исчезнет из лиг навсегда, ник станет свободен.',
       ok: 'Удалить', okClass: 'red', cancel: 'Отмена',
       onOk: () => {
         const C = window.BG_CLOUD;
         if (!C || !C.purgeAccount) { toast('Облако недоступно'); return; }
+        purgedUids.add(uid);
         C.purgeAccount(uid).then(() => {
           if (C.freeName) C.freeName(name).catch(() => {});
-          ui.liveCache = (ui.liveCache || []).filter(p => p.uid !== uid);
+          ui.liveCache = (ui.liveCache || []).filter(p => p.uid !== uid && !purgedUids.has(p.uid));
           closeModal();
           drawBoard();
           toast(name + ' удалён. Ник свободен.');
@@ -1992,7 +2000,7 @@
     const C = window.BG_CLOUD; if (!C || !C.livePlayers) return;
     C.livePlayers().then(res => {
       const list = res.players || [];
-      ui.liveCache = list;
+      ui.liveCache = list.filter(p => !purgedUids.has(p.uid));
       if (st().lobby) { refreshLobby(list); return; }
       if (modalOpen()) return;
       const meUid = C.uid ? C.uid() : '';
@@ -3090,7 +3098,7 @@ function horseModal(id) {
     const rows = [];
     const seen = new Set();
     cache.forEach(p => {
-      if (!p.name || p.me) return;
+      if (!p.name || p.me || purgedUids.has(p.uid)) return;
       if (Date.now() - (p.lastSeen || 0) > 864e5 * 3) return;
       const key = String(p.name).toLowerCase();
       if (seen.has(key) || key === 'wistiks') return;
