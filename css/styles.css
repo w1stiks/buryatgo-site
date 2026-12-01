@@ -2889,19 +2889,45 @@ html body[data-view="profile"] .view > .tz-row > .tz-card {
   border: 1px solid rgba(255,255,255,.22) !important;
   border-radius: 16px !important;
   color: #fff !important;
+  text-align: center !important;
+  padding: 12px 10px !important;
+  font-family: "Nunito", "Roboto", system-ui, sans-serif !important;
 }
 html body[data-view=profile] .tz-card .v,
 html body[data-view="profile"] .tz-card .v {
   color: #FFFFFF !important;
-  font-size: 24px !important;
+  font-size: 26px !important;
   font-weight: 900 !important;
-  text-shadow: 0 1px 0 rgba(0,0,0,.25);
+  text-align: center !important;
+  font-family: "Nunito", "Roboto", system-ui, sans-serif !important;
+  letter-spacing: .5px !important;
+  text-shadow: none !important;
 }
 html body[data-view=profile] .tz-card .l,
 html body[data-view=profile] .tz-card .s,
 html body[data-view="profile"] .tz-card .l,
 html body[data-view="profile"] .tz-card .s {
   color: #B8D4FF !important;
+  text-align: center !important;
+  font-family: "Nunito", "Roboto", system-ui, sans-serif !important;
+}
+html body[data-view=profile] #wxBody,
+html body[data-view=profile] #wxBody > .fold-in,
+html body[data-view="profile"] .view > #wxBody > .wx-box,
+html body[data-view=profile] .wx-box {
+  background: transparent !important;
+  background-color: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+html body[data-view=profile] .wx-list {
+  background: transparent !important;
+}
+html body[data-view=profile] .wx-row {
+  background: #102A5C !important;
+  background-color: #102A5C !important;
+  border: 1px solid rgba(255,255,255,.14) !important;
+  color: #fff !important;
 }
 .wx-box { margin: 0 16px 8px; }
 .wx-search { width: 100%; box-sizing: border-box; border-radius: 12px; border: 1px solid rgba(255,255,255,.2); background: #0B1E42; color: #fff; padding: 10px 12px; font: inherit; font-weight: 700; margin-bottom: 8px; }
