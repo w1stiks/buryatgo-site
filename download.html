@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-<meta name="landing-ver" content="1.17">
+<meta name="landing-ver" content="1.18">
 <title>BuryatGo — учи бурятский играючи</title>
 <meta name="description" content="BuryatGo — игра для изучения бурятского языка. Живая озвучка, юрта, питомцы и Бато.">
 <link rel="icon" href="img/icon-512.png">
@@ -49,7 +49,8 @@
   .sec { padding: 28px 20px 10px; }
   .wrap { width: min(1080px, 100%); margin: 0 auto; }
   h2 { text-align: center; font-size: 32px; margin: 8px 0 18px; }
-  .bento { display: grid; grid-template-columns: 1.2fr 1fr; gap: 12px; align-items: start; }
+  .bento { display: grid; grid-template-columns: 1.1fr 1fr; gap: 12px; }
+  .col { display: flex; flex-direction: column; gap: 12px; }
   .card { background: #102A5C; border: 1px solid var(--line); border-radius: 20px; padding: 18px; box-shadow: 0 10px 30px rgba(0,0,0,.22); }
   .card b { display: block; font-size: 20px; margin-bottom: 6px; }
   .card p { margin: 0 0 10px; color: var(--soft); font-weight: 700; line-height: 1.45; }
@@ -88,7 +89,7 @@
 </head>
 <body>
   <div class="snow" id="snow"></div>
-  <div class="ver">BETA 1.17</div>
+  <div class="ver">BETA 1.18</div>
 
   <section class="hero">
     <div class="hero-in">
@@ -114,28 +115,32 @@
     <div class="wrap">
       <h2 class="reveal">Что внутри игры</h2>
       <div class="bento">
-        <div class="card reveal">
-          <b>Живая озвучка</b>
-          <p>Больше 150 слов и фраз от носителей. Не робот — настоящий голос.</p>
-          <button class="play" data-src="audio/amar.m4a"><span class="ic">▶</span> Амар мэндэ<small>Здравствуйте</small></button>
-          <button class="play" data-src="audio/bayartai.m4a"><span class="ic">▶</span> Баяртай<small>До свидания</small></button>
-          <button class="play" data-src="audio/sain_gut.m4a"><span class="ic">▶</span> Сайн бэйна гү<small>Как дела?</small></button>
-        </div>
-        <div class="card reveal">
-          <b>Своя юрта и питомцы</b>
-          <p>Обустраивай двор, заботься о коне, собаке и овцах, открывай Улан-Удэ.</p>
-          <div class="shot">
-            <img src="landing-yard.jpg" alt="Двор с юртой и Бато">
-            <div class="wx">❄️ Снег<small>Погода влияет на мир игры</small></div>
+        <div class="col">
+          <div class="card reveal">
+            <b>Живая озвучка</b>
+            <p>Больше 150 слов и фраз от носителей. Не робот — настоящий голос.</p>
+            <button class="play" data-src="audio/amar.m4a"><span class="ic">▶</span> Амар мэндэ<small>Здравствуйте</small></button>
+            <button class="play" data-src="audio/bayartai.m4a"><span class="ic">▶</span> Баяртай<small>До свидания</small></button>
+            <button class="play" data-src="audio/sain_gut.m4a"><span class="ic">▶</span> Сайн бэйна гү<small>Как дела?</small></button>
+          </div>
+          <div class="card reveal">
+            <b>Игровые уроки</b>
+            <p>Короткие задания: послушай, выбери, собери фразу. Без зубрёжки.</p>
           </div>
         </div>
-        <div class="card reveal">
-          <b>Игровые уроки</b>
-          <p>Короткие задания: послушай, выбери, собери фразу. Без зубрёжки.</p>
-        </div>
-        <div class="card reveal">
-          <b>Маскот Бато</b>
-          <p>Помощник, который хвалит за верный ответ и зовёт продолжать.</p>
+        <div class="col">
+          <div class="card reveal">
+            <b>Своя юрта и питомцы</b>
+            <p>Обустраивай двор, заботься о коне, собаке и овцах, открывай Улан-Удэ.</p>
+            <div class="shot">
+              <img src="landing-yard2.jpg" alt="Двор с юртой и Бато">
+              <div class="wx">❄️ Снег<small>Погода влияет на мир игры</small></div>
+            </div>
+          </div>
+          <div class="card reveal">
+            <b>Маскот Бато</b>
+            <p>Помощник, который хвалит за верный ответ и зовёт продолжать.</p>
+          </div>
         </div>
       </div>
     </div>
@@ -176,7 +181,7 @@ fetch('version.json').then(function (r) { return r.json(); }).then(function (v) 
   if (v && v.version) document.getElementById('appVer').textContent = v.version;
 }).catch(function () {});
 
-var LANDING = '1.17';
+var LANDING = '1.18';
 setInterval(function () {
   fetch('download.html?ts=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (t) {
     var m = t.match(/landing-ver" content="([^"]+)"/);
