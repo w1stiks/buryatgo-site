@@ -2,8 +2,9 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-<meta name="landing-ver" content="1.14">
+<meta name="landing-ver" content="1.15">
 <title>BuryatGo — учи бурятский играючи</title>
 <meta name="description" content="BuryatGo — игра для изучения бурятского языка. Живая озвучка, юрта, питомцы и Бато.">
 <link rel="icon" href="img/icon-512.png">
@@ -17,79 +18,74 @@
   }
   * { box-sizing: border-box; }
   html, body { margin: 0; background: #071433; color: #fff; font-family: Nunito, system-ui, sans-serif; }
-  .mascot-svg .m-back { display: none; }
-  .mascot-svg .m-cheek, .mascot-svg .m-chewm, .mascot-svg .m-bitebz { opacity: 0; }
   a { color: inherit; text-decoration: none; }
   img { max-width: 100%; display: block; }
+  .mascot-svg .m-back { display: none; }
+  .mascot-svg .m-cheek, .mascot-svg .m-chewm, .mascot-svg .m-bitebz { opacity: 0; }
 
-  .ver { position: fixed; top: 14px; right: 14px; z-index: 30; background: rgba(11,30,66,.7); border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; font-size: 12px; font-weight: 900; backdrop-filter: blur(8px); }
+  .ver { position: fixed; top: 14px; right: 14px; z-index: 50; background: rgba(11,30,66,.7); border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; font-size: 12px; font-weight: 900; backdrop-filter: blur(8px); }
 
-  .hero { position: relative; min-height: 100vh; display: flex; align-items: center; padding: 72px 20px 48px; background: #1E4E9E url('assets/images/bg-buryat.jpg') center/cover no-repeat; }
-  .hero::before { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(7,20,51,.25), rgba(7,20,51,.45)); z-index: 0; pointer-events: none; }
+  .hero { position: relative; min-height: 92vh; display: flex; align-items: center; padding: 80px 20px 48px; background: #1E4E9E url('assets/images/bg-buryat.jpg') center/cover no-repeat; }
   .hero-in { position: relative; z-index: 1; width: min(1080px, 100%); margin: 0 auto; display: grid; grid-template-columns: 1.1fr .9fr; gap: 36px; align-items: center; }
-  .badge { display: inline-flex; align-items: center; gap: 8px; background: rgba(11,30,66,.55); border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; font-weight: 800; backdrop-filter: blur(6px); }
+  .badge { display: inline-flex; align-items: center; gap: 8px; background: rgba(11,30,66,.55); border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; font-weight: 800; }
   .badge img { width: 22px; height: 14px; border-radius: 2px; }
   h1 { margin: 14px 0 8px; font-size: clamp(46px, 7vw, 78px); font-weight: 900; letter-spacing: -1.5px; line-height: .95; }
   h1 span { color: var(--gold); }
   .lead { margin: 0 0 22px; max-width: 520px; font-size: 18px; font-weight: 700; color: #F4FBFF; line-height: 1.45; }
   .btns { display: flex; gap: 12px; flex-wrap: wrap; }
-  .btn { display: inline-flex; flex-direction: column; justify-content: center; min-height: 58px; padding: 10px 22px; border-radius: 16px; font-weight: 900; font-size: 17px; border: 0; cursor: pointer; transition: transform .12s; }
+  .btn { display: inline-flex; flex-direction: column; justify-content: center; min-height: 58px; padding: 10px 22px; border-radius: 16px; font-weight: 900; font-size: 17px; border: 0; cursor: pointer; }
   .btn small { font-size: 11px; font-weight: 800; opacity: .75; }
   .btn.apk { background: var(--gold); color: #3A2A00; box-shadow: 0 6px 0 var(--gold-d); }
   .btn.web { background: #fff; color: var(--ink); box-shadow: 0 6px 0 #C9D7EA; }
-  .btn:hover { transform: translateY(-2px); }
   .btn:active { transform: translateY(4px); box-shadow: none; }
 
-  .phone { justify-self: center; width: min(280px, 80vw); background: #0B1E42; border: 8px solid #16305F; border-radius: 36px; box-shadow: 0 30px 60px rgba(0,0,0,.35), inset 0 0 0 2px rgba(255,255,255,.08); overflow: hidden; position: relative; }
-  .phone .notch { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); width: 90px; height: 16px; background: #071433; border-radius: 10px; z-index: 2; }
-  .phone-screen { background: url('assets/images/bg-night.jpg') center/cover; min-height: 460px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding: 18px 14px 16px; position: relative; }
-  .phone-screen::before { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(7,20,51,.15), rgba(7,20,51,.72)); }
-  .bato-wrap { position: relative; z-index: 1; width: 150px; filter: drop-shadow(0 12px 10px rgba(0,0,0,.35)); }
+  .phone { justify-self: center; width: min(280px, 80vw); background: #0B1E42; border: 8px solid #16305F; border-radius: 36px; box-shadow: 0 30px 60px rgba(0,0,0,.35); overflow: hidden; }
+  .phone-screen { background: url('assets/images/bg-night.jpg') center/cover; min-height: 440px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding: 18px 14px 16px; }
+  .bato-wrap { width: 150px; filter: drop-shadow(0 12px 10px rgba(0,0,0,.35)); }
   .bato-wrap svg { width: 100%; height: auto; }
-  .mascot-svg .m-back { display: none; }
-  .phone-cap { position: relative; z-index: 1; margin-top: 6px; background: rgba(16,42,92,.8); border: 1px solid var(--line); border-radius: 14px; padding: 8px 12px; text-align: center; font-weight: 800; backdrop-filter: blur(6px); }
+  .phone-cap { margin-top: 6px; background: rgba(16,42,92,.85); border: 1px solid var(--line); border-radius: 14px; padding: 8px 12px; text-align: center; font-weight: 800; }
   .phone-cap small { display: block; color: var(--soft); font-size: 12px; }
 
   .sec { padding: 28px 20px 10px; }
   .wrap { width: min(1080px, 100%); margin: 0 auto; }
   h2 { text-align: center; font-size: 32px; margin: 8px 0 18px; }
   .bento { display: grid; grid-template-columns: 1.2fr 1fr; gap: 12px; }
-  .card { background: linear-gradient(180deg, rgba(16,42,92,.85), rgba(11,30,66,.9)); border: 1px solid var(--line); border-radius: 20px; padding: 18px; box-shadow: 0 10px 30px rgba(0,0,0,.22); backdrop-filter: blur(8px); }
-  .card.wide { grid-column: 1 / -1; display: grid; grid-template-columns: 1.2fr .8fr; gap: 16px; align-items: center; }
+  .card { background: #102A5C; border: 1px solid var(--line); border-radius: 20px; padding: 18px; box-shadow: 0 10px 30px rgba(0,0,0,.22); }
   .card b { display: block; font-size: 20px; margin-bottom: 6px; }
-  .card p { margin: 0; color: var(--soft); font-weight: 700; line-height: 1.45; }
+  .card p { margin: 0 0 10px; color: var(--soft); font-weight: 700; line-height: 1.45; }
   .play { margin-top: 8px; width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px; background: var(--blue); color: #fff; border: 0; border-radius: 12px; padding: 10px 14px; font: inherit; font-weight: 900; box-shadow: 0 4px 0 var(--blue-d); cursor: pointer; }
   .play small { font-weight: 800; opacity: .85; }
+  .play.on { background: var(--green); box-shadow: 0 4px 0 var(--green-d); }
   .play:disabled { opacity: .55; cursor: default; }
-  .thumb { width: 100%; height: 180px; object-fit: cover; border-radius: 14px; }
-  .reveal { opacity: 0; transform: translateY(28px); animation: rise .7s cubic-bezier(.2,.8,.2,1) forwards; animation-play-state: paused; }
-  .reveal.show { animation-play-state: running; }
+  .shot { position: relative; border-radius: 14px; overflow: hidden; }
+  .shot img { width: 100%; height: 200px; object-fit: cover; }
+  .wx { position: absolute; top: 10px; right: 10px; background: #fff; color: var(--ink); border-radius: 12px; padding: 6px 10px; font-size: 12px; font-weight: 900; box-shadow: 0 4px 12px rgba(0,0,0,.2); }
+  .wx small { display: block; color: #1E4E9E; font-weight: 800; }
+
+  .reveal { opacity: 0; transform: translateY(24px); transition: opacity .6s ease, transform .6s ease; }
+  .reveal.in { opacity: 1; transform: none; }
 
   .quiz { margin: 8px 20px 20px; }
   .quiz .card { max-width: 640px; margin: 0 auto; }
   .q { font-size: 22px; font-weight: 900; margin: 8px 0 14px; }
   .opts { display: grid; gap: 8px; }
   .opt { background: #0B1E42; border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; font: inherit; font-weight: 800; color: #fff; text-align: left; cursor: pointer; }
-  .opt:hover { border-color: rgba(255,255,255,.35); }
-  .opt.ok { background: var(--green); border-color: var(--green-d); box-shadow: 0 4px 0 var(--green-d); }
-  .opt.bad { background: #FF4B4B; border-color: #EA2B2B; }
+  .opt.ok { background: var(--green); }
+  .opt.bad { background: #FF4B4B; }
   .reward { display: none; align-items: center; gap: 10px; margin-top: 14px; font-weight: 900; }
   .reward.show { display: flex; }
   .reward img { width: 36px; height: 36px; }
-
   .foot { text-align: center; padding: 10px 20px 40px; color: var(--soft); font-weight: 700; }
   .foot a { color: var(--gold); }
   .foot .btn { margin: 8px auto 14px; }
-
   @media (max-width: 860px) {
-    .hero-in, .card.wide, .bento { grid-template-columns: 1fr; }
+    .hero-in, .bento { grid-template-columns: 1fr; }
     .phone { order: -1; }
-    .hero { padding-top: 64px; }
   }
 </style>
 </head>
 <body>
-  <div class="ver" id="ver">BETA 1.14</div>
+  <div class="ver">BETA 1.15</div>
 
   <section class="hero">
     <div class="hero-in">
@@ -103,7 +99,6 @@
         </div>
       </div>
       <div class="phone">
-        <div class="notch"></div>
         <div class="phone-screen">
           <div class="bato-wrap" id="bato"></div>
           <div class="phone-cap">Амар мэндэ!<small>Бато ждёт на первом уроке</small></div>
@@ -119,14 +114,17 @@
         <div class="card reveal">
           <b>Живая озвучка</b>
           <p>Больше 150 слов и фраз от носителей. Не робот — настоящий голос.</p>
-          <button class="play" data-src="audio/amar.m4a"><span>▶ Амар мэндэ</span><small>Здравствуйте</small></button>
-          <button class="play" data-src="audio/bayartai.m4a"><span>▶ Баяртай</span><small>До свидания</small></button>
-          <button class="play" data-src="audio/sain_gut.m4a"><span>▶ Сайн бэйна гү</span><small>Как дела?</small></button>
+          <button class="play" data-src="audio/amar.m4a"><span class="ic">▶</span> Амар мэндэ<small>Здравствуйте</small></button>
+          <button class="play" data-src="audio/bayartai.m4a"><span class="ic">▶</span> Баяртай<small>До свидания</small></button>
+          <button class="play" data-src="audio/sain_gut.m4a"><span class="ic">▶</span> Сайн бэйна гү<small>Как дела?</small></button>
         </div>
         <div class="card reveal">
           <b>Своя юрта и питомцы</b>
           <p>Обустраивай двор, заботься о коне, собаке и овцах, открывай Улан-Удэ.</p>
-          <img class="thumb" src="landing-yard.jpg" alt="Двор с юртой и Бато">
+          <div class="shot">
+            <img src="landing-yard.jpg" alt="Двор с юртой и Бато">
+            <div class="wx">❄️ Снег<small>Погода влияет на мир игры</small></div>
+          </div>
         </div>
         <div class="card reveal">
           <b>Игровые уроки</b>
@@ -143,7 +141,7 @@
   <section class="quiz reveal">
     <div class="card">
       <b>Попробуй прямо сейчас</b>
-      <div class="q" id="qText">Как сказать «привет»?</div>
+      <div class="q" id="qText"></div>
       <div class="opts" id="opts"></div>
       <div class="reward" id="reward"><img src="assets/images/buuza.png" alt=""> +10 бууз. Бато: «Баярлаа!»</div>
     </div>
@@ -151,11 +149,14 @@
 
   <footer class="foot">
     <a class="btn apk" href="https://github.com/w1stiks/buryatgo-app/releases/download/apk-latest/BuryatGo.apk">Скачать APK<small>Android</small></a>
-    <div>BuryatGo · <span id="appVer">BETA 1.11.71</span> · <a href="https://t.me/buryatgotgk">Telegram</a></div>
+    <div>BuryatGo · <span id="appVer">BETA 1.11.72</span> · <a href="https://t.me/buryatgotgk">Telegram</a></div>
   </footer>
 
-  <audio id="voice" src="audio/amar.m4a" preload="none"></audio>
+  <audio id="voice" preload="none"></audio>
 
+<script>
+if (navigator.serviceWorker) navigator.serviceWorker.getRegistrations().then(function (rs) { rs.forEach(function (r) { r.unregister(); }); });
+</script>
 <script>
 window.BG_DATA = { itemsById: {
   tshirt_green: { id: 'tshirt_green', color: '#E3A12F', dark: '#C4851A', pants: '#1F5C3A', socks: '#F2C14E', style: 'samsa' },
@@ -166,69 +167,77 @@ window.BG_DATA = { itemsById: {
 <script src="js/art.js"></script>
 <script src="js/mascot.js"></script>
 <script>
-if (navigator.serviceWorker) navigator.serviceWorker.getRegistrations().then(rs => rs.forEach(r => r.unregister()));
-const LANDING = '1.14';
-setInterval(() => {
-  fetch('download.html?ts=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(t => {
-    const m = t.match(/landing-ver" content="([^"]+)"/);
-    if (m && m[1] !== LANDING) location.reload();
-  }).catch(() => {});
-}, 20000);
-document.getElementById('bato').innerHTML = BG_MASCOT.svg({ hat: 'malgai_blue', outfit: 'degel_blue' }, { mood: 'happy' });
+try { document.getElementById('bato').innerHTML = BG_MASCOT.svg({ hat: 'malgai_blue', outfit: 'degel_blue' }, { mood: 'happy' }); } catch (e) {}
 
-fetch('version.json').then(r => r.json()).then(v => {
+fetch('version.json').then(function (r) { return r.json(); }).then(function (v) {
   if (v && v.version) document.getElementById('appVer').textContent = v.version;
-}).catch(() => {});
+}).catch(function () {});
 
-const bg = document.querySelector('.hero');
-window.addEventListener('scroll', () => {
-  if (bg) bg.style.backgroundPosition = 'center ' + (window.scrollY * 0.12) + 'px';
-}, { passive: true });
-
-let busy = false;
-document.querySelectorAll('.play').forEach(b => b.onclick = () => {
-  if (busy) return;
-  const a = document.getElementById('voice');
-  busy = true;
-  document.querySelectorAll('.play').forEach(x => x.disabled = true);
-  a.src = b.dataset.src;
-  a.onended = () => { busy = false; document.querySelectorAll('.play').forEach(x => x.disabled = false); };
-  a.play().catch(() => { busy = false; document.querySelectorAll('.play').forEach(x => x.disabled = false); });
-});
+var LANDING = '1.15';
+setInterval(function () {
+  fetch('download.html?ts=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (t) {
+    var m = t.match(/landing-ver" content="([^"]+)"/);
+    if (m && m[1] !== LANDING) location.reload();
+  }).catch(function () {});
+}, 20000);
 
 function click() {
   try {
-    const ctx = click.ctx || (click.ctx = new (window.AudioContext || window.webkitAudioContext)());
-    const o = ctx.createOscillator(), g = ctx.createGain();
+    var ctx = click.ctx || (click.ctx = new (window.AudioContext || window.webkitAudioContext)());
+    var o = ctx.createOscillator(), g = ctx.createGain();
     o.type = 'triangle'; o.frequency.value = 880;
     g.gain.setValueAtTime(.18, ctx.currentTime);
     g.gain.exponentialRampToValueAtTime(.001, ctx.currentTime + .12);
     o.connect(g); g.connect(ctx.destination); o.start(); o.stop(ctx.currentTime + .12);
   } catch (e) {}
 }
-document.querySelectorAll('.btn, .play, .opt').forEach(b => b.addEventListener('pointerdown', click));
+document.querySelectorAll('.btn, .opt').forEach(function (b) { b.addEventListener('pointerdown', click); });
 
-const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) e.target.classList.add('show'); }), { threshold: .15 });
-document.querySelectorAll('.reveal').forEach((el, i) => { el.style.animationDelay = (i * 0.08) + 's'; io.observe(el); });
-setTimeout(() => document.querySelectorAll('.reveal').forEach(el => el.classList.add('show')), 600);
+var playing = false, audio = document.getElementById('voice');
+document.querySelectorAll('.play').forEach(function (b) {
+  b.addEventListener('click', function () {
+    if (playing) return;
+    playing = true;
+    document.querySelectorAll('.play').forEach(function (x) { x.disabled = true; x.classList.remove('on'); var ic = x.querySelector('.ic'); if (ic) ic.textContent = '▶'; });
+    b.classList.add('on');
+    var ic = b.querySelector('.ic'); if (ic) ic.textContent = '🔊';
+    audio.src = b.getAttribute('data-src');
+    audio.onended = audio.onerror = function () {
+      playing = false;
+      document.querySelectorAll('.play').forEach(function (x) { x.disabled = false; x.classList.remove('on'); var i = x.querySelector('.ic'); if (i) i.textContent = '▶'; });
+    };
+    audio.play().catch(function () { audio.onerror(); });
+  });
+});
 
-const quiz = [
+var nodes = document.querySelectorAll('.reveal');
+if ('IntersectionObserver' in window) {
+  var io = new IntersectionObserver(function (es) {
+    es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } });
+  }, { threshold: .12 });
+  nodes.forEach(function (el) { io.observe(el); });
+}
+setTimeout(function () { nodes.forEach(function (el) { el.classList.add('in'); }); }, 800);
+
+var quiz = [
   { q: 'Как переводится «Амар мэндэ»?', opts: ['Здравствуйте', 'Спасибо', 'Спокойной ночи'], ok: 0 },
   { q: 'Как сказать «спасибо»?', opts: ['Баяртай', 'Баярлаа', 'Амар мэндэ'], ok: 1 }
 ];
-let qi = 0;
+var qi = 0;
 function drawQ() {
-  const item = quiz[qi];
+  var item = quiz[qi];
   document.getElementById('qText').textContent = item.q;
   document.getElementById('reward').classList.remove('show');
-  document.getElementById('opts').innerHTML = item.opts.map((t, i) => `<button class="opt" data-i="${i}">${t}</button>`).join('');
-  document.querySelectorAll('.opt').forEach(b => b.onclick = () => {
-    const good = +b.dataset.i === item.ok;
-    b.classList.add(good ? 'ok' : 'bad');
-    if (good) {
-      document.getElementById('reward').classList.add('show');
-      setTimeout(() => { qi = (qi + 1) % quiz.length; drawQ(); }, 1400);
-    }
+  document.getElementById('opts').innerHTML = item.opts.map(function (t, i) { return '<button class="opt" data-i="' + i + '">' + t + '</button>'; }).join('');
+  document.querySelectorAll('.opt').forEach(function (b) {
+    b.onclick = function () {
+      var good = +b.getAttribute('data-i') === item.ok;
+      b.classList.add(good ? 'ok' : 'bad');
+      if (good) {
+        document.getElementById('reward').classList.add('show');
+        setTimeout(function () { qi = (qi + 1) % quiz.length; drawQ(); }, 1400);
+      }
+    };
   });
 }
 drawQ();
