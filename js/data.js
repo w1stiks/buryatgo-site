@@ -157,7 +157,7 @@ window.BG_DATA = (function () {
       id: 'u1', title: 'Приветствие', subtitle: 'Амар мэндэ! Сайн байна! Баяртай!',
       color: '#58CC02', shade: '#46A302', premium: false, icon: '👋',
       lessons: [
-        { id: 'u1l1', title: 'Первые слова', words: ['amar', 'sain', 'bayartai'], review: [],
+        { id: 'u1l1', title: 'Первые слова', words: ['amar', 'sain', 'bayartai', 'bayarlaa'], review: [],
           phrases: [
             { bu: ['Амар', 'мэндэ,', 'Сэсэг!'], ru: ['Здравствуй,', 'Сэсэг!'] },
             { bu: ['Баяртай,', 'Бато!'], ru: ['До', 'свидания,', 'Бато!'] }

@@ -1,7 +1,7 @@
 /* BuryatGo — логика приложения: навигация, уроки, магазин, профиль, лиги, настройки, paywall */
 (function () {
   'use strict';
-  const APP_VERSION = 'BETA 1.11.84';
+  const APP_VERSION = 'BETA 1.11.85';
   window.BG_APP_VERSION = APP_VERSION;
 
   // Global lesson swipe-down lock
@@ -265,7 +265,7 @@
     });
     return t;
   }
-  function speak(text, slow, audio, onEnded) {
+  function speak(text, slow, audio, onEnded, vol) {
     if (!st().settings.tts) { if (typeof onEnded === 'function') setTimeout(onEnded, 0); return; }
     const cfg = st().settings;
     const kids = ageOf() === 'kids';
@@ -277,7 +277,7 @@
       if (typeof onEnded === 'function') setTimeout(onEnded, 0);
       return;
     }
-    A.speak(file ? String(text || '') : pronounce(text), base * (slow ? 0.75 : 1), file || null, cfg.voice || '', onEnded);
+    A.speak(file ? String(text || '') : pronounce(text), base * (slow ? 0.75 : 1), file || null, cfg.voice || '', onEnded, vol);
   }
 
   /* ───────────────── Тосты, конфетти, модалки ───────────────── */
@@ -1223,10 +1223,10 @@
   function kidsVoice(text, then) {
     clearTimeout(kVoiceT);
     const L = ui.lesson;
-    const said = L && L.saidKids;
-    if (L && !L.saidKids) L.saidKids = {};
-    if (said && said[text]) { if (typeof then === 'function') then(); return; }
-    if (L) L.saidKids[text] = true;
+    if (L && !L.seenInstr) L.seenInstr = {};
+    const key = text;
+    if (L && L.seenInstr[key]) { if (typeof then === 'function') then(); return; }
+    if (L) L.seenInstr[key] = true;
     const id = KIDS_AUDIO[text];
     const audio = id ? audioFor(id) : null;
     const done = () => { if (ui.lesson && typeof then === 'function') then(); };
@@ -1287,7 +1287,7 @@
     const pText = ok ? PRAISE_K[Math.floor(Math.random() * PRAISE_K.length)] : 'Ой! Это вот так.';
     const pId = KIDS_AUDIO[pText];
     const L = ui.lesson;
-    if (!ok || (L && L.correct % 3 === 0)) speak(pText, false, pId ? audioFor(pId) : null);
+    speak(pText, false, pId ? audioFor(pId) : null, null, 0.45);
     if (!ok && r.kidsWord) kVoiceT = setTimeout(() => speak(r.kidsWord.bu, false, audioOf(r.kidsWord)), 1300);
     $('#sNext').onclick = () => { sh.classList.remove('show'); nextExercise(); };
   }

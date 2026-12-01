@@ -123,6 +123,7 @@ window.BG_AUDIO = (function () {
     'баяртай бато': 'p02_bayartay_bato',
     'сайн байна гүт': 'p03_sayn_bayna_gut',
     'һайн баярлаа': 'p04_hayn_bayarlaa',
+    'баярлаа': 'bayarlaa',
     'минии нэрэ бато': 'p05_minii_nere_bato',
     'тиимэ би сэсэг': 'p06_tiime_bi_seseg',
     'хөхэ тэнгэри': 'p07_hohe_tengeri',
@@ -212,7 +213,7 @@ window.BG_AUDIO = (function () {
     return false;
   }
 
-  function speak(text, rate, audioFile, voice, onEnded) {
+  function speak(text, rate, audioFile, voice, onEnded, vol) {
     rate = rate || 0.85;
     const g = gender(voice);
     const fireEnd = () => { if (typeof onEnded === 'function') { try { onEnded(); } catch (e) {} } };
@@ -237,6 +238,7 @@ window.BG_AUDIO = (function () {
           const el = new Audio(f);
           recorded = el;
           el.preload = 'auto';
+          el.volume = (typeof vol === 'number') ? Math.max(0, Math.min(1, vol)) : 1;
           el.playbackRate = rate < 0.7 ? 0.75 : 1;
           el.onerror = () => {
             if (token !== playToken) return;
