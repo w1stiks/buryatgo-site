@@ -3,119 +3,160 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>BuryatGo — учи бурятский</title>
-<meta name="description" content="BuryatGo — игра, в которой учат бурятский язык. Скачай на Android или открой на iPhone.">
-<link rel="icon" href="landing-buuza.png">
+<title>BuryatGo — учи бурятский играючи</title>
+<meta name="description" content="BuryatGo — игра для изучения бурятского языка. Живая озвучка, юрта, питомцы и Бато.">
+<link rel="icon" href="img/icon-512.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
 <style>
-  :root { --ink:#0B1E42; --card:#102A5C; --gold:#F2B705; --soft:#B8D4FF; }
+  :root {
+    --ink: #0B1E42; --card: #102A5C; --gold: #FFC800; --gold-d: #E0A800;
+    --green: #58CC02; --green-d: #46A302; --blue: #1CB0F6; --blue-d: #1899D6;
+    --soft: #B8D4FF; --line: rgba(255,255,255,.14);
+  }
   * { box-sizing: border-box; }
   html, body { margin: 0; background: #071433; color: #fff; font-family: Nunito, system-ui, sans-serif; }
-  a { color: inherit; }
-  .ver { position: fixed; top: 14px; right: 14px; z-index: 20; background: rgba(11,30,66,.72); color: #fff; border: 1px solid rgba(255,255,255,.22); border-radius: 999px; padding: 6px 12px; font-size: 12px; font-weight: 900; letter-spacing: .4px; backdrop-filter: blur(6px); }
-  .rise { opacity: 0; transform: translateY(18px); animation: rise .7s cubic-bezier(.2,.8,.2,1) forwards; }
-  .scene { opacity: 0; animation: sceneIn 1s ease forwards; }
-  .bato { opacity: 0; animation: popIn .7s cubic-bezier(.2,1.4,.4,1) .25s forwards; }
-  @keyframes rise { to { opacity: 1; transform: none; } }
-  @keyframes sceneIn { from { opacity: 0; transform: scale(1.04); } to { opacity: 1; transform: none; } }
-  @keyframes popIn { from { opacity: 0; transform: translateX(-50%) scale(.4); } to { opacity: 1; transform: translateX(-50%) scale(1); } }
-  .stage { position: relative; width: 100%; height: 72vh; min-height: 500px; }
-  .scene { position: absolute; inset: 0; }
-  .scene svg { width: 100%; height: 100%; display: block; }
-  .scene .snow-cover { opacity: 1 !important; }
-  .mascot-svg .m-back { display: none; }
-  .dog-svg .dg-back { display: none; }
-  .dog-svg .dg-bowl { display: none; }
-  .cast { position: absolute; left: 0; right: 0; bottom: 7%; height: 40%; pointer-events: none; }
-  .actor { position: absolute; bottom: 0; left: 50%; transform: translateX(-50%); filter: drop-shadow(0 8px 6px rgba(11,30,66,.28)); }
-  .actor svg { width: 100%; height: auto; display: block; }
-  .bato { width: 168px; z-index: 5; }
-  .horse { width: 210px; z-index: 3; }
-  .dog { width: 150px; z-index: 4; }
-  .sheep { width: 120px; z-index: 3; }
-  .actor.hide { opacity: 0; }
-  .copy { position: relative; z-index: 6; text-align: center; padding: 6px 20px 30px; margin-top: -8px; }
-  .badge { display: inline-flex; align-items: center; gap: 8px; background: rgba(11,30,66,.5); border: 1px solid rgba(255,255,255,.25); border-radius: 999px; padding: 6px 12px; font-weight: 800; }
+  a { color: inherit; text-decoration: none; }
+  img { max-width: 100%; display: block; }
+
+  .ver { position: fixed; top: 14px; right: 14px; z-index: 30; background: rgba(11,30,66,.7); border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; font-size: 12px; font-weight: 900; backdrop-filter: blur(8px); }
+
+  .hero { position: relative; min-height: 100vh; display: flex; align-items: center; overflow: hidden; padding: 72px 20px 48px; }
+  .hero-bg { position: absolute; inset: -8%; background: url('assets/images/bg-buryat.jpg') center/cover no-repeat; transform: scale(1.06); filter: blur(2px); }
+  .hero-bg::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(7,20,51,.25) 0%, rgba(7,20,51,.55) 55%, #071433 100%); }
+  .hero-in { position: relative; z-index: 2; width: min(1080px, 100%); margin: 0 auto; display: grid; grid-template-columns: 1.1fr .9fr; gap: 36px; align-items: center; }
+  .badge { display: inline-flex; align-items: center; gap: 8px; background: rgba(11,30,66,.55); border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; font-weight: 800; backdrop-filter: blur(6px); }
   .badge img { width: 22px; height: 14px; border-radius: 2px; }
-  h1 { margin: 10px 0 4px; font-size: clamp(40px, 7vw, 72px); font-weight: 900; letter-spacing: -1px; text-shadow: 0 4px 18px rgba(7,20,51,.35); }
-  h1 span { color: #FFE27A; }
-  .lead { margin: 0 auto 16px; max-width: 560px; font-size: 18px; font-weight: 700; }
-  .btns { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
-  .btn { display: inline-flex; align-items: center; gap: 10px; min-height: 56px; padding: 12px 22px; border-radius: 16px; text-decoration: none; font-weight: 900; font-size: 17px; }
-  .btn.apk { background: var(--gold); color: #3A2A00; box-shadow: 0 6px 0 #B88300; }
-  .btn.ios { background: #fff; color: var(--ink); box-shadow: 0 6px 0 #C9D7EA; }
+  h1 { margin: 14px 0 8px; font-size: clamp(46px, 7vw, 78px); font-weight: 900; letter-spacing: -1.5px; line-height: .95; }
+  h1 span { color: var(--gold); }
+  .lead { margin: 0 0 22px; max-width: 520px; font-size: 18px; font-weight: 700; color: #F4FBFF; line-height: 1.45; }
+  .btns { display: flex; gap: 12px; flex-wrap: wrap; }
+  .btn { display: inline-flex; flex-direction: column; justify-content: center; min-height: 58px; padding: 10px 22px; border-radius: 16px; font-weight: 900; font-size: 17px; border: 0; cursor: pointer; transition: transform .12s; }
+  .btn small { font-size: 11px; font-weight: 800; opacity: .75; }
+  .btn.apk { background: var(--gold); color: #3A2A00; box-shadow: 0 6px 0 var(--gold-d); }
+  .btn.web { background: #fff; color: var(--ink); box-shadow: 0 6px 0 #C9D7EA; }
+  .btn:hover { transform: translateY(-2px); }
   .btn:active { transform: translateY(4px); box-shadow: none; }
-  .btn small { display: block; font-size: 11px; font-weight: 800; opacity: .7; }
-  .info { background: linear-gradient(180deg, #0B1E42, #071433); padding: 28px 18px 60px; }
-  .wrap { max-width: 980px; margin: 0 auto; }
-  .info h2 { text-align: center; font-size: 30px; margin: 8px 0 18px; }
-  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
-  .card { background: var(--card); border: 1px solid rgba(255,255,255,.14); border-radius: 18px; padding: 16px; }
-  .card b { display: block; font-size: 17px; margin-bottom: 4px; }
-  .card p { margin: 0; color: var(--soft); font-weight: 700; line-height: 1.4; }
-  .how { margin-top: 22px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-  .how .card ol { margin: 8px 0 0; padding-left: 18px; color: var(--soft); font-weight: 700; }
-  .foot { text-align: center; color: var(--soft); margin-top: 22px; font-weight: 700; }
-  .foot a { color: #FFE27A; }
-  @keyframes bgSunSpin { to { transform: rotate(360deg); } }
-  @keyframes bgSunPulse { 0%,100% { opacity: .55; } 50% { opacity: 1; } }
-  @keyframes shBob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
-  .sc-sun .sun-rays { transform-box: view-box; transform-origin: 0 0; animation: bgSunSpin 60s linear infinite; }
-  .sc-sun .sun-halo { transform-box: fill-box; transform-origin: center; animation: bgSunPulse 3.6s ease-in-out infinite; }
-  .sheep { transform-box: fill-box; transform-origin: 50% 100%; animation: shBob 3.8s ease-in-out infinite; }
-  @media (max-width: 720px) {
-    .how { grid-template-columns: 1fr; }
-    .stage { height: 56vh; min-height: 380px; }
-    .bato { width: 128px; } .horse { width: 160px; } .dog { width: 112px; } .sheep { width: 92px; }
+
+  .phone { justify-self: center; width: min(280px, 80vw); background: #0B1E42; border: 8px solid #16305F; border-radius: 36px; box-shadow: 0 30px 60px rgba(0,0,0,.35), inset 0 0 0 2px rgba(255,255,255,.08); overflow: hidden; position: relative; }
+  .phone .notch { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); width: 90px; height: 16px; background: #071433; border-radius: 10px; z-index: 2; }
+  .phone-screen { background: url('img/lesson-bg.jpg') center/cover; min-height: 460px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding: 18px 14px 16px; position: relative; }
+  .phone-screen::before { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(7,20,51,.15), rgba(7,20,51,.72)); }
+  .bato-wrap { position: relative; z-index: 1; width: 150px; filter: drop-shadow(0 12px 10px rgba(0,0,0,.35)); }
+  .bato-wrap svg { width: 100%; height: auto; }
+  .mascot-svg .m-back { display: none; }
+  .phone-cap { position: relative; z-index: 1; margin-top: 6px; background: rgba(16,42,92,.8); border: 1px solid var(--line); border-radius: 14px; padding: 8px 12px; text-align: center; font-weight: 800; backdrop-filter: blur(6px); }
+  .phone-cap small { display: block; color: var(--soft); font-size: 12px; }
+
+  .sec { padding: 28px 20px 10px; }
+  .wrap { width: min(1080px, 100%); margin: 0 auto; }
+  h2 { text-align: center; font-size: 32px; margin: 8px 0 18px; }
+  .bento { display: grid; grid-template-columns: 1.2fr 1fr; gap: 12px; }
+  .card { background: linear-gradient(180deg, rgba(16,42,92,.85), rgba(11,30,66,.9)); border: 1px solid var(--line); border-radius: 20px; padding: 18px; box-shadow: 0 10px 30px rgba(0,0,0,.22); backdrop-filter: blur(8px); }
+  .card.wide { grid-column: 1 / -1; display: grid; grid-template-columns: 1.2fr .8fr; gap: 16px; align-items: center; }
+  .card b { display: block; font-size: 20px; margin-bottom: 6px; }
+  .card p { margin: 0; color: var(--soft); font-weight: 700; line-height: 1.45; }
+  .play { margin-top: 12px; display: inline-flex; align-items: center; gap: 8px; background: var(--blue); color: #fff; border: 0; border-radius: 12px; padding: 10px 14px; font: inherit; font-weight: 900; box-shadow: 0 4px 0 var(--blue-d); cursor: pointer; }
+  .play:active { transform: translateY(3px); box-shadow: none; }
+  .thumb { width: 100%; height: 140px; object-fit: cover; border-radius: 14px; }
+
+  .quiz { margin: 8px 20px 20px; }
+  .quiz .card { max-width: 640px; margin: 0 auto; }
+  .q { font-size: 22px; font-weight: 900; margin: 8px 0 14px; }
+  .opts { display: grid; gap: 8px; }
+  .opt { background: #0B1E42; border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; font: inherit; font-weight: 800; color: #fff; text-align: left; cursor: pointer; }
+  .opt:hover { border-color: rgba(255,255,255,.35); }
+  .opt.ok { background: var(--green); border-color: var(--green-d); box-shadow: 0 4px 0 var(--green-d); }
+  .opt.bad { background: #FF4B4B; border-color: #EA2B2B; }
+  .reward { display: none; align-items: center; gap: 10px; margin-top: 14px; font-weight: 900; }
+  .reward.show { display: flex; }
+  .reward img { width: 36px; height: 36px; }
+
+  .foot { text-align: center; padding: 10px 20px 40px; color: var(--soft); font-weight: 700; }
+  .foot a { color: var(--gold); }
+  .foot .btn { margin: 8px auto 14px; }
+
+  @media (max-width: 860px) {
+    .hero-in, .card.wide, .bento { grid-template-columns: 1fr; }
+    .phone { order: -1; }
+    .hero { padding-top: 64px; }
   }
 </style>
 </head>
 <body>
-  <div class="ver">BETA 1.5</div>
+  <div class="ver" id="ver">BETA 1.6</div>
+
   <section class="hero">
-    <div class="stage">
-      <div class="scene" id="scene"></div>
-      <div class="cast">
-        <div class="actor horse hide" id="horse"></div>
-        <div class="actor sheep hide" id="sheepA"></div>
-        <div class="actor sheep hide" id="sheepB"></div>
-        <div class="actor dog hide" id="dog"></div>
-        <div class="actor bato" id="bato"></div>
+    <div class="hero-bg" id="bg"></div>
+    <div class="hero-in">
+      <div>
+        <div class="badge"><img src="assets/images/flag-rb.png" alt=""> Буряад хэлэн</div>
+        <h1>Buryat<span>Go</span></h1>
+        <p class="lead">Учи бурятский играючи: живая озвучка носителей, своя юрта, питомцы и друг Бато.</p>
+        <div class="btns">
+          <a class="btn apk" href="https://github.com/w1stiks/buryatgo-app/releases/download/apk-latest/BuryatGo.apk">Скачать APK<small>Android</small></a>
+          <a class="btn web" href="index.html">Открыть веб-версию<small>iPhone и браузер</small></a>
+        </div>
       </div>
-    </div>
-    <div class="copy">
-      <div class="badge rise" style="animation-delay:.55s"><img src="landing-flag.png" alt=""> Буряад хэлэн</div>
-      <h1 class="rise" style="animation-delay:.7s">Buryat<span>Go</span></h1>
-      <p class="lead rise" style="animation-delay:.85s">Игра, в которой учат бурятский: живая озвучка, уроки, юрта, питомцы и Бато.</p>
-      <div class="btns rise" style="animation-delay:1s">
-        <a class="btn apk" href="https://github.com/w1stiks/buryatgo-app/releases/download/apk-latest/BuryatGo.apk">Скачать APK<small>Android</small></a>
-        <a class="btn ios" href="https://w1stiks.github.io/buryatgo-site/">Открыть на iPhone<small>через сайт</small></a>
+      <div class="phone">
+        <div class="notch"></div>
+        <div class="phone-screen">
+          <div class="bato-wrap" id="bato"></div>
+          <div class="phone-cap">Амар мэндэ!<small>Бато ждёт на первом уроке</small></div>
+        </div>
       </div>
     </div>
   </section>
-  <section class="info">
+
+  <section class="sec">
     <div class="wrap">
-      <h2 class="rise" style="animation-delay:.2s">Что внутри</h2>
-      <div class="grid">
-        <div class="card rise" style="animation-delay:.3s"><b>Уроки с голосом</b><p>Фразы и слова на бурятском с живой озвучкой, не роботом. Детский и взрослый формат.</p></div>
-        <div class="card rise" style="animation-delay:.4s"><b>Юрта и двор</b><p>Свой двор: юрта, сэргэ, горы, снег. Можно зайти внутрь и обставить дом.</p></div>
-        <div class="card rise" style="animation-delay:.5s"><b>Питомцы</b><p>Конь, собака-банхар и овцы. Одежда, новогодние костюмы и поездки.</p></div>
-        <div class="card rise" style="animation-delay:.6s"><b>Магазин</b><p>Дэгэлы, шапки, унты и праздничные вещи за буузы. Бато носит всё, что купил.</p></div>
-        <div class="card rise" style="animation-delay:.7s"><b>Super</b><p>Все модули без дневного лимита, двойные буузы и праздничный дэгэл. Есть промокоды.</p></div>
-        <div class="card rise" style="animation-delay:.8s"><b>Лиги и профиль</b><p>Опыт, серии, достижения, часы Улан-Удэ и Москвы, погода по городам России.</p></div>
-      </div>
-      <div class="how">
-        <div class="card rise" style="animation-delay:.9s"><b>Android</b>
-          <ol><li>Нажми «Скачать APK».</li><li>Разреши установку из этого источника.</li><li>Открой BuryatGo и зарегистрируйся.</li></ol>
+      <h2>Что внутри игры</h2>
+      <div class="bento">
+        <div class="card">
+          <b>Живая озвучка</b>
+          <p>Больше 150 слов и фраз от носителей. Не робот — настоящий голос.</p>
+          <button class="play" id="hear">▶ Послушать «Амар мэндэ»</button>
         </div>
-        <div class="card rise" style="animation-delay:1s"><b>iPhone</b>
-          <ol><li>Нажми «Открыть на iPhone».</li><li>Сайт откроется в браузере.</li><li>Можно добавить на экран «Домой».</li></ol>
+        <div class="card">
+          <b>Своя юрта и питомцы</b>
+          <p>Обустраивай двор, заботься о коне, собаке и овцах, открывай Улан-Удэ.</p>
+          <img class="thumb" src="img/lesson-bg.jpg" alt="Юрта">
+        </div>
+        <div class="card">
+          <b>Игровые уроки</b>
+          <p>Короткие задания: послушай, выбери, собери фразу. Без зубрёжки.</p>
+        </div>
+        <div class="card">
+          <b>Маскот Бато</b>
+          <p>Помощник, который хвалит за верный ответ и зовёт продолжать.</p>
+        </div>
+        <div class="card wide">
+          <div>
+            <b>Ночь у юрты</b>
+            <p>Зимний двор, снег и тот же Бато, что в игре. Всё на одном языке и в одном стиле.</p>
+          </div>
+          <img class="thumb" src="assets/images/bg-night.jpg" alt="Ночной фон">
         </div>
       </div>
-      <p class="foot">BuryatGo · <a href="https://t.me/buryatgotgk">Telegram</a> · <a href="https://w1stiks.github.io/buryatgo-site/">Играть на сайте</a></p>
     </div>
   </section>
+
+  <section class="quiz">
+    <div class="card">
+      <b>Попробуй прямо сейчас</b>
+      <div class="q" id="qText">Как сказать «привет»?</div>
+      <div class="opts" id="opts"></div>
+      <div class="reward" id="reward"><img src="assets/images/buuza.png" alt=""> +10 бууз. Так и в игре.</div>
+    </div>
+  </section>
+
+  <footer class="foot">
+    <a class="btn apk" href="https://github.com/w1stiks/buryatgo-app/releases/download/apk-latest/BuryatGo.apk">Скачать APK<small>Android</small></a>
+    <div>BuryatGo · <span id="appVer">BETA 1.11.71</span> · <a href="https://t.me/buryatgotgk">Telegram</a></div>
+  </footer>
+
+  <audio id="voice" src="audio/amar.m4a" preload="none"></audio>
+
 <script>
 window.BG_DATA = { itemsById: {
   tshirt_green: { id: 'tshirt_green', color: '#E3A12F', dark: '#C4851A', pants: '#1F5C3A', socks: '#F2C14E', style: 'samsa' },
@@ -126,35 +167,42 @@ window.BG_DATA = { itemsById: {
 <script src="js/art.js"></script>
 <script src="js/mascot.js"></script>
 <script>
-document.getElementById('scene').innerHTML = BG_ART.scene({ sheep: 0 });
-document.getElementById('bato').innerHTML = BG_MASCOT.svg({ hat: 'malgai_blue', outfit: 'degel_blue' }, { mood: 'happy', cls: 'wave' });
-document.getElementById('horse').innerHTML = BG_ART.horseSvg({ coat: '#8B5A2B' });
-document.getElementById('dog').innerHTML = BG_ART.dogSvg();
-document.getElementById('sheepA').innerHTML = BG_ART.sheepSvg();
-document.getElementById('sheepB').innerHTML = BG_ART.sheepSvg();
+document.getElementById('bato').innerHTML = BG_MASCOT.svg({ hat: 'malgai_blue', outfit: 'degel_blue' }, { mood: 'happy' });
 
-const spots = { horse: -300, sheepA: -430, dog: 280, sheepB: 430 };
-function layout(animate) {
-  const w = document.querySelector('.stage').clientWidth;
-  const k = Math.min(1, w / 980);
-  Object.entries(spots).forEach(([id, x]) => {
-    const el = document.getElementById(id);
-    const target = `translateX(-50%) translateX(${x * k}px)`;
-    if (animate) {
-      el.style.transform = 'translateX(-50%) scale(.35)';
-      setTimeout(() => {
-        el.classList.remove('hide');
-        el.style.transition = 'transform .85s cubic-bezier(.2,1.4,.4,1), opacity .4s';
-        el.style.transform = target;
-      }, 300 + Object.keys(spots).indexOf(id) * 180);
-    } else {
-      el.style.transition = 'none';
-      el.style.transform = target;
+fetch('version.json').then(r => r.json()).then(v => {
+  if (v && v.version) document.getElementById('appVer').textContent = v.version;
+}).catch(() => {});
+
+const bg = document.getElementById('bg');
+window.addEventListener('scroll', () => {
+  bg.style.transform = 'scale(1.06) translateY(' + (window.scrollY * 0.18) + 'px)';
+}, { passive: true });
+
+document.getElementById('hear').onclick = () => {
+  const a = document.getElementById('voice');
+  a.currentTime = 0; a.play();
+};
+
+const quiz = [
+  { q: 'Как сказать «привет»?', opts: ['Баярлаа', 'Амар мэндэ', 'Баяртай'], ok: 1 },
+  { q: 'Что значит «бууза»?', opts: ['Юрта', 'Бууза', 'Конь'], ok: 1 }
+];
+let qi = 0;
+function drawQ() {
+  const item = quiz[qi];
+  document.getElementById('qText').textContent = item.q;
+  document.getElementById('reward').classList.remove('show');
+  document.getElementById('opts').innerHTML = item.opts.map((t, i) => `<button class="opt" data-i="${i}">${t}</button>`).join('');
+  document.querySelectorAll('.opt').forEach(b => b.onclick = () => {
+    const good = +b.dataset.i === item.ok;
+    b.classList.add(good ? 'ok' : 'bad');
+    if (good) {
+      document.getElementById('reward').classList.add('show');
+      setTimeout(() => { qi = (qi + 1) % quiz.length; drawQ(); }, 1400);
     }
   });
 }
-window.addEventListener('load', () => layout(true));
-window.addEventListener('resize', () => layout(false));
+drawQ();
 </script>
 </body>
 </html>
