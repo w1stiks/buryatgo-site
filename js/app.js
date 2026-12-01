@@ -1,7 +1,7 @@
 /* BuryatGo — логика приложения: навигация, уроки, магазин, профиль, лиги, настройки, paywall */
 (function () {
   'use strict';
-  const APP_VERSION = 'BETA 1.11.73';
+  const APP_VERSION = 'BETA 1.11.74';
   window.BG_APP_VERSION = APP_VERSION;
 
   // Global lesson swipe-down lock
@@ -2621,6 +2621,8 @@ function horseModal(id) {
         return `<div class="ach ${got ? 'got' : 'lock'}"><div class="ai">${a.icon}</div><div style="flex:1"><div class="at">${esc(a.title)}</div><div class="ad">${esc(a.desc)}</div>
           <div class="minibar"><i style="width:${(v / a.goal) * 100}%"></i></div></div><div style="font-weight:900;color:#B8D4FF;font-size:13px">${v}/${a.goal}</div></div>`;
       }).join('')}</div></div>
+      <h2 class="sub">Обучение</h2>
+      <button class="btn ghost" id="pTut" style="width:100%;margin-bottom:14px">🎓 ${st().tutorial && st().tutorial.done ? 'Пройти обучение ещё раз' : 'Пройти обучение'}</button>
       <h2 class="sub">Наши соцсети</h2>
       <div class="soc-box">
         <a class="soc-link" href="https://t.me/buryatgotgk" target="_blank" rel="noopener">Telegram <small>t.me/buryatgotgk</small></a>
@@ -2628,6 +2630,7 @@ function horseModal(id) {
       </div>
     </div>`;
     $('#pSet').onclick = () => go('settings');
+    $('#pTut').onclick = () => startTutorial();
     $('#pName').onclick = editName;
     $('#pSuper').onclick = () => (prem ? go('settings') : openPaywall());
     const bindFold = (id, body, key) => {
@@ -3735,12 +3738,12 @@ function horseModal(id) {
     toast(skipped ? 'Обучение пропущено' : '🎓 Обучение пройдено!');
   }
   const TUT_STEPS = [
-    { t: 'Уроки', d: 'Начни с первого урока. Нужно пройти хотя бы один, чтобы понять, как устроены задания.', btn: 'К первому уроку', act: 'lesson' },
-    { t: 'Магазин и одежда', d: 'Внизу вкладка «Магазин». Там шапки, одежда, унты и питомцы. Купил — сразу наделось. Буузы копятся за уроки.', btn: 'Дальше' },
-    { t: 'Модули', d: 'На главной 15 модулей. Бесплатно первые 3, дальше — Super. Модули открываются по порядку: следующий нельзя начать, пока не пройден предыдущий.', btn: 'Дальше' },
-    { t: 'Новогодняя ёлка', d: 'Ёлка не продаётся. Купи топор в магазине → «В руку» за 50 бууз, возьми его в руку, сядь на коня. С шансом 50% попадёшь в зимний лес — там сруби ёлку и поставь у юрты.', btn: 'Дальше' },
-    { t: 'Донат Super', d: 'Super открывает все модули и даёт ×2 бууз. Кнопка в шапке или в профиле. Можно оплатить картой, а промокодом снизить цену.', btn: 'Дальше' },
-    { t: 'Промокоды', d: 'Промокоды вводятся в окне покупки Super, в поле под ценой. Сейчас работает HAGAS. После выхода из окна цена возвращается обычная.', btn: 'Понятно' }
+    { t: 'Шаг 1 · Урок', d: 'Пройди первый урок до конца. Так устроены все задания.', btn: 'Начать урок', act: 'lesson' },
+    { t: 'Шаг 2 · Магазин', d: 'Открой магазин и зайди в «Одежду». Купленное надевается само.', btn: 'Открыть магазин', act: 'shop' },
+    { t: 'Шаг 3 · Модули', d: 'На главной 15 модулей. Первые 3 бесплатно, дальше Super. Следующий открывается после предыдущего.', btn: 'К модулям', act: 'modules' },
+    { t: 'Шаг 4 · Ёлка', d: 'Ёлка не продаётся. Топор в «В руку» за 50 бууз → в руку → сядь на коня. Шанс 50% попасть в лес и срубить.', btn: 'К топору', act: 'tree' },
+    { t: 'Шаг 5 · Super', d: 'Super открывает все модули и даёт ×2 бууз. Кнопка в шапке.', btn: 'Открыть Super', act: 'super' },
+    { t: 'Шаг 6 · Промокод', d: 'В окне Super есть поле промокода. Введи HAGAS — цена упадёт. При выходе сбросится.', btn: 'К промокоду', act: 'promo' }
   ];
   function tutorialModal() {
     const s = st();
@@ -3748,21 +3751,31 @@ function horseModal(id) {
     const i = s.tutorial.step || 0;
     if (i >= TUT_STEPS.length) { finishTutorial(false); return; }
     const step = TUT_STEPS[i];
-    const needLesson = i === 0 && !s.tutorial.lesson;
     openModal(`<div class="modal-body" style="text-align:center">
-      <div style="font-size:13px;color:#B8D4FF;font-weight:800">Обучение · ${i + 1} из ${TUT_STEPS.length}</div>
+      <div style="font-size:13px;color:#B8D4FF;font-weight:800">${i + 1} / ${TUT_STEPS.length}</div>
       <h2 style="margin:6px 0">${step.t}</h2>
       <p style="color:#B8D4FF">${step.d}</p>
       <div class="stack" style="margin-top:14px">
-        <button class="btn" id="tutNext">${needLesson ? 'К первому уроку' : step.btn}</button>
-        <button class="btn ghost" id="tutSkip">Пропустить обучение</button>
+        <button class="btn" id="tutGo">${step.btn}</button>
+        <button class="btn ghost" id="tutDone">Я сделал, дальше</button>
+        <button class="btn ghost" id="tutSkip">Пропустить</button>
       </div>
     </div>`, { locked: true });
-    $('#tutNext').onclick = () => {
-      if (needLesson) { closeModal(); startLesson(0); return; }
-      s.tutorial.step = i + 1; S.save(); closeModal(); tutorialModal();
+    $('#tutGo').onclick = () => {
+      closeModal();
+      if (step.act === 'lesson') startLesson(0);
+      else if (step.act === 'shop') { ui.tab = 'shop'; ui.shopSlot = 'outfit'; go('shop'); setTimeout(tutorialHint, 500); }
+      else if (step.act === 'modules') { ui.tab = 'home'; go('home'); setTimeout(tutorialHint, 500); }
+      else if (step.act === 'tree') { ui.tab = 'shop'; ui.shopSlot = 'hand'; go('shop'); setTimeout(tutorialHint, 500); }
+      else if (step.act === 'super' || step.act === 'promo') openPaywall();
     };
+    $('#tutDone').onclick = () => { s.tutorial.step = i + 1; S.save(); closeModal(); tutorialModal(); };
     $('#tutSkip').onclick = () => { closeModal(); finishTutorial(true); };
+  }
+  function tutorialHint() {
+    const s = st(); if (!s.tutorial || !s.tutorial.on) return;
+    const i = s.tutorial.step || 0, step = TUT_STEPS[i]; if (!step) return;
+    toast('🎓 ' + step.t + ' — сделай и нажми «Я сделал»');
   }
 
   /* ───────────────── Кнопка «Назад» и жизненный цикл ───────────────── */
