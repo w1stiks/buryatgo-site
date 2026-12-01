@@ -13,7 +13,13 @@
   * { box-sizing: border-box; }
   html, body { margin: 0; background: #071433; color: #fff; font-family: Nunito, system-ui, sans-serif; }
   a { color: inherit; }
-  .hero { position: relative; min-height: 100vh; display: flex; flex-direction: column; align-items: center; overflow: hidden; background: #6FA8EC; }
+  .ver { position: fixed; top: 14px; right: 14px; z-index: 20; background: rgba(11,30,66,.72); color: #fff; border: 1px solid rgba(255,255,255,.22); border-radius: 999px; padding: 6px 12px; font-size: 12px; font-weight: 900; letter-spacing: .4px; backdrop-filter: blur(6px); }
+  .rise { opacity: 0; transform: translateY(18px); animation: rise .7s cubic-bezier(.2,.8,.2,1) forwards; }
+  .scene { opacity: 0; animation: sceneIn 1s ease forwards; }
+  .bato { opacity: 0; animation: popIn .7s cubic-bezier(.2,1.4,.4,1) .25s forwards; }
+  @keyframes rise { to { opacity: 1; transform: none; } }
+  @keyframes sceneIn { from { opacity: 0; transform: scale(1.04); } to { opacity: 1; transform: none; } }
+  @keyframes popIn { from { opacity: 0; transform: translateX(-50%) scale(.4); } to { opacity: 1; transform: translateX(-50%) scale(1); } }
   .stage { position: relative; width: min(980px, 100%); height: 68vh; min-height: 460px; }
   .scene { position: absolute; inset: 0; }
   .scene svg { width: 100%; height: 100%; display: block; }
@@ -63,6 +69,7 @@
 </style>
 </head>
 <body>
+  <div class="ver">BETA 1.3</div>
   <section class="hero">
     <div class="stage">
       <div class="scene" id="scene"></div>
@@ -75,10 +82,10 @@
       </div>
     </div>
     <div class="copy">
-      <div class="badge"><img src="landing-flag.png" alt=""> Буряад хэлэн</div>
-      <h1>Buryat<span>Go</span></h1>
-      <p class="lead">Игра, в которой учат бурятский: живая озвучка, уроки, юрта, питомцы и Бато.</p>
-      <div class="btns">
+      <div class="badge rise" style="animation-delay:.55s"><img src="landing-flag.png" alt=""> Буряад хэлэн</div>
+      <h1 class="rise" style="animation-delay:.7s">Buryat<span>Go</span></h1>
+      <p class="lead rise" style="animation-delay:.85s">Игра, в которой учат бурятский: живая озвучка, уроки, юрта, питомцы и Бато.</p>
+      <div class="btns rise" style="animation-delay:1s">
         <a class="btn apk" href="https://github.com/w1stiks/buryatgo-app/releases/download/apk-latest/BuryatGo.apk">Скачать APK<small>Android</small></a>
         <a class="btn ios" href="https://w1stiks.github.io/buryatgo-site/">Открыть на iPhone<small>через сайт</small></a>
       </div>
@@ -86,20 +93,20 @@
   </section>
   <section class="info">
     <div class="wrap">
-      <h2>Что внутри</h2>
+      <h2 class="rise" style="animation-delay:.2s">Что внутри</h2>
       <div class="grid">
-        <div class="card"><b>Уроки с голосом</b><p>Фразы и слова на бурятском с живой озвучкой, не роботом. Детский и взрослый формат.</p></div>
-        <div class="card"><b>Юрта и двор</b><p>Свой двор: юрта, сэргэ, горы, снег. Можно зайти внутрь и обставить дом.</p></div>
-        <div class="card"><b>Питомцы</b><p>Конь, собака-банхар и овцы. Одежда, новогодние костюмы и поездки.</p></div>
-        <div class="card"><b>Магазин</b><p>Дэгэлы, шапки, унты и праздничные вещи за буузы. Бато носит всё, что купил.</p></div>
-        <div class="card"><b>Super</b><p>Все модули без дневного лимита, двойные буузы и праздничный дэгэл. Есть промокоды.</p></div>
-        <div class="card"><b>Лиги и профиль</b><p>Опыт, серии, достижения, часы Улан-Удэ и Москвы, погода по городам России.</p></div>
+        <div class="card rise" style="animation-delay:.3s"><b>Уроки с голосом</b><p>Фразы и слова на бурятском с живой озвучкой, не роботом. Детский и взрослый формат.</p></div>
+        <div class="card rise" style="animation-delay:.4s"><b>Юрта и двор</b><p>Свой двор: юрта, сэргэ, горы, снег. Можно зайти внутрь и обставить дом.</p></div>
+        <div class="card rise" style="animation-delay:.5s"><b>Питомцы</b><p>Конь, собака-банхар и овцы. Одежда, новогодние костюмы и поездки.</p></div>
+        <div class="card rise" style="animation-delay:.6s"><b>Магазин</b><p>Дэгэлы, шапки, унты и праздничные вещи за буузы. Бато носит всё, что купил.</p></div>
+        <div class="card rise" style="animation-delay:.7s"><b>Super</b><p>Все модули без дневного лимита, двойные буузы и праздничный дэгэл. Есть промокоды.</p></div>
+        <div class="card rise" style="animation-delay:.8s"><b>Лиги и профиль</b><p>Опыт, серии, достижения, часы Улан-Удэ и Москвы, погода по городам России.</p></div>
       </div>
       <div class="how">
-        <div class="card"><b>Android</b>
+        <div class="card rise" style="animation-delay:.9s"><b>Android</b>
           <ol><li>Нажми «Скачать APK».</li><li>Разреши установку из этого источника.</li><li>Открой BuryatGo и зарегистрируйся.</li></ol>
         </div>
-        <div class="card"><b>iPhone</b>
+        <div class="card rise" style="animation-delay:1s"><b>iPhone</b>
           <ol><li>Нажми «Открыть на iPhone».</li><li>Сайт откроется в браузере.</li><li>Можно добавить на экран «Домой».</li></ol>
         </div>
       </div>
