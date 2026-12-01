@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-<meta name="landing-ver" content="1.15">
+<meta name="landing-ver" content="1.16">
 <title>BuryatGo — учи бурятский играючи</title>
 <meta name="description" content="BuryatGo — игра для изучения бурятского языка. Живая озвучка, юрта, питомцы и Бато.">
 <link rel="icon" href="img/icon-512.png">
@@ -85,7 +85,7 @@
 </style>
 </head>
 <body>
-  <div class="ver">BETA 1.15</div>
+  <div class="ver">BETA 1.16</div>
 
   <section class="hero">
     <div class="hero-in">
@@ -173,7 +173,7 @@ fetch('version.json').then(function (r) { return r.json(); }).then(function (v) 
   if (v && v.version) document.getElementById('appVer').textContent = v.version;
 }).catch(function () {});
 
-var LANDING = '1.15';
+var LANDING = '1.16';
 setInterval(function () {
   fetch('download.html?ts=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (t) {
     var m = t.match(/landing-ver" content="([^"]+)"/);
