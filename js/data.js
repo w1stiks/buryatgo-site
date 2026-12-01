@@ -611,7 +611,7 @@ window.BG_DATA = (function () {
 
   return {
     words, units, items, itemsById, slots, horses, horsePrice: 1500, luckyHorsePrice: 1000, luckyHorseUnit: 5, horseSell: 750, sheepPrice: 250, dogPrice: 250, kennelPrice: 300, horseCoatPrice: 400, wxSun: [180, 300], wxRain: [10, 20], wxSnow: [25, 40], wxMeltSec: 150, weekStreakBonus: 1000, sheepSell: 125, sheepMax: 13, leagues, botNames, mascotPhrases, achievements, lessonIndex,
-    prices: { lifetime: 999, sale: 499, module: 99 },
+    prices: { lifetime: 999, sale: 500, module: 99 },
     /* Промокоды: код (большими буквами) -> награда.
        type 'discount' — скидка в рублях на оплату Super. */
     promos: {

@@ -1,7 +1,7 @@
 /* BuryatGo — логика приложения: навигация, уроки, магазин, профиль, лиги, настройки, paywall */
 (function () {
   'use strict';
-  const APP_VERSION = 'BETA 1.11.63';
+  const APP_VERSION = 'BETA 1.11.64';
   window.BG_APP_VERSION = APP_VERSION;
 
   // Global lesson swipe-down lock
@@ -3168,7 +3168,7 @@ function horseModal(id) {
       <h2 class="sub">Оплата и промокоды</h2>
       <div class="set-group dev-pad">
         <div class="dev-row"><input id="payWallet" inputmode="numeric" maxlength="20" placeholder="Кошелёк ЮMoney, 41001…"><button class="btn small blue" id="paySave" type="button">Сохранить</button></div>
-        <div class="muted dock-note">Сюда приходят 499 ₽ за Super или 99 ₽ за один модуль. Пока кошелёк пустой, кнопка покупки не выдаёт.</div>
+        <div class="muted dock-note">Сюда приходят 500 ₽ за Super или 99 ₽ за один модуль. Пока кошелёк пустой, кнопка покупки не выдаёт.</div>
         <div class="dev-row" style="margin-top:8px"><input id="promoNew" maxlength="24" autocapitalize="characters" placeholder="ПРОМОКОД"><select id="promoType" class="dev-sel"><option value="super">Super</option><option value="buuza">Буузы</option></select><input id="promoAmt" type="number" min="1" placeholder="Сумма" style="max-width:88px"><button class="btn small" id="promoAdd" type="button">Добавить</button></div>
         <div id="promoList" class="muted dock-note">Загрузка промокодов…</div>
       </div>
@@ -3404,9 +3404,9 @@ function horseModal(id) {
     const list = D.prices.lifetime;
     const sale = D.prices.sale || list;
     const po = st().promoOff;
-    if (po && po.price) return { base: list, sale, off: Math.max(0, sale - po.price), price: po.price };
-    const off = Math.max(0, (po && po.amount) || 0);
-    return { base: list, sale, off, price: Math.max(1, sale - off) };
+    if (po && po.price >= 39) return { base: list, sale, off: Math.max(0, sale - po.price), price: po.price };
+    if (po) st().promoOff = null;
+    return { base: list, sale, off: 0, price: sale };
   }
   function dayLimitModal() {
     const d = dayMods();
