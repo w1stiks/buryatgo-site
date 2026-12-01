@@ -1054,7 +1054,11 @@ body[data-view=shop] .seg button img, body[data-view=shop] .seg button .ic { fle
 @keyframes tagShine { 0%,55% { transform: translateX(-120%); } 85%,100% { transform: translateX(120%); } }
 .lb-row .nm { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; min-width: 0; }
 .lb-row .nm .nmt { font-family: 'Nunito', system-ui, sans-serif; font-weight: 900; color: #fff; -webkit-text-stroke: 3px #111; paint-order: stroke fill; letter-spacing: .3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
-.tg-owner { background: linear-gradient(90deg, #FF2D95, #00F0FF, #FF2D95, #00F0FF, #FF2D95); background-size: 200% 100%; animation: tagFlow 2.6s linear infinite; position: relative; overflow: hidden; color: #fff; font-weight: 900; }
+.owner-info { text-align: center; padding: 20px 16px; background: linear-gradient(135deg, #FF2D95, #00F0FF, #FF2D95, #00F0FF); background-size: 200% 200%; animation: tagFlow 4s linear infinite; border-radius: 20px; color: #fff; }
+.oi-star { margin-bottom: 8px; filter: drop-shadow(0 0 8px #FFD700); }
+.oi-name { font-family: 'Nunito', system-ui, sans-serif; font-weight: 900; font-size: 22px; margin: 0; -webkit-text-stroke: 2px #111; paint-order: stroke fill; letter-spacing: .5px; }
+.oi-tag { display: inline-block; margin: 8px 0; padding: 4px 12px; border-radius: 8px; background: linear-gradient(90deg, #FF2D95, #00F0FF); background-size: 200% 100%; animation: tagFlow 2.6s linear infinite; font-weight: 900; font-size: 12px; letter-spacing: 1px; }
+.oi-text { font-family: 'Nunito', system-ui, sans-serif; font-weight: 700; font-size: 15px; line-height: 1.5; margin: 12px 0 16px; text-shadow: 0 1px 2px rgba(0,0,0,.4); }
 .tg-owner::after { content: ''; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 30%, rgba(255,255,255,.7) 50%, transparent 70%); transform: translateX(-120%); animation: tagShine 2.4s ease-in-out infinite; pointer-events: none; }
 .lb-row .nm .utags { margin-left: 0; }
 .p-tags { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 6px 0 2px; align-items: center; }

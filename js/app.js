@@ -1,7 +1,7 @@
 /* BuryatGo — логика приложения: навигация, уроки, магазин, профиль, лиги, настройки, paywall */
 (function () {
   'use strict';
-  const APP_VERSION = 'BETA 1.11.98';
+  const APP_VERSION = 'BETA 1.11.99';
   window.BG_APP_VERSION = APP_VERSION;
 
   // Global lesson swipe-down lock
@@ -1939,15 +1939,26 @@
   }
   function lobbyMenu(uid, name) {
     if (!uid) return;
+    const isTargetOwner = String(name || '').toLowerCase() === 'wistiks';
+    if (isTargetOwner) {
+      openModal(`<div class="owner-info">
+        <div class="oi-star"><svg viewBox="0 0 24 24" width="48" height="48"><path d="M12 2l2.4 7.4H22l-6 4.4 2.3 7.2L12 16.8 5.7 21l2.3-7.2-6-4.4h7.6z" fill="#FFD700" stroke="#111" stroke-width="1"/></svg></div>
+        <h2 class="oi-name">${esc(name)}</h2>
+        <div class="oi-tag">OWNER</div>
+        <p class="oi-text">Создатель приложения BuryatGo.<br>Разработчик и владелец проекта.<br>Спасибо, что играете.</p>
+        <button class="btn" id="oiClose">Закрыть</button>
+      </div>`);
+      $('#oiClose').onclick = closeModal;
+      return;
+    }
     const p = (ui.liveCache || []).find(x => x.uid === uid);
     const online = p && isLive(p);
     const owner = isOwner();
-    const isTargetOwner = String(name || '').toLowerCase() === 'wistiks';
     openModal(`<div class="modal-body" style="text-align:center">
       <h2>${esc(name)}</h2>
-      <p style="color:#B8D4FF">${isTargetOwner ? 'Владельца нельзя пригласить в лобби.' : (online ? 'Игрок в сети. Можно пригласить в лобби.' : 'Игрок не в сети. Пригласить нельзя.')}</p>
+      <p style="color:#B8D4FF">${online ? 'Игрок в сети. Можно пригласить в лобби.' : 'Игрок не в сети. Пригласить нельзя.'}</p>
       <div class="stack" style="margin-top:12px">
-        ${online && !isTargetOwner ? '<button class="btn" id="invGo">Пригласить в лобби</button>' : ''}
+        ${online ? '<button class="btn" id="invGo">Пригласить в лобби</button>' : ''}
         ${owner ? '<button class="btn red" id="ownDel">Удалить аккаунт навсегда</button>' : ''}
         <button class="btn ghost" id="invNo">Закрыть</button>
       </div>
