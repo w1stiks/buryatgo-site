@@ -1,7 +1,7 @@
 /* BuryatGo — логика приложения: навигация, уроки, магазин, профиль, лиги, настройки, paywall */
 (function () {
   'use strict';
-  const APP_VERSION = 'BETA 1.11.80';
+  const APP_VERSION = 'BETA 1.11.81';
   window.BG_APP_VERSION = APP_VERSION;
 
   // Global lesson swipe-down lock
@@ -2904,9 +2904,11 @@ function horseModal(id) {
     const rows = board(S.weekKey(), s.league, weekFraction(), s.week.xp);
     const real = (ui.liveCache || []).filter(p => !p.me && p.league === s.league && leagueOk(p.name));
     real.forEach(p => {
-      const idx = rows.findIndex(r => !r.me && !r.real);
-      if (idx >= 0) rows[idx] = { name: p.name, xp: p.weekXp || 0, color: '#1CB0F6', me: false, real: true, uid: p.uid, equip: p.equip };
+      const idx = rows.findIndex(r => !r.me && String(r.name).toLowerCase() === String(p.name).toLowerCase());
+      const row = { name: p.name, xp: p.weekXp || 0, color: '#1CB0F6', me: false, real: true, uid: p.uid, equip: p.equip, premium: p.premium, age: p.age, online: isLive(p) };
+      if (idx >= 0) rows[idx] = row; else rows.push(row);
     });
+    rows.forEach(r => { if (!r.me && !r.online) { const live = (ui.liveCache || []).find(p => String(p.name).toLowerCase() === String(r.name).toLowerCase() && isLive(p)); r.online = !!live; if (live) { r.premium = live.premium; r.age = live.age; r.uid = live.uid; r.equip = live.equip; } } });
     rows.sort((a, b) => b.xp - a.xp || (a.me ? -1 : b.me ? 1 : 0));
     const canUp = s.league < D.leagues.length - 1, canDown = s.league > 0;
     let h = '';
@@ -2916,9 +2918,11 @@ function horseModal(id) {
       if (rank === rows.length - 2 && canDown) h += '<div class="zone down">⬇ Зона понижения</div>';
       const medal = rank === 1 ? '🥇' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : rank;
       const av = r.me ? M.svg(s.equip, { cls: 'mini' }) : (r.real && r.equip ? M.svg(r.equip, { cls: 'mini' }) : esc(r.name.charAt(0)));
+      const dot = r.me ? '' : `<i class="lg-dot ${r.online ? 'on' : ''}" title="${r.online ? 'в сети' : 'не в сети'}"></i>`;
+      const tags = r.me ? myTags(true, true) : tagsFor({ premium: !!r.premium, age: r.age || 'big' }, true, true);
       h += `<div class="lb-row ${r.me ? 'me' : ''} ${r.real ? 'real' : ''}" data-uid="${esc(r.uid || '')}" data-name="${esc(r.name)}"><div class="rk ${rank <= 3 ? 'top' : ''}">${medal}</div>
         <div class="av" style="background:${r.me ? '#DDF4FF' : r.color}">${av}</div>
-        <div class="nm"><span class="nmt">${esc(r.name)}${r.me ? ' (вы)' : ''}</span>${r.me ? myTags(true, true) : (r.real ? '' : botTag(r.name))}</div><div class="xp">${fmt(r.xp)} XP</div></div>`;
+        <div class="nm"><span class="nmt">${esc(r.name)}${r.me ? ' (вы)' : ''}${dot}</span>${tags}</div><div class="xp">${fmt(r.xp)} XP</div></div>`;
     });
     box.innerHTML = h;
     box.querySelectorAll('.lb-row.real').forEach(row => row.onclick = () => lobbyMenu(row.dataset.uid, row.dataset.name));
@@ -4349,7 +4353,10 @@ function horseModal(id) {
     processWeek();
     if (st().hero === 'narana') { st().hero = 'bato'; S.save(); }
     if (st().admin && !devRemembered()) { st().admin = false; S.save(); }
-    if (st().pendingInvite) { st().pendingInvite = null; S.save(); }
+    if (st().pendingInvite || st().lobby) { st().pendingInvite = null; st().lobby = null; S.save(); }
+    const leaveLobby = () => { if (!st().lobby && !st().pendingInvite) return; st().lobby = null; st().pendingInvite = null; S.save(); const C = window.BG_CLOUD; if (C && C.ping) C.ping(true).catch(() => {}); };
+    window.addEventListener('pagehide', leaveLobby);
+    window.addEventListener('beforeunload', leaveLobby);
     const horseGift = grantModuleHorse();
     const sr = S.checkStreak();
     applyReminder();

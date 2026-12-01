@@ -1003,7 +1003,8 @@ body[data-view=shop] .seg button img, body[data-view=shop] .seg button .ic { fle
 .lb-slot { display: flex; flex-direction: column; align-items: center; gap: 2px; }
 .lb-slot svg { width: 48px; height: auto; display: block; }
 .lb-slot.host svg { width: 68px; }
-.lb-nick { font-size: 11px; font-weight: 900; color: #fff; background: rgba(0,0,0,.28); border-radius: 8px; padding: 2px 6px; white-space: nowrap; }
+.lg-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #FF4B4B; margin-left: 6px; vertical-align: middle; box-shadow: 0 0 0 2px rgba(255,75,75,.25); }
+.lg-dot.on { background: #58CC02; box-shadow: 0 0 0 2px rgba(88,204,2,.3); }
 .live-h { display: flex; align-items: center; gap: 6px; font-weight: 800; flex-wrap: wrap; }
 .live-h b { color: #58CC02; font-size: 18px; }
 .live-h span { margin-left: auto; color: var(--muted, #777); font-size: 12px; font-weight: 700; }
