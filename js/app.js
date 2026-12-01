@@ -1,7 +1,7 @@
 /* BuryatGo — логика приложения: навигация, уроки, магазин, профиль, лиги, настройки, paywall */
 (function () {
   'use strict';
-  const APP_VERSION = 'BETA 1.11.81';
+  const APP_VERSION = 'BETA 1.11.82';
   window.BG_APP_VERSION = APP_VERSION;
 
   // Global lesson swipe-down lock
@@ -1876,7 +1876,7 @@
     if (!$('#liveBox')) return;
     liveFetch(force).then(c => {
       const b = $('#liveBox'); if (!b) return;
-      if (c.list) ui.liveCache = c.list;
+      if (c.list) { ui.liveCache = c.list; drawBoard(); }
       if (!c.list) { b.innerHTML = `<div class="live-h"><i class="dot"></i>Живые игроки</div><div class="live-note">${liveNote(c.err)}</div>`; return; }
       const q = (($('#liveFind') && $('#liveFind').value) || '').trim().toLowerCase();
       const on = c.list.filter(isLive).filter(p => leagueOk(p.name) || p.me).filter(p => !q || String(p.name || '').toLowerCase().indexOf(q) >= 0).sort((a, x) => (x.weekXp || 0) - (a.weekXp || 0));
@@ -2901,32 +2901,31 @@ function horseModal(id) {
   function drawBoard() {
     const s = st(), box = $('#lbList');
     if (!box) return;
-    const rows = board(S.weekKey(), s.league, weekFraction(), s.week.xp);
-    const real = (ui.liveCache || []).filter(p => !p.me && p.league === s.league && leagueOk(p.name));
-    real.forEach(p => {
-      const idx = rows.findIndex(r => !r.me && String(r.name).toLowerCase() === String(p.name).toLowerCase());
-      const row = { name: p.name, xp: p.weekXp || 0, color: '#1CB0F6', me: false, real: true, uid: p.uid, equip: p.equip, premium: p.premium, age: p.age, online: isLive(p) };
-      if (idx >= 0) rows[idx] = row; else rows.push(row);
+    const cache = ui.liveCache || [];
+    const rows = [];
+    LEAGUE_ALLOW.forEach(n => {
+      if (n.toLowerCase() === String(s.name || '').toLowerCase()) return;
+      const p = cache.find(x => String(x.name || '').toLowerCase() === n.toLowerCase());
+      rows.push(p ? {
+        name: p.name, xp: p.weekXp || 0, color: '#1CB0F6', me: false, real: true,
+        uid: p.uid, equip: p.equip, premium: p.premium, age: p.age, online: isLive(p)
+      } : { name: n, xp: 0, color: AV_COLORS[0], me: false, real: true, online: false });
     });
-    rows.forEach(r => { if (!r.me && !r.online) { const live = (ui.liveCache || []).find(p => String(p.name).toLowerCase() === String(r.name).toLowerCase() && isLive(p)); r.online = !!live; if (live) { r.premium = live.premium; r.age = live.age; r.uid = live.uid; r.equip = live.equip; } } });
+    rows.push({ name: s.name || 'Вы', xp: s.week ? s.week.xp : 0, me: true, equip: s.equip });
     rows.sort((a, b) => b.xp - a.xp || (a.me ? -1 : b.me ? 1 : 0));
-    const canUp = s.league < D.leagues.length - 1, canDown = s.league > 0;
     let h = '';
     rows.forEach((r, i) => {
       const rank = i + 1;
-      if (rank === 6 && canUp) h += '<div class="zone up">⬆ Зона повышения</div>';
-      if (rank === rows.length - 2 && canDown) h += '<div class="zone down">⬇ Зона понижения</div>';
       const medal = rank === 1 ? '🥇' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : rank;
-      const av = r.me ? M.svg(s.equip, { cls: 'mini' }) : (r.real && r.equip ? M.svg(r.equip, { cls: 'mini' }) : esc(r.name.charAt(0)));
+      const av = (r.me || r.equip) ? M.svg(r.equip || s.equip, { cls: 'mini' }) : esc(r.name.charAt(0));
       const dot = r.me ? '' : `<i class="lg-dot ${r.online ? 'on' : ''}" title="${r.online ? 'в сети' : 'не в сети'}"></i>`;
       const tags = r.me ? myTags(true, true) : tagsFor({ premium: !!r.premium, age: r.age || 'big' }, true, true);
-      h += `<div class="lb-row ${r.me ? 'me' : ''} ${r.real ? 'real' : ''}" data-uid="${esc(r.uid || '')}" data-name="${esc(r.name)}"><div class="rk ${rank <= 3 ? 'top' : ''}">${medal}</div>
+      h += `<div class="lb-row ${r.me ? 'me' : ''} real" data-uid="${esc(r.uid || '')}" data-name="${esc(r.name)}"><div class="rk ${rank <= 3 ? 'top' : ''}">${medal}</div>
         <div class="av" style="background:${r.me ? '#DDF4FF' : r.color}">${av}</div>
         <div class="nm"><span class="nmt">${esc(r.name)}${r.me ? ' (вы)' : ''}${dot}</span>${tags}</div><div class="xp">${fmt(r.xp)} XP</div></div>`;
     });
     box.innerHTML = h;
-    box.querySelectorAll('.lb-row.real').forEach(row => row.onclick = () => lobbyMenu(row.dataset.uid, row.dataset.name));
-    if (ui.botsDirty) { ui.botsDirty = false; S.save(); }
+    box.querySelectorAll('.lb-row.real:not(.me)').forEach(row => { if (row.dataset.uid) row.onclick = () => lobbyMenu(row.dataset.uid, row.dataset.name); });
   }
 
   /* ───────────────── Настройки ───────────────── */
