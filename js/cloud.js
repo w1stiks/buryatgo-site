@@ -260,7 +260,7 @@ window.BG_CLOUD = (function () {
   async function ping(force) {
     if (!configured() || !sess || !Store()) return false;
     if (document.visibilityState === 'hidden') return false;
-    if (!force && Date.now() - lastPing < 50000) return false;
+    if (!force && Date.now() - lastPing < 8000) return false;
     lastPing = Date.now();
     const p = Store().playerSnapshot();
     const t = await token();

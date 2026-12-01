@@ -1,7 +1,7 @@
 /* BuryatGo — логика приложения: навигация, уроки, магазин, профиль, лиги, настройки, paywall */
 (function () {
   'use strict';
-  const APP_VERSION = 'BETA 1.11.87';
+  const APP_VERSION = 'BETA 1.11.88';
   window.BG_APP_VERSION = APP_VERSION;
 
   // Global lesson swipe-down lock
@@ -2015,6 +2015,7 @@
       const hostP = here.find(p => p.lobbyHost);
       if (hostP) { s.lobbyChat = hostP.lobbyChat || '[]'; s.chatOpen = hostP.chatOpen !== false; }
       if (s.lobby.host) {
+        let changed = false;
         here.forEach(p => {
           if (p.uid === meUid || !p.chatSend) return;
           const parts = p.chatSend.split('|');
@@ -2025,8 +2026,10 @@
           if (!arr.some(m => m.at === at && m.name === p.name)) {
             arr.push({ name: p.name, text, at });
             s.lobbyChat = JSON.stringify(arr.slice(-30));
+            changed = true;
           }
         });
+        if (changed && C && C.ping) C.ping(true).catch(() => {});
       }
       S.save();
     }
@@ -2040,32 +2043,42 @@
     const host = members.find(m => m.host) || members[0];
     const rest = members.filter(m => m !== host);
     const amHost = !!s.lobby.host;
-    const chatOpen = s.chatOpen !== false;
-    bar.innerHTML = `<div class="lobby-row">
-      ${rest.slice(0, 1).map(m => `<div class="lb-slot" data-kick="${esc(m.uid || '')}"><div class="lb-nick">${esc(m.name)}</div>${M.svg(m.equip || {}, { cls: 'mini' })}${amHost && m.uid ? '<button class="lb-kick" data-ku="' + esc(m.uid) + '">✕</button>' : ''}</div>`).join('')}
-      <div class="lb-slot host"><div class="lb-nick">${esc(host.name)} · создатель</div>${M.svg(host.equip || {}, { cls: 'mini' })}</div>
-      ${rest.slice(1, 3).map(m => `<div class="lb-slot" data-kick="${esc(m.uid || '')}"><div class="lb-nick">${esc(m.name)}</div>${M.svg(m.equip || {}, { cls: 'mini' })}${amHost && m.uid ? '<button class="lb-kick" data-ku="' + esc(m.uid) + '">✕</button>' : ''}</div>`).join('')}
-    </div>
-    <div class="lb-chat ${chatOpen ? '' : 'closed'}" id="lbChat">
-      <div class="lb-msgs" id="lbMsgs"></div>
-      ${chatOpen ? '<div class="lb-input"><input id="lbIn" maxlength="100" placeholder="Написать…"><button id="lbSend">➤</button></div>' : '<div class="lb-closed">Чат закрыт создателем</div>'}
-    </div>
-    <div class="lb-btns">
-      ${amHost ? '<button class="btn small" id="lbChatTog">' + (chatOpen ? '🔒 Закрыть чат' : '🔓 Открыть чат') + '</button>' : ''}
-      <button class="btn small red" id="lbLeave">Выйти из лобби</button>
-    </div>`;
-    paintChat();
-    const leave = document.getElementById('lbLeave');
-    if (leave) leave.onclick = () => { s.lobby = null; s.pendingInvite = null; s.lobbyChat = '[]'; s.chatSend = ''; S.save(); bar.remove(); const C = window.BG_CLOUD; if (C && C.ping) C.ping(true).catch(() => {}); toast('Вы вышли из лобби'); };
-    const tog = document.getElementById('lbChatTog');
-    if (tog) tog.onclick = () => { s.chatOpen = !chatOpen; S.save(); const C = window.BG_CLOUD; if (C && C.ping) C.ping(true).catch(() => {}); renderLobbyBar(); };
-    bar.querySelectorAll('.lb-kick').forEach(b => b.onclick = () => { s.kickUid = b.dataset.ku; S.save(); const C = window.BG_CLOUD; if (C && C.ping) C.ping(true).catch(() => {}); toast('Игрок исключён'); });
-    const inp = document.getElementById('lbIn'), snd = document.getElementById('lbSend');
-    if (inp && snd) {
-      const go = () => { sendChat(inp.value); inp.value = ''; };
-      snd.onclick = go;
-      inp.onkeydown = e => { if (e.key === 'Enter') go(); };
+    const focused = document.activeElement && document.activeElement.id === 'lbIn';
+    if (!focused) {
+      bar.innerHTML = `<div class="lobby-row">
+        ${rest.slice(0, 1).map(m => `<div class="lb-slot"><div class="lb-nick">${esc(m.name)}</div>${M.svg(m.equip || {}, { cls: 'mini' })}${amHost && m.uid ? '<button class="lb-kick" data-ku="' + esc(m.uid) + '">✕</button>' : ''}</div>`).join('')}
+        <div class="lb-slot host"><div class="lb-nick">${esc(host.name)} · создатель</div>${M.svg(host.equip || {}, { cls: 'mini' })}</div>
+        ${rest.slice(1, 3).map(m => `<div class="lb-slot"><div class="lb-nick">${esc(m.name)}</div>${M.svg(m.equip || {}, { cls: 'mini' })}${amHost && m.uid ? '<button class="lb-kick" data-ku="' + esc(m.uid) + '">✕</button>' : ''}</div>`).join('')}
+      </div>
+      <div class="lb-btns">
+        <button class="btn small" id="lbChatBtn">💬 Чат</button>
+        ${amHost ? '<button class="btn small" id="lbChatTog">' + (s.chatOpen !== false ? '🔒' : '🔓') + '</button>' : ''}
+        <button class="btn small red" id="lbLeave">Выйти</button>
+      </div>`;
+      const leave = document.getElementById('lbLeave');
+      if (leave) leave.onclick = () => { s.lobby = null; s.pendingInvite = null; s.lobbyChat = '[]'; s.chatSend = ''; S.save(); bar.remove(); const ch = document.getElementById('lobbyChat'); if (ch) ch.remove(); const C = window.BG_CLOUD; if (C && C.ping) C.ping(true).catch(() => {}); toast('Вы вышли из лобби'); };
+      const tog = document.getElementById('lbChatTog');
+      if (tog) tog.onclick = () => { s.chatOpen = s.chatOpen === false; S.save(); const C = window.BG_CLOUD; if (C && C.ping) C.ping(true).catch(() => {}); };
+      const chatBtn = document.getElementById('lbChatBtn');
+      if (chatBtn) chatBtn.onclick = () => toggleChatPanel();
+      bar.querySelectorAll('.lb-kick').forEach(b => b.onclick = () => { s.kickUid = b.dataset.ku; S.save(); const C = window.BG_CLOUD; if (C && C.ping) C.ping(true).catch(() => {}); toast('Кик отправлен'); setTimeout(() => { s.kickUid = ''; S.save(); }, 8000); });
     }
+    if (document.getElementById('lobbyChat')) paintChat();
+  }
+  function toggleChatPanel() {
+    let ch = document.getElementById('lobbyChat');
+    if (ch) { ch.remove(); return; }
+    const s = st();
+    const open = s.chatOpen !== false;
+    ch = document.createElement('div'); ch.id = 'lobbyChat'; ch.className = 'lobby-chat-panel';
+    ch.innerHTML = `<div class="lc-head">Чат лобби <button id="lcClose">✕</button></div>
+      <div class="lb-msgs" id="lbMsgs"></div>
+      ${open ? '<div class="lb-input"><input id="lbIn" maxlength="100" placeholder="Написать…"><button id="lbSend">➤</button></div>' : '<div class="lb-closed">Чат закрыт</div>'}`;
+    document.body.appendChild(ch);
+    document.getElementById('lcClose').onclick = () => ch.remove();
+    const inp = document.getElementById('lbIn'), snd = document.getElementById('lbSend');
+    if (inp && snd) { const go = () => { sendChat(inp.value); inp.value = ''; inp.focus(); }; snd.onclick = go; inp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); go(); } }; }
+    paintChat();
   }
   const BAD_WORDS = ['блять', 'бля', 'сука', 'хуй', 'пизд', 'ебан', 'ебат', 'нахуй', 'пидор', 'мудак', 'дебил', 'идиот', 'fuck', 'shit', 'bitch'];
   function cleanChat(t) {
@@ -2100,7 +2113,7 @@
     box.innerHTML = arr.map(m => `<div class="lb-msg"><b>${esc(m.name)}:</b> ${esc(m.text)}</div>`).join('') || '<div class="lb-msg muted">Пока тихо…</div>';
     box.scrollTop = box.scrollHeight;
   }
-  setInterval(checkInvite, 4000);
+  setInterval(checkInvite, 2000);
   function devPlayersFetch() {
     return Promise.all([S.fetchPlayers(), liveFetch(true)]).then(([loc, c]) => (c.list ? { source: 'cloud', players: c.list } : Object.assign({ cloudErr: c.err }, loc)));
   }

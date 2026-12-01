@@ -1003,8 +1003,9 @@ body[data-view=shop] .seg button img, body[data-view=shop] .seg button .ic { fle
 .lb-slot { display: flex; flex-direction: column; align-items: center; gap: 2px; }
 .lb-slot svg { width: 48px; height: auto; display: block; }
 .lb-slot.host svg { width: 68px; }
-.lb-chat { width: 100%; max-width: 280px; background: rgba(0,0,0,.25); border-radius: 12px; padding: 8px; margin-top: 4px; }
-.lb-chat.closed { opacity: .6; }
+.lobby-chat-panel { position: fixed; right: 12px; bottom: 100px; z-index: 90; width: 260px; background: #102A5C; border: 1px solid rgba(255,255,255,.22); border-radius: 16px; padding: 10px; box-shadow: 0 12px 32px rgba(0,0,0,.45); }
+.lc-head { display: flex; justify-content: space-between; align-items: center; color: #fff; font-weight: 900; margin-bottom: 6px; }
+.lc-head button { background: none; border: none; color: #fff; font-size: 16px; cursor: pointer; }
 .lb-msgs { max-height: 120px; overflow-y: auto; font-family: 'Nunito', system-ui, sans-serif; }
 .lb-msg { font-size: 13px; color: #fff; -webkit-text-stroke: 2px #111; paint-order: stroke fill; text-shadow: 0 1px 0 #000; margin: 2px 0; word-break: break-word; }
 .lb-msg b { color: #FFD700; }
