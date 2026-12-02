@@ -1,7 +1,7 @@
 /* BuryatGo — логика приложения: навигация, уроки, магазин, профиль, лиги, настройки, paywall */
 (function () {
   'use strict';
-  const APP_VERSION = 'BETA 1.12.1';
+  const APP_VERSION = 'BETA 1.12.2';
   window.BG_APP_VERSION = APP_VERSION;
 
   // Global lesson swipe-down lock
@@ -1933,7 +1933,7 @@
       b.innerHTML = `<div class="live-h"><i class="dot ${on.length ? 'on' : ''}"></i>Полный список людей в онлайне на данный момент: <b id="liveN">${on.length}</b><span>за сутки ${day} · всего ${c.list.length}</span></div>` +
         (on.length ? `<div class="live-list">${on.slice(0, 30).map(p => `<div class="live-p ${p.me ? 'me' : ''}" data-uid="${esc(p.uid || '')}" data-name="${esc(p.name || '')}"><span class="lp-av">${M.svg(p.equip || {}, { cls: 'mini' })}</span>
           <span class="lp-n">${esc(p.name || 'Ученик')}${p.me ? ' (вы)' : ''}${tagsFor({ admin: p.me && isAdmin(), premium: p.premium, age: p.age }, true, true)}<small>${esc((D.leagues[p.league] || D.leagues[0]).name)} лига · 🔥 ${p.streak || 0}</small></span><b>${fmt(p.weekXp || 0)} XP</b></div>`).join('')}</div>`
-          : '<div class="live-note">' + (q ? 'Никого с таким ником нет в сети.' : 'Сейчас в сети никого нет.') + '</div>');
+          : '<div class="live-note">' + (q ? 'Никого с таким ником нет в сети.' : 'Сейчас в сети никого нет. Удалённые аккаунты не появятся, пока не зайдут заново.') + '</div>');
       b.querySelectorAll('.live-p:not(.me)').forEach(row => row.onclick = () => lobbyMenu(row.dataset.uid, row.dataset.name));
     });
   }
@@ -3115,7 +3115,7 @@ function horseModal(id) {
     const seen = new Set();
     cache.forEach(p => {
       if (!p.name || p.me || isPurged(p)) return;
-      if (Date.now() - (p.lastSeen || 0) > 864e5 * 3) return;
+      if (Date.now() - (p.lastSeen || 0) > 864e5 * 7) return;
       const key = String(p.name).toLowerCase();
       if (seen.has(key) || key === 'wistiks') return;
       seen.add(key);
