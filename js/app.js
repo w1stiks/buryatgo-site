@@ -1,7 +1,7 @@
 /* BuryatGo — логика приложения: навигация, уроки, магазин, профиль, лиги, настройки, paywall */
 (function () {
   'use strict';
-  const APP_VERSION = 'BETA 1.12.5';
+  const APP_VERSION = 'BETA 1.12.6';
   window.BG_APP_VERSION = APP_VERSION;
 
   // Global lesson swipe-down lock
@@ -3881,7 +3881,7 @@ function horseModal(id) {
     form.method = 'POST';
     form.action = 'https://yoomoney.ru/quickpay/confirm.xml';
     form.acceptCharset = 'UTF-8';
-    const fields = { receiver: wallet, 'quickpay-form': 'shop', paymentType: 'AC', targets: title, sum: sum + '.00', label, successURL: back };
+    const fields = { receiver: wallet, 'quickpay-form': 'donate', paymentType: 'AC', targets: title, sum: sum + '.00', label, successURL: back };
     Object.keys(fields).forEach(k => {
       const inp = document.createElement('input');
       inp.type = 'hidden'; inp.name = k; inp.value = fields[k];
