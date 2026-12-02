@@ -1,7 +1,7 @@
 /* BuryatGo — логика приложения: навигация, уроки, магазин, профиль, лиги, настройки, paywall */
 (function () {
   'use strict';
-  const APP_VERSION = 'BETA 1.12.6';
+  const APP_VERSION = 'BETA 1.12.7';
   window.BG_APP_VERSION = APP_VERSION;
 
   // Global lesson swipe-down lock
@@ -3814,7 +3814,7 @@ function horseModal(id) {
       <div class="pw-promo"><div class="dev-row"><input type="text" id="pwCode" maxlength="24" autocomplete="off" autocapitalize="characters" placeholder="Промокод" aria-label="Промокод"><button class="btn small blue" id="pwApply" type="button">Применить</button></div>
         <p class="pw-promo-hint">${sp.off ? 'Скидка ' + fmt(sp.off) + ' ₽ уже применена. К оплате ' + fmt(sp.price) + ' ₽.' : 'Цена в посте 999 ₽. В игре сейчас ' + fmt(sp.sale) + ' ₽. За день можно пройти 3 модуля.'}</p></div>
       <div class="pw-links"><button class="link" id="pwRestore">Восстановить покупки</button></div>
-      <p class="pw-legal">Игрок вводит только данные карты. Аккаунт ЮMoney ему не нужен. Деньги приходят на ваш кошелёк. Super включается после оплаты и не возвращается.</p>
+      <p class="pw-legal">Оплачивая, вы соглашаетесь с <a href="offer.html" target="_blank">публичной офертой</a>. Доступ предоставляется после подтверждения оплаты. Возврат не производится после предоставления доступа.</p>
     </div>`, { full: true });
     $('#pwClose', m).onclick = () => { clearPayPromo(); closeModal(); };
     $('#pwRestore', m).onclick = restorePurchases;
