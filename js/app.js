@@ -1,7 +1,7 @@
 /* BuryatGo — логика приложения: навигация, уроки, магазин, профиль, лиги, настройки, paywall */
 (function () {
   'use strict';
-  const APP_VERSION = 'BETA 1.12.8';
+  const APP_VERSION = 'BETA 1.11.57';
   window.BG_APP_VERSION = APP_VERSION;
 
   // Global lesson swipe-down lock
@@ -265,19 +265,18 @@
     });
     return t;
   }
-  function speak(text, slow, audio, onEnded, vol) {
+  function speak(text, slow, audio, onEnded) {
     if (!st().settings.tts) { if (typeof onEnded === 'function') setTimeout(onEnded, 0); return; }
     const cfg = st().settings;
-    const kids = ageOf() === 'kids';
+    const base = cfg.ttsRate === 0.85 ? 0.92 : (cfg.ttsRate || 0.92);
     let file = Array.isArray(audio) ? audio[0] : audio;
     if (!file && A.fileFor) file = A.fileFor(text);
-    const base = (cfg.ttsRate === 0.85 ? 0.92 : (cfg.ttsRate || 0.92)) * (kids && file ? 1.12 : 1);
     if (!file && A.isBuryat && A.isBuryat(text)) {
       console.warn('Нет озвучки для фразы:', text);
       if (typeof onEnded === 'function') setTimeout(onEnded, 0);
       return;
     }
-    A.speak(file ? String(text || '') : pronounce(text), base * (slow ? 0.75 : 1), file || null, cfg.voice || '', onEnded, vol);
+    A.speak(file ? String(text || '') : pronounce(text), base * (slow ? 0.75 : 1), file || null, cfg.voice || '', onEnded);
   }
 
   /* ───────────────── Тосты, конфетти, модалки ───────────────── */
@@ -394,6 +393,7 @@
       case 'home': setChrome(true, true); renderHome(scr); break;
       case 'shop': setChrome(true, true); renderShop(scr); break;
       case 'profile': setChrome(true, true); renderProfile(scr); break;
+      case 'friends': setChrome(true, true); renderFriends(scr); break;
       case 'leagues': setChrome(true, true); renderLeagues(scr); break;
       case 'settings': setChrome(false, true); renderSettings(scr); break;
       case 'developer': setChrome(false, true); renderDeveloper(scr); break;
@@ -413,14 +413,11 @@
       <button class="stat-chip chip-streak ${active ? '' : 'off'}" id="tStreak"><span class="ic">🔥</span><span>${s.streak}</span></button>
       <button class="stat-chip chip-buzzy" id="tBuzzy"><span class="ic"><img class=bz-ic src=assets/images/buuza-icon.png alt=Буузы draggable=false></span><span>${fmt(s.buzzy)}</span></button>
       <button class="stat-chip chip-xp" id="tXp"><span class="ic">⚡</span><span>${fmt(s.xp)}</span></button>
-      <button class="stat-chip chip-super" id="tSuper">${prem ? 'SUPER ✓' : 'SUPER'}</button>
-      ${isOwner() ? '<button class="stat-chip" id="tAdmin" style="background:#FFD700;color:#111;font-weight:900">⚙️</button>' : ''}`;
+      <button class="stat-chip chip-super" id="tSuper">${prem ? 'SUPER ✓' : 'SUPER'}</button>`;
     $('#tStreak').onclick = () => streakModal();
     $('#tBuzzy').onclick = () => go('shop');
     $('#tXp').onclick = () => go('profile');
     $('#tSuper').onclick = () => (prem ? go('settings') : openPaywall());
-    const adm = $('#tAdmin');
-    if (adm) adm.onclick = () => { ui.prevView = ui.view; ui.devAuth = true; go('developer'); };
   }
 
   /* ───────────────── Главная / карта ───────────────── */
@@ -433,7 +430,7 @@
     for (let i = 0; i < gi; i++) {
       if (!((lessons[D.lessonIndex[i].lesson.id] || {}).done)) { open = false; blockedAt = i; break; }
     }
-    return { done, open, blockedAt, premiumLocked: !hasModule(unit), times: rec ? rec.times : 0 };
+    return { done, open, blockedAt, premiumLocked: !!(unit.superOnly || unit.premium) && !S.isPremium(), times: rec ? rec.times : 0 };
   }
   function currentGi() {
     for (let i = 0; i < D.lessonIndex.length; i++) { const x = lessonState(i); if (!x.done && x.open) return i; }
@@ -447,34 +444,7 @@
       <text x="28" y="33" text-anchor="middle" font-size="14" font-weight="900" fill="#3C3C3C" font-family="sans-serif">${v >= 1 ? '✓' : Math.round(v * 100) + '%'}</text></svg>`;
   }
 
-  function hasModule(unit) {
-    if (!unit || !(unit.superOnly || unit.premium)) return true;
-    if (S.isPremium()) return true;
-    const s = st();
-    return Array.isArray(s.boughtModules) && s.boughtModules.indexOf(unit.id) >= 0;
-  }
-  function dayMods() {
-    const s = st();
-    const today = S.today();
-    if (!s.dayMods || s.dayMods.day !== today || !Array.isArray(s.dayMods.ids)) s.dayMods = { day: today, ids: [] };
-    return s.dayMods;
-  }
-  function moduleAllowedToday(unit) {
-    if (S.isPremium()) return true;
-    const d = dayMods();
-    if (d.ids.indexOf(unit.id) >= 0) return true;
-    const done = unit.lessons.every(l => ((st().lessons || {})[l.id] || {}).done);
-    if (done) return true;
-    return d.ids.length < 3;
-  }
-  function markModuleToday(unit) {
-    if (S.isPremium()) return;
-    const done = unit.lessons.every(l => ((st().lessons || {})[l.id] || {}).done);
-    if (done) return;
-    const d = dayMods();
-    if (d.ids.indexOf(unit.id) < 0) { d.ids.push(unit.id); S.save(); }
-  }
-  const NODE_ORN = `<svg class="node-svg" viewBox="0 0 64 64" aria-hidden="true"><g fill="#fff">${[0,60,120,180,240,300].map(a => `<g transform="rotate(${a} 32 32)"><rect x="30.4" y="8" width="3.2" height="18" rx="1.6"/><path d="M32 15l-5.5-3.6 1.5 4.6zM32 15l5.5-3.6-1.5 4.6z"/></g>`).join('')}<circle cx="32" cy="32" r="4.2"/></g></svg>`;
+  const NODE_ORN = `<svg class="node-svg" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="14" fill="#FFF6D8" stroke="#B86A12" stroke-width="2"/><path d="M32 8 L36 24 L52 24 L39 34 L44 50 L32 40 L20 50 L25 34 L12 24 L28 24 Z" fill="#E23B3B" stroke="#F6D78A" stroke-width="2" stroke-linejoin="round"/><circle cx="32" cy="30" r="4" fill="#F2C14E"/></svg>`;
   const NODE_FLAKE = `<svg class="node-svg" viewBox="0 0 64 64" aria-hidden="true"><g fill="#fff">${[0,60,120,180,240,300].map(a => `<g transform="rotate(${a} 32 32)"><rect x="30.3" y="7" width="3.4" height="20" rx="1.6"/><path d="M32 14l-6-4 1.6 5.2zM32 14l6-4-1.6 5.2zM32 22l-7-3.2 2 5.4zM32 22l7-3.2-2 5.4z"/></g>`).join('')}<circle cx="32" cy="32" r="3.4"/></g></svg>`;
   const NODE_LOCK = `<svg class="node-svg" viewBox="0 0 64 64" aria-hidden="true"><rect x="16" y="28" width="32" height="24" rx="6" fill="#D7E6F6" stroke="#7E9BBF" stroke-width="3"/><path d="M24 28 V22 a8 8 0 0 1 16 0 V28" fill="none" stroke="#7E9BBF" stroke-width="3"/><circle cx="32" cy="40" r="3" fill="#5C7FA6"/></svg>`;
 
@@ -485,10 +455,10 @@
     const offsets = [0, 46, 72, 46, 0, -46, -72, -46];
     let gi = 0, html = '';
     D.units.forEach((u, ui_) => {
-      const locked = !hasModule(u);
-      html += `${u.superOnly && (ui_ === 0 || !D.units[ui_ - 1].superOnly) ? `<div class="super-divider"><span>👑 Модули для Суперпользователей</span><small>Super за ${fmt(D.prices.sale)} ₽ или один модуль за ${fmt(D.prices.module)} ₽</small></div>` : ''}<section class="unit${u.superOnly ? ' super-unit' : ''}"><div class="unit-head" style="background:${u.color}">
+      const locked = !!(u.superOnly || u.premium) && !S.isPremium();
+      html += `${u.superOnly && (ui_ === 0 || !D.units[ui_ - 1].superOnly) ? `<div class="super-divider"><span>👑 Модули для Суперпользователей</span><small>Усложнённые уроки · доступны в BuryatGo Super</small></div>` : ''}<section class="unit${u.superOnly ? ' super-unit' : ''}"><div class="unit-head" style="background:${u.color}">
         <div><div class="u-t">Модуль ${ui_ + 1}${u.superOnly ? ' · 👑 SUPER · сложный' : ''}</div><div class="u-n">${esc(u.title)}</div><div class="u-s">${esc(u.subtitle)}</div></div>
-        ${locked ? `<button class="lock-badge" data-buyu="${u.id}">${fmt(D.prices.module)} ₽</button>` : `<div class="u-ic">${u.icon}</div>`}</div>
+        ${locked ? '<button class="lock-badge" data-pw>👑 SUPER</button>' : `<div class="u-ic">${u.icon}</div>`}</div>
         <div class="path">`;
       u.lessons.forEach((l, li) => {
         const x = lessonState(gi);
@@ -509,7 +479,7 @@
     });
     scr.innerHTML = `<div class="view">
       <div class="rb-banner">${gerbSvg()}<div class="rb-t"><b>Буряад Республика</b><span>Буряад хэлэн - манай баялиг</span></div>${flagSvg('waving')}</div>
-      <div class="goal-card">${ring(today / goal, '#FFC800')}<div><b>Дневная цель</b><div class="muted" style="font-weight:700">${today} из ${goal} XP сегодня</div><div class="muted" style="font-weight:700">Модули сегодня: ${dayMods().ids.length} из 3</div></div></div>
+      <div class="goal-card">${ring(today / goal, '#FFC800')}<div><b>Дневная цель</b><div class="muted" style="font-weight:700">${today} из ${goal} XP сегодня</div></div></div>
       ${html}
       <div class="steppe">${STEPPE_SVG}</div>
       <div class="info-plate" role="note"><span class="ip-ic">📣</span><p>В скором времени ожидается обновление приложений. Следите за нами в <b>Telegram</b> или MAX</p></div></div>`;
@@ -518,7 +488,6 @@
     if (mm) mm.onclick = () => mascotTap(mm, mm.parentElement, null);
     const mdw = $('.dog-wrap.map', scr); if (mdw) mdw.onclick = e => { e.stopPropagation(); dogTap(mdw, null); };
     $$('[data-pw]', scr).forEach(b => { b.onclick = () => openPaywall(); });
-    $$('[data-buyu]', scr).forEach(b => { b.onclick = e => { e.stopPropagation(); openModuleOffer(b.getAttribute('data-buyu')); }; });
     const curEl = $('.node-current-ring', scr);
     if (curEl && cur > 1) setTimeout(() => curEl.parentElement.scrollIntoView({ block: 'center', behavior: 'smooth' }), 120);
   }
@@ -532,8 +501,7 @@
       haptic('error');
       return;
     }
-    if (x.premiumLocked) { openModuleOffer(unit.id); return; }
-    if (!moduleAllowedToday(unit)) { dayLimitModal(); return; }
+    if (x.premiumLocked) { openPaywall(); return; }
     const words = lesson.words.map(w => `<span style="display:inline-block;border:2px solid var(--line);border-radius:10px;padding:4px 9px;margin:3px;font-weight:800">${D.words[w].emoji} ${esc(D.words[w].bu)}</span>`).join('');
     const m = openModal(`<div class="big-emo">${unit.icon}</div><h2>${esc(lesson.title)}</h2>
       <p>${esc(unit.title)} · урок ${unit.lessons.indexOf(lesson) + 1} из ${unit.lessons.length}</p>
@@ -575,21 +543,13 @@
     return q;
   }
 
-  function startLesson(gi, resume) {
+  function startLesson(gi) {
     const x = lessonState(gi);
-    const unit = D.lessonIndex[gi].unit, lesson = D.lessonIndex[gi].lesson;
     if (!x.open) { toast('🔒 Сначала пройдите предыдущие модули'); haptic('error'); return; }
-    if (x.premiumLocked) { openModuleOffer(unit.id); return; }
-    if (!moduleAllowedToday(unit)) { dayLimitModal(); return; }
-    markModuleToday(unit);
-    if (resume && resume.queue && resume.queue.length) {
-      ui.lesson = { age: ageOf(), gi, unit, lesson, queue: resume.queue, done: resume.done || 0, mistakes: resume.mistakes || 0, combo: 0, maxCombo: resume.maxCombo || 0, answered: resume.answered || 0, correct: resume.correct || 0,
-        cur: null, ready: false, answer: null, checked: false, evaluate: null, finished: false, onContinue: null };
-    } else {
-      ui.lesson = { age: ageOf(), gi, unit, lesson, queue: buildQueue(unit, lesson), done: 0, mistakes: 0, combo: 0, maxCombo: 0, answered: 0, correct: 0,
-        cur: null, ready: false, answer: null, checked: false, evaluate: null, finished: false, onContinue: null };
-    }
-    saveLesson();
+    if (x.premiumLocked) { openPaywall(); return; }
+    const unit = D.lessonIndex[gi].unit, lesson = D.lessonIndex[gi].lesson;
+    ui.lesson = { age: ageOf(), gi, unit, lesson, queue: buildQueue(unit, lesson), done: 0, mistakes: 0, combo: 0, maxCombo: 0, answered: 0, correct: 0,
+      cur: null, ready: false, answer: null, checked: false, evaluate: null, finished: false, onContinue: null };
     go('lesson');
     nextExercise();
   }
@@ -619,34 +579,7 @@
 
   function quitLesson() {
     confirmBox({ emoji: '😢', title: 'Подождите, не уходите!', text: 'Если выйдете сейчас, прогресс этого урока пропадёт.',
-      ok: 'Продолжить урок', cancel: 'Выйти', onCancel: () => { ui.lesson = null; clearLesson(); go('home'); } });
-  }
-  function saveLesson() {
-    try {
-      const L = ui.lesson;
-      if (L && !L.finished && L.queue) {
-        const rest = L.cur ? [L.cur].concat(L.queue) : L.queue.slice();
-        localStorage.setItem('bg_lesson', JSON.stringify({ gi: L.gi, done: Math.max(0, L.done - (L.cur ? 1 : 0)), queue: rest, mistakes: L.mistakes, answered: L.answered, correct: L.correct, maxCombo: L.maxCombo }));
-      } else localStorage.removeItem('bg_lesson');
-    } catch (e) {}
-  }
-  function clearLesson() { try { localStorage.removeItem('bg_lesson'); } catch (e) {} }
-  function resumeLesson() {
-    let saved = null;
-    try { saved = JSON.parse(localStorage.getItem('bg_lesson') || 'null'); } catch (e) {}
-    if (!saved || saved.gi == null || !saved.queue || !saved.queue.length) return;
-    const x = lessonState(saved.gi);
-    if (!x.open || x.done) { clearLesson(); return; }
-    openModal(`<div class="modal-body" style="text-align:center">
-      <h2>Незаконченный урок</h2>
-      <p style="color:#B8D4FF">Вы вышли из урока. Продолжить с того же места?</p>
-      <div class="stack" style="margin-top:12px">
-        <button class="btn" id="resYes">Продолжить урок</button>
-        <button class="btn ghost" id="resNo">Начать заново</button>
-      </div>
-    </div>`, { locked: true });
-    $('#resYes').onclick = () => { closeModal(); startLesson(saved.gi, saved); };
-    $('#resNo').onclick = () => { closeModal(); clearLesson(); };
+      ok: 'Продолжить урок', cancel: 'Выйти', onCancel: () => { ui.lesson = null; go('home'); } });
   }
 
   function updateProgress() {
@@ -669,8 +602,6 @@
     L.cur = L.queue.shift() || null;
     if (!L.cur) { updateProgress(); setTimeout(finishLesson, 250); return; }
     L.checked = false; L.ready = false; L.answer = null; L.evaluate = null;
-    L.done++;
-    saveLesson();
     updateProgress();
     renderExercise();
   }
@@ -903,7 +834,6 @@
   function finishLesson() {
     const L = ui.lesson, s = st();
     if (!L || L.finished) return;
-    clearLesson();
     const rec = s.lessons[L.lesson.id] || { done: false, times: 0, best: 0 };
     const first = !rec.done;
     const acc = L.answered ? Math.round((L.correct / L.answered) * 100) : 100;
@@ -976,13 +906,6 @@
     L.onContinue = () => {
       const lessonId = L.lesson.id;
       ui.lesson = null;
-      const s2 = st();
-      if (s2.tutorial && s2.tutorial.on && !s2.tutorial.lesson) {
-        s2.tutorial.lesson = true; s2.tutorial.step = 1; S.save();
-        go('home');
-        setTimeout(tutorialModal, 400);
-        return;
-      }
       go('home');
       const chain = [];
       if (res.streakGrew) chain.push(cb => streakModal(cb, true));
@@ -1142,33 +1065,27 @@
   const ageOf = () => { const a = st().age; return a === 'kids' || a === 'big' ? a : 'big'; };
   const ageInfo = id => AGES.find(a => a.id === id) || AGES[2];
   const isAdmin = () => devRemembered();
-  const TAGS = { admin: ['ADMIN', 'tg-admin'], super: ['SUPER', 'tg-super'], kids: ['ДЕТСКИЙ', 'tg-kids'], std: ['Стандарт', 'tg-std'], big: ['ВЗРОСЛЫЙ', 'tg-big'], owner: ['OWNER', 'tg-owner'] };
+  const TAGS = { admin: ['ADMIN', 'tg-admin'], super: ['SUPER', 'tg-super'], kids: ['ДЕТСКИЙ', 'tg-kids'], std: ['Стандарт', 'tg-std'], big: ['ВЗРОСЛЫЙ', 'tg-big'] };
   function tagHtml(kind, upper) {
     const t = TAGS[kind]; if (!t) return '';
     return `<span class="utag ${t[1]}">${upper ? t[0].toUpperCase() : t[0]}</span>`;
   }
   function tagsFor(o, withAge, upper) {
     let h = '';
-    if (o.owner) h += tagHtml('owner');
     if (o.admin) h += tagHtml('admin');
     if (o.premium) h += tagHtml('super');
-    if (withAge) {
-      const age = o.age === 'kids' ? 'kids' : 'big';
-      h += tagHtml(age, upper);
-    }
+    if (withAge && TAGS[o.age]) h += tagHtml(o.age, upper);
     return h ? `<span class="utags">${h}</span>` : '';
   }
-  const isOwner = () => { const C = window.BG_CLOUD; return !!(C && C.user && String(C.user()).toLowerCase() === 'wistiks'); };
-  const verifyMark = owner => owner ? '<svg class="verify" viewBox="0 0 24 24" width="16" height="16"><circle cx="12" cy="12" r="10" fill="#1DA1F2"/><path d="M7 12.5l3 3 7-7" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>' : '';
-  const myTags = (withAge, upper) => tagsFor({ owner: isOwner(), admin: isAdmin(), premium: S.isPremium(), age: st().age }, withAge, upper);
+  const myTags = (withAge, upper) => tagsFor({ admin: isAdmin(), premium: S.isPremium(), age: st().age }, withAge, upper);
 
   /* Боты лиг: категория выдаётся случайно один раз и навсегда хранится в состоянии (локально + Firebase) */
-  const BOT_CATS = ['kids', 'big', 'super'];
+  const BOT_CATS = ['kids', 'std', 'big', 'super'];
   function botCat(name) {
     const s = st();
     if (!s.bots || typeof s.bots !== 'object') s.bots = {};
     let c = s.bots[name];
-    if (c === 'std' || BOT_CATS.indexOf(c) < 0) { c = Math.random() < 0.5 ? 'kids' : 'big'; s.bots[name] = c; ui.botsDirty = true; }
+    if (BOT_CATS.indexOf(c) < 0) { c = BOT_CATS[Math.floor(Math.random() * BOT_CATS.length)]; s.bots[name] = c; ui.botsDirty = true; }
     return c;
   }
   const botTag = name => { const c = botCat(name); return `<span class="utags">${c === 'super' ? tagHtml('super') : tagHtml(c, true)}</span>`; };
@@ -1239,11 +1156,6 @@
   let kVoiceT = null;
   function kidsVoice(text, then) {
     clearTimeout(kVoiceT);
-    const L = ui.lesson;
-    if (L && !L.seenInstr) L.seenInstr = {};
-    const key = text;
-    if (L && L.seenInstr[key]) { if (typeof then === 'function') then(); return; }
-    if (L) L.seenInstr[key] = true;
     const id = KIDS_AUDIO[text];
     const audio = id ? audioFor(id) : null;
     const done = () => { if (ui.lesson && typeof then === 'function') then(); };
@@ -1303,8 +1215,7 @@
     clearTimeout(kVoiceT);
     const pText = ok ? PRAISE_K[Math.floor(Math.random() * PRAISE_K.length)] : 'Ой! Это вот так.';
     const pId = KIDS_AUDIO[pText];
-    const L = ui.lesson;
-    speak(pText, false, pId ? audioFor(pId) : null, null, 0.45);
+    speak(pText, false, pId ? audioFor(pId) : null);
     if (!ok && r.kidsWord) kVoiceT = setTimeout(() => speak(r.kidsWord.bu, false, audioOf(r.kidsWord)), 1300);
     $('#sNext').onclick = () => { sh.classList.remove('show'); nextExercise(); };
   }
@@ -1865,7 +1776,7 @@
     $('#devCancel', m).onclick = closeModal;
     setTimeout(() => inp.focus(), 80);
   }
-  function devClose() { ui.devAuth = false; go(ui.prevView || 'home'); }
+  function devClose() { ui.devAuth = false; go('settings'); }
   function wxDevHtml() {
     return `<div class="dev-wx"><h3>🌦️ Управление погодой</h3><p class="dev-wx-st" id="wxDevSt"></p>
       <div class="wx-seg"><button data-wx="sun">☀️ Солнечно</button><button data-wx="rain">🌧️ Дождь</button><button data-wx="snow">❄️ Снег</button></div>
@@ -1914,279 +1825,26 @@
     if (!force && liveCache.list && Date.now() - liveCache.t < 30000) return Promise.resolve(liveCache);
     return BG_CLOUD.ping(true).catch(() => {}).then(() => BG_CLOUD.livePlayers())
       .then(res => { liveCache = { t: Date.now(), list: res.players || [], err: '' }; return liveCache; })
-      .catch(e => { const code = (e && e.code) || 'ERR'; if (!liveCache.list) liveCache = { t: Date.now(), list: null, err: code }; else liveCache.err = code; return liveCache; });
+      .catch(e => { liveCache = { t: Date.now(), list: null, err: (e && e.code) || 'ERR' }; return liveCache; });
   }
   function liveNote(err) {
     if (err === 'off') return 'Облако не подключено — счётчик игроков недоступен.';
     if (err === 'NO_SESSION') return 'Войдите в аккаунт (Профиль → Аккаунт), чтобы видеть, кто сейчас играет.';
-    if (err === 'RESOURCE_EXHAUSTED') return 'Квота Firebase исчерпана. Подожди несколько минут или обнови план в консоли Firebase.';
-    return 'Не удалось загрузить список игроков (' + (err || 'сеть') + '). Проверьте интернет и правила Firestore.';
+    return 'Не удалось загрузить список игроков. Проверьте интернет.';
   }
   function drawLive(force) {
     if (!$('#liveBox')) return;
     liveFetch(force).then(c => {
       const b = $('#liveBox'); if (!b) return;
-      if (c.list) { ui.liveCache = c.list; drawBoard(); }
-      if (!c.list) { b.innerHTML = `<div class="live-h"><i class="dot"></i>Полный список людей в онлайне на данный момент</div><div class="live-note">${liveNote(c.err)}</div>`; return; }
-      const q = (($('#liveFind') && $('#liveFind').value) || '').trim().toLowerCase();
-      const on = c.list.filter(isLive).filter(p => !q || String(p.name || '').toLowerCase().indexOf(q) >= 0).sort((a, x) => (x.weekXp || 0) - (a.weekXp || 0));
+      if (!c.list) { b.innerHTML = `<div class="live-h"><i class="dot"></i>Живые игроки</div><div class="live-note">${liveNote(c.err)}</div>`; return; }
+      const on = c.list.filter(isLive).sort((a, x) => (x.weekXp || 0) - (a.weekXp || 0));
       const day = c.list.filter(p => Date.now() - (p.lastSeen || 0) < 864e5).length;
-      b.innerHTML = `<div class="live-h"><i class="dot ${on.length ? 'on' : ''}"></i>Полный список людей в онлайне на данный момент: <b id="liveN">${on.length}</b><span>за сутки ${day} · всего ${c.list.length}</span></div>` +
-        (on.length ? `<div class="live-list">${on.slice(0, 30).map(p => `<div class="live-p ${p.me ? 'me' : ''}" data-uid="${esc(p.uid || '')}" data-name="${esc(p.name || '')}"><span class="lp-av">${M.svg(p.equip || {}, { cls: 'mini' })}</span>
+      b.innerHTML = `<div class="live-h"><i class="dot ${on.length ? 'on' : ''}"></i>Сейчас в игре: <b id="liveN">${on.length}</b><span>за сутки ${day} · всего ${c.list.length}</span></div>` +
+        (on.length ? `<div class="live-list">${on.slice(0, 20).map(p => `<div class="live-p ${p.me ? 'me' : ''}"><span class="lp-av">${M.svg(p.equip || {}, { cls: 'mini' })}</span>
           <span class="lp-n">${esc(p.name || 'Ученик')}${p.me ? ' (вы)' : ''}${tagsFor({ admin: p.me && isAdmin(), premium: p.premium, age: p.age }, true, true)}<small>${esc((D.leagues[p.league] || D.leagues[0]).name)} лига · 🔥 ${p.streak || 0}</small></span><b>${fmt(p.weekXp || 0)} XP</b></div>`).join('')}</div>`
-          : '<div class="live-note">' + (q ? 'Никого с таким ником нет в сети.' : 'Сейчас в сети никого нет. Удалённые аккаунты не появятся, пока не зайдут заново.') + '</div>');
-      b.querySelectorAll('.live-p:not(.me)').forEach(row => row.onclick = () => lobbyMenu(row.dataset.uid, row.dataset.name));
+          : '<div class="live-note">Сейчас в сети никого нет.</div>');
     });
   }
-  function lobbyMenu(uid, name) {
-    if (!uid) return;
-    const isTargetOwner = String(name || '').toLowerCase() === 'wistiks';
-    if (isTargetOwner) {
-      openModal(`<div class="owner-info">
-        <div class="oi-star"><svg viewBox="0 0 24 24" width="48" height="48"><path d="M12 2l2.4 7.4H22l-6 4.4 2.3 7.2L12 16.8 5.7 21l2.3-7.2-6-4.4h7.6z" fill="#FFD700" stroke="#111" stroke-width="1"/></svg></div>
-        <h2 class="oi-name">${esc(name)}</h2>
-        <div class="oi-tag">OWNER</div>
-        <p class="oi-text">Создатель приложения BuryatGo.<br>Разработчик и владелец проекта.<br>Спасибо, что играете.</p>
-        <button class="btn" id="oiClose">Закрыть</button>
-      </div>`);
-      $('#oiClose').onclick = closeModal;
-      return;
-    }
-    const p = (ui.liveCache || []).find(x => x.uid === uid);
-    const online = p && isLive(p);
-    const owner = isOwner();
-    openModal(`<div class="modal-body" style="text-align:center">
-      <h2>${esc(name)}</h2>
-      <p style="color:#B8D4FF">${online ? 'Игрок в сети. Можно пригласить в лобби.' : 'Игрок не в сети. Пригласить нельзя.'}</p>
-      <div class="stack" style="margin-top:12px">
-        ${online ? '<button class="btn" id="invGo">Пригласить в лобби</button>' : ''}
-        ${owner ? '<button class="btn red" id="ownDel">Удалить аккаунт навсегда</button>' : ''}
-        <button class="btn ghost" id="invNo">Закрыть</button>
-      </div>
-    </div>`);
-    $('#invNo').onclick = closeModal;
-    const go = $('#invGo');
-    if (go) go.onclick = () => { closeModal(); sendInvite(uid, name); };
-    const del = $('#ownDel');
-    if (del) del.onclick = () => ownerDelete(uid, name);
-  }
-  const purgedUids = new Set();
-  const purgedNames = new Set();
-  function loadPurged() {
-    const C = window.BG_CLOUD;
-    if (!C || !C.readPurged) return;
-    C.readPurged().then(list => { (list || []).forEach(u => purgedUids.add(u)); if (ui.liveCache) drawBoard(); }).catch(() => {});
-  }
-  setTimeout(loadPurged, 1500);
-  function isPurged(p) { return purgedUids.has(p.uid) || purgedNames.has(String(p.name || '').toLowerCase()); }
-  function ownerDelete(uid, name) {
-    confirmBox({ emoji: '⚠️', title: 'Удалить ' + name + '?', text: 'Аккаунт исчезнет из лиг навсегда, ник станет свободен.',
-      ok: 'Удалить', okClass: 'red', cancel: 'Отмена',
-      onOk: () => {
-        const C = window.BG_CLOUD;
-        if (!C || !C.purgeAccount) { toast('Облако недоступно'); return; }
-        purgedUids.add(uid);
-        purgedNames.add(String(name || '').toLowerCase());
-        C.purgeAccount(uid).then(() => {
-          if (C.freeName) C.freeName(name).catch(() => {});
-          ui.liveCache = (ui.liveCache || []).filter(p => !isPurged(p));
-          closeModal();
-          drawBoard();
-          toast(name + ' удалён. Ник свободен.');
-        }).catch(() => toast('Не удалось удалить'));
-      } });
-  }
-  function sendInvite(uid, name) {
-    if (String(name || '').toLowerCase() === 'wistiks') { toast('Владельца нельзя пригласить'); return; }
-    const C = window.BG_CLOUD; if (!C || !C.ping) { toast('Облако недоступно'); return; }
-    const s = st();
-    const lobby = 'lb' + Date.now().toString(36);
-    s.lobby = { id: lobby, host: true, members: [{ name: s.name, equip: s.equip }] };
-    s.lobbyChat = '[]';
-    s.chatOpen = true;
-    s.kickUid = '';
-    s.pendingInvite = { to: uid, lobby, at: Date.now() };
-    S.save();
-    C.ping(true).then(ok => {
-      toast(ok ? '📩 Приглашение отправлено ' + name : 'Не удалось отправить');
-      if (ok) openLobby();
-      setTimeout(() => { if (st().pendingInvite && st().pendingInvite.at === s.pendingInvite.at) { st().pendingInvite = null; S.save(); if (C.ping) C.ping(true).catch(() => {}); } }, 60000);
-    }).catch(() => toast('Нет сети'));
-  }
-  function checkInvite() {
-    const C = window.BG_CLOUD; if (!C || !C.livePlayers) return;
-    C.livePlayers().then(res => {
-      const list = res.players || [];
-      ui.liveCache = list.filter(p => !isPurged(p));
-      if (st().lobby) { refreshLobby(list); return; }
-      if (modalOpen()) return;
-      const meUid = C.uid ? C.uid() : '';
-      const inv = list.find(p => p.inviteTo && meUid && p.inviteTo === meUid && p.inviteAt && Date.now() - p.inviteAt < 90000 && p.uid !== meUid);
-      if (!inv) return;
-      if (ui.inviteSeen === inv.inviteAt) return;
-      ui.inviteSeen = inv.inviteAt;
-      openModal(`<div class="modal-body" style="text-align:center">
-        <h2>Приглашение в лобби</h2>
-        <p style="color:#B8D4FF">${esc(inv.name || 'Игрок')} зовёт в лобби.</p>
-        <div class="stack" style="margin-top:12px">
-          <button class="btn" id="joinYes">Присоединиться</button>
-          <button class="btn ghost" id="joinNo">Отклонить</button>
-        </div>
-      </div>`, { locked: true });
-      $('#joinNo').onclick = closeModal;
-      $('#joinYes').onclick = () => { closeModal(); joinLobby({ lobby: inv.inviteLobby, fromName: inv.name, hostName: inv.name, hostEquip: inv.equip }); };
-    }).catch(() => {});
-  }
-  function joinLobby(inv) {
-    const s = st();
-    s.lobby = { id: inv.lobby, host: false, members: [{ name: inv.hostName, equip: inv.hostEquip || {} }, { name: s.name, equip: s.equip }] };
-    s.pendingInvite = null;
-    S.save();
-    const C = window.BG_CLOUD;
-    if (C && C.ping) C.ping(true).catch(() => {});
-    openLobby();
-  }
-  function openLobby() {
-    const s = st(); if (!s.lobby) return;
-    ui.tab = 'shop'; ui.shopFull = true; go('shop');
-    setTimeout(renderLobbyBar, 300);
-  }
-  function refreshLobby(list) {
-    const s = st(); if (!s.lobby) return;
-    const C = window.BG_CLOUD;
-    const meUid = C && C.uid ? C.uid() : '';
-    if (!s.lobby.host) {
-      const kick = list.find(p => p.kickUid && p.kickUid === meUid && p.lobby === s.lobby.id);
-      if (kick) { s.lobby = null; s.pendingInvite = null; S.save(); const bar = document.getElementById('lobbyBar'); if (bar) bar.remove(); const ch = document.getElementById('lobbyChat'); if (ch) ch.remove(); toast('Вас исключили из лобби'); if (C && C.ping) C.ping(true).catch(() => {}); return; }
-    }
-    const here = list.filter(p => p.lobby === s.lobby.id);
-    if (here.length) {
-      s.lobby.members = here.map(p => ({ name: p.name, equip: p.equip || {}, host: !!p.lobbyHost, uid: p.uid }));
-      const hostP = here.find(p => p.lobbyHost);
-      if (hostP) { s.lobbyChat = hostP.lobbyChat || '[]'; s.chatOpen = hostP.chatOpen !== false; }
-      if (s.lobby.host) {
-        let changed = false;
-        here.forEach(p => {
-          if (p.uid === meUid || !p.chatSend) return;
-          const parts = p.chatSend.split('|');
-          const text = cleanChat(parts[0]);
-          const at = parseInt(parts[1], 10) || 0;
-          if (!text || Date.now() - at > 30000) return;
-          const arr = JSON.parse(s.lobbyChat || '[]');
-          if (!arr.some(m => m.at === at && m.name === p.name)) {
-            arr.push({ name: p.name, text, at });
-            s.lobbyChat = JSON.stringify(arr.slice(-30));
-            changed = true;
-          }
-        });
-        if (changed && C && C.ping) C.ping(true).catch(() => {});
-      }
-      S.save();
-    }
-    renderLobbyBar();
-  }
-  function renderLobbyBar() {
-    const s = st(); if (!s.lobby || !$('#screen')) return;
-    let bar = document.getElementById('lobbyBar');
-    if (!bar) { bar = document.createElement('div'); bar.id = 'lobbyBar'; bar.className = 'lobby-bar'; document.body.appendChild(bar); }
-    const members = s.lobby.members || [{ name: s.name, equip: s.equip, host: true }];
-    const host = members.find(m => m.host) || members[0];
-    const rest = members.filter(m => m !== host);
-    const amHost = !!s.lobby.host;
-    const focused = document.activeElement && document.activeElement.id === 'lbIn';
-    if (!focused) {
-      bar.innerHTML = `<div class="lobby-row">
-        ${rest.slice(0, 1).map(m => `<div class="lb-slot"><div class="lb-nick">${esc(m.name)}</div>${M.svg(m.equip || {}, { cls: 'mini' })}${amHost && m.uid ? '<button class="lb-kick" data-ku="' + esc(m.uid) + '">✕</button>' : ''}</div>`).join('')}
-        <div class="lb-slot host"><div class="lb-nick">${esc(host.name)} · создатель</div>${M.svg(host.equip || {}, { cls: 'mini' })}</div>
-        ${rest.slice(1, 3).map(m => `<div class="lb-slot"><div class="lb-nick">${esc(m.name)}</div>${M.svg(m.equip || {}, { cls: 'mini' })}${amHost && m.uid ? '<button class="lb-kick" data-ku="' + esc(m.uid) + '">✕</button>' : ''}</div>`).join('')}
-      </div>
-      <div class="lb-btns">
-        <button class="btn small" id="lbChatBtn">💬 Чат</button>
-        ${amHost ? '<button class="btn small" id="lbChatTog">' + (s.chatOpen !== false ? '🔒' : '🔓') + '</button>' : ''}
-        <button class="btn small red" id="lbLeave">Выйти</button>
-      </div>`;
-      const leave = document.getElementById('lbLeave');
-      if (leave) leave.onclick = () => { s.lobby = null; s.pendingInvite = null; s.lobbyChat = '[]'; s.chatSend = ''; S.save(); bar.remove(); const ch = document.getElementById('lobbyChat'); if (ch) ch.remove(); const C = window.BG_CLOUD; if (C && C.ping) C.ping(true).catch(() => {}); toast('Вы вышли из лобби'); };
-      const tog = document.getElementById('lbChatTog');
-      if (tog) tog.onclick = () => { s.chatOpen = s.chatOpen === false; S.save(); const C = window.BG_CLOUD; if (C && C.ping) C.ping(true).catch(() => {}); renderLobbyBar(); if (document.getElementById('lobbyChat')) { document.getElementById('lobbyChat').remove(); toggleChatPanel(); } toast(s.chatOpen ? 'Чат открыт' : 'Чат закрыт'); };
-      const chatBtn = document.getElementById('lbChatBtn');
-      if (chatBtn) chatBtn.onclick = () => toggleChatPanel();
-      bar.querySelectorAll('.lb-kick').forEach(b => b.onclick = () => { s.kickUid = b.dataset.ku; S.save(); const C = window.BG_CLOUD; if (C && C.ping) C.ping(true).catch(() => {}); toast('Кик отправлен'); setTimeout(() => { s.kickUid = ''; S.save(); }, 8000); });
-    }
-    if (document.getElementById('lobbyChat')) paintChat();
-  }
-  function toggleChatPanel() {
-    let ch = document.getElementById('lobbyChat');
-    if (ch) { ch.remove(); return; }
-    const s = st();
-    const open = s.chatOpen !== false;
-    ch = document.createElement('div'); ch.id = 'lobbyChat'; ch.className = 'lobby-chat-panel';
-    ch.innerHTML = `<div class="lc-head">Чат лобби <button id="lcClose">✕</button></div>
-      <div class="lb-msgs" id="lbMsgs"></div>
-      ${open ? '<div class="lb-input"><input id="lbIn" maxlength="100" placeholder="Написать…"><button id="lbSend">➤</button></div>' : '<div class="lb-closed">Чат закрыт</div>'}`;
-    document.body.appendChild(ch);
-    makeDraggable(ch, ch.querySelector('.lc-head'));
-    document.getElementById('lcClose').onclick = () => ch.remove();
-    const inp = document.getElementById('lbIn'), snd = document.getElementById('lbSend');
-    if (inp && snd) { const go = () => { sendChat(inp.value); inp.value = ''; inp.focus(); }; snd.onclick = go; inp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); go(); } }; }
-    paintChat();
-  }
-  const BAD_WORDS = ['блять', 'бля', 'сука', 'хуй', 'пизд', 'ебан', 'ебат', 'нахуй', 'пидор', 'мудак', 'дебил', 'идиот', 'fuck', 'shit', 'bitch'];
-  function cleanChat(t) {
-    let s = String(t || '').trim().slice(0, 100);
-    BAD_WORDS.forEach(w => { s = s.replace(new RegExp(w, 'gi'), '***'); });
-    return s;
-  }
-  function sendChat(text) {
-    const s = st(); if (!s.lobby) return;
-    const msg = cleanChat(text);
-    if (!msg) return;
-    const recent = (s.myChats || []).filter(x => Date.now() - x.at < 60000);
-    if (recent.filter(x => x.text === msg).length >= 2) { toast('Не спамь одинаковыми сообщениями'); return; }
-    recent.push({ text: msg, at: Date.now() });
-    s.myChats = recent.slice(-6);
-    if (s.lobby.host) {
-      const arr = JSON.parse(s.lobbyChat || '[]');
-      arr.push({ name: s.name, text: msg, at: Date.now() });
-      s.lobbyChat = JSON.stringify(arr.slice(-30));
-    } else {
-      s.chatSend = msg + '|' + Date.now();
-    }
-    S.save();
-    const C = window.BG_CLOUD; if (C && C.ping) C.ping(true).catch(() => {});
-    paintChat();
-  }
-  function makeDraggable(el, handle) {
-    let ox = 0, oy = 0, sx = 0, sy = 0;
-    const down = e => {
-      const t = e.touches ? e.touches[0] : e;
-      sx = t.clientX; sy = t.clientY;
-      const r = el.getBoundingClientRect();
-      ox = r.left; oy = r.top;
-      el.style.right = 'auto'; el.style.bottom = 'auto';
-      el.style.left = ox + 'px'; el.style.top = oy + 'px';
-      const move = ev => {
-        const p = ev.touches ? ev.touches[0] : ev;
-        el.style.left = (ox + p.clientX - sx) + 'px';
-        el.style.top = (oy + p.clientY - sy) + 'px';
-        if (ev.cancelable) ev.preventDefault();
-      };
-      const up = () => { document.removeEventListener('mousemove', move); document.removeEventListener('mouseup', up); document.removeEventListener('touchmove', move); document.removeEventListener('touchend', up); };
-      document.addEventListener('mousemove', move); document.addEventListener('mouseup', up);
-      document.addEventListener('touchmove', move, { passive: false }); document.addEventListener('touchend', up);
-    };
-    (handle || el).addEventListener('mousedown', down);
-    (handle || el).addEventListener('touchstart', down, { passive: true });
-  }
-  function paintChat() {
-    const box = document.getElementById('lbMsgs'); if (!box) return;
-    const s = st();
-    let arr = [];
-    try { arr = JSON.parse(s.lobbyChat || '[]'); } catch (e) { arr = []; }
-    box.innerHTML = arr.map(m => `<div class="lb-msg"><b>${esc(m.name)}:</b> ${esc(m.text)}</div>`).join('') || '<div class="lb-msg muted">Пока тихо…</div>';
-    box.scrollTop = box.scrollHeight;
-  }
-  setInterval(checkInvite, 20000);
   function devPlayersFetch() {
     return Promise.all([S.fetchPlayers(), liveFetch(true)]).then(([loc, c]) => (c.list ? { source: 'cloud', players: c.list } : Object.assign({ cloudErr: c.err }, loc)));
   }
@@ -2884,6 +2542,54 @@ function horseModal(id) {
       return data;
     });
   }
+  
+  async function renderFriends(scr) {
+    const REWARDS = [
+      { count: 3, name: "Скидка 100₽ на Super" },
+      { count: 5, name: "+500 бууз" },
+      { count: 10, name: "Super на 3 недели" },
+      { count: 20, name: "Super навсегда" }
+    ];
+    let invited = 0;
+    let refCode = null;
+    let botUrl = "https://buryatgo-friends-bot-1.onrender.com";
+    try {
+      const tg = window.Telegram && window.Telegram.WebApp;
+      const uid = tg && tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.id;
+      const uname = tg && tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.username || "";
+      if (uid) {
+        const res = await fetch(botUrl + "/api/friends?uid=" + uid + "&username=" + encodeURIComponent(uname));
+        if (res.ok) {
+          const data = await res.json();
+          invited = data.invited || 0;
+          refCode = data.ref_code;
+        }
+      }
+    } catch (e) { console.warn("friends api", e); }
+
+    const link = refCode ? "https://t.me/BuryatGoFriends_bot?start=ref_" + refCode : "https://t.me/BuryatGoFriends_bot";
+
+    scr.innerHTML = `<div class="view pad">
+      <div class="profile-head"><button class="icon-btn" id="frBack">←</button><div style="flex:1"><div class="nm">Друзья</div><div class="since">Приглашай и получай награды</div></div></div>
+      <div class="card" style="background:#102A5C;border-radius:16px;padding:16px;margin:12px 0">
+        <div>Приглашено: <b id="frCount">${invited}</b></div>
+        <div class="progress" style="height:8px;background:#0B1E42;border-radius:4px;margin:10px 0;overflow:hidden"><div id="frBar" style="height:100%;background:#0088FF;width:${Math.min(100,(invited/20)*100)}%"></div></div>
+        <button class="btn" id="frCopy" style="background:#0088FF">Скопировать мою ссылку</button>
+      </div>
+      <div id="frRewards">${REWARDS.map(r => {
+        const unlocked = invited >= r.count;
+        return `<div class="card" style="background:#102A5C;border-radius:12px;padding:12px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center">
+          <div><div>${r.name}</div><div style="color:#B8D4FF;font-size:13px">${r.count} друзей</div></div>
+          <div style="font-weight:700;color:${unlocked ? '#00E676' : '#B8D4FF'}">${unlocked ? "✓" : "Ещё " + (r.count - invited)}</div>
+        </div>`;
+      }).join('')}</div>
+    </div>`;
+    document.getElementById('frBack').onclick = () => go('profile');
+    document.getElementById('frCopy').onclick = () => {
+      navigator.clipboard.writeText(link).then(() => toast('Ссылка скопирована'));
+    };
+  }
+
   function renderProfile(scr) {
     const s = st(), lg = D.leagues[s.league];
     const acc = s.stats.answers ? Math.round((s.stats.correct / s.stats.answers) * 100) : 0;
@@ -2923,16 +2629,15 @@ function horseModal(id) {
         return `<div class="ach ${got ? 'got' : 'lock'}"><div class="ai">${a.icon}</div><div style="flex:1"><div class="at">${esc(a.title)}</div><div class="ad">${esc(a.desc)}</div>
           <div class="minibar"><i style="width:${(v / a.goal) * 100}%"></i></div></div><div style="font-weight:900;color:#B8D4FF;font-size:13px">${v}/${a.goal}</div></div>`;
       }).join('')}</div></div>
-      <h2 class="sub">Обучение</h2>
-      <button class="btn ghost" id="pTut" style="width:100%;margin-bottom:14px">🎓 ${st().tutorial && st().tutorial.done ? 'Пройти обучение ещё раз' : 'Пройти обучение'}</button>
       <h2 class="sub">Наши соцсети</h2>
       <div class="soc-box">
         <a class="soc-link" href="https://t.me/buryatgotgk" target="_blank" rel="noopener">Telegram <small>t.me/buryatgotgk</small></a>
         <a class="soc-link" href="https://max.ru/join/tVj-pG-1Dz7elqrIQWLTCENnxMl7d6deD14s0DZ0apU" target="_blank" rel="noopener">MAX <small>открыть</small></a>
       </div>
+      <button class="btn" id="pFriends" style="margin-top:12px;background:#0088FF">👥 Друзья и награды</button>
     </div>`;
     $('#pSet').onclick = () => go('settings');
-    $('#pTut').onclick = () => startTutorial();
+    $('#pFriends').onclick = () => go('friends');
     $('#pName').onclick = editName;
     $('#pSuper').onclick = () => (prem ? go('settings') : openPaywall());
     const bindFold = (id, body, key) => {
@@ -3012,26 +2717,12 @@ function horseModal(id) {
   }
 
   function editName() {
-    const m = openModal(`<h2>Сменить ник</h2><p>Ник виден в профиле и в лигах. Занятый взять нельзя.</p>
+    const m = openModal(`<h2>Ваше имя</h2><p>Оно отображается в профиле и в лидерборде.</p>
       <input type="text" id="nmIn" maxlength="10" value="${esc(st().name)}" style="width:100%;margin-bottom:14px">
-      <div class="stack"><button class="btn" id="nmOk">Сохранить</button><button class="btn ghost" data-close>Отмена</button></div>`);
+      <div class="stack"><button class="btn" id="nmOk">Сохранить</button></div>`);
     const inp = $('#nmIn', m);
-    const save = async () => {
-      const v = Array.from(inp.value.trim()).slice(0, 10).join('').trim();
-      if (!v) { toast('Введите ник'); return; }
-      if (v.toLowerCase() === String(st().name || '').toLowerCase()) { closeModal(); return; }
-      const C = window.BG_CLOUD;
-      if (C && C.nameTaken) {
-        const taken = await C.nameTaken(v).catch(() => false);
-        if (taken) { toast('Этот ник уже занят'); return; }
-      }
-      st().name = v; S.save();
-      if (C && C.claimName) C.claimName(v).catch(() => {});
-      if (C && C.ping) C.ping(true).catch(() => {});
-      closeModal(); render(); toast('Ник изменён на ' + v);
-    };
+    const save = () => { const v = Array.from(inp.value.trim()).slice(0, NAME_MAX).join('').trim(); if (!v) { toast('Введите имя'); return; } st().name = v; S.save(); closeModal(); render(); };
     $('#nmOk', m).onclick = save;
-    $('[data-close]', m).onclick = closeModal;
     inp.addEventListener('keydown', e => { if (e.key === 'Enter') save(); });
   }
 
@@ -3041,13 +2732,13 @@ function horseModal(id) {
     const f = (Date.now() - S.weekStart().getTime()) / (7 * 86400000);
     return Math.max(0, Math.min(1, f));
   }
-  const LEAGUE_ALLOW = ['эрдэни', 'burmolsa', 'naraanasan'];
-  function leagueOk(name) { return LEAGUE_ALLOW.indexOf(String(name || '').toLowerCase()) >= 0; }
   function board(weekKey, league, f, playerXp) {
-    const rows = [];
-    LEAGUE_ALLOW.forEach((n, i) => {
-      if (n.toLowerCase() === String(st().name || '').toLowerCase()) return;
-      rows.push({ name: n, xp: 20 + i * 8, color: AV_COLORS[i % AV_COLORS.length], me: false, real: true });
+    const r = mulberry32(hash(weekKey + '|' + league));
+    const names = shuffle(D.botNames, r).slice(0, 14);
+    const rows = names.map((n, i) => {
+      const target = Math.round((30 + r() * 390) * (1 + league * 0.35));
+      const curve = 0.6 + r() * 1.2;
+      return { name: n, xp: Math.round(target * Math.pow(f, curve)), color: AV_COLORS[i % AV_COLORS.length], me: false };
     });
     rows.push({ name: st().name || 'Вы', xp: playerXp, me: true });
     rows.sort((a, b) => b.xp - a.xp || (a.me ? -1 : b.me ? 1 : 0));
@@ -3096,60 +2787,32 @@ function horseModal(id) {
         <div class="tm">${s.league < D.leagues.length - 1 ? `Топ-5 перейдут в ${leagueAcc(D.leagues[s.league + 1].name)} лигу` : 'Вы в высшей лиге!'}</div>
         <div class="tm" style="margin-top:4px">⏳ До конца недели: <b id="lgTime">${timeLeft()}</b></div></div>
       <div id="lbList"></div>
-      <div class="live-search"><input id="liveFind" type="search" placeholder="Найти игрока по нику" autocomplete="off"></div>
-      <div id="liveBox" class="live-box"><div class="live-h"><i class="dot"></i>Полный список людей в онлайне на данный момент<span>загрузка…</span></div></div>
-    </div>`;
+      <div id="liveBox" class="live-box"><div class="live-h"><i class="dot"></i>Живые игроки<span>загрузка…</span></div></div>
+      <p class="disclaimer">Соперники — виртуальные участники офлайн-режима. Их очки растут в течение недели, рейтинг обновляется автоматически.</p></div>`;
     drawBoard(); drawLive(true);
-    const find = $('#liveFind');
-    if (find) find.oninput = () => drawLive();
     ui.lbTimer = setInterval(() => {
       if (ui.view !== 'leagues') return;
       drawBoard(); drawLive();
       const t = $('#lgTime'); if (t) t.textContent = timeLeft();
-    }, 60000);
+    }, 15000);
   }
   function drawBoard() {
     const s = st(), box = $('#lbList');
     if (!box) return;
-    const cache = ui.liveCache || [];
-    const rows = [];
-    const seen = new Set();
-    cache.forEach(p => {
-      if (!p.name || p.me || isPurged(p)) return;
-      if (Date.now() - (p.lastSeen || 0) > 864e5 * 7) return;
-      const key = String(p.name).toLowerCase();
-      if (seen.has(key) || key === 'wistiks') return;
-      seen.add(key);
-      rows.push({ name: p.name, xp: p.weekXp || 0, color: '#1CB0F6', me: false, real: true, uid: p.uid, equip: p.equip, premium: p.premium, age: p.age, online: isLive(p) });
-    });
-    rows.sort((a, b) => b.xp - a.xp);
-    const meOwner = isOwner();
-    const ownerP = cache.find(p => String(p.name || '').toLowerCase() === 'wistiks');
+    const rows = board(S.weekKey(), s.league, weekFraction(), s.week.xp);
+    const canUp = s.league < D.leagues.length - 1, canDown = s.league > 0;
     let h = '';
-    if (ownerP || meOwner) {
-      const eq = meOwner ? (s.equip || { outfit: 'tshirt_green' }) : (ownerP && ownerP.equip || { outfit: 'tshirt_green' });
-      const av = M.svg(eq, { cls: 'mini' });
-      const nm = meOwner ? (s.name || 'wistiks') : (ownerP && ownerP.name || 'wistiks');
-      h += `<div class="lb-row ${meOwner ? 'me' : ''} owner-row"><div class="rk"><svg class="gta-star" viewBox="0 0 24 24" width="22" height="22"><path d="M12 2l2.4 7.4H22l-6 4.4 2.3 7.2L12 16.8 5.7 21l2.3-7.2-6-4.4h7.6z" fill="#FFD700" stroke="#111" stroke-width="1.2"/></svg></div><div class="av" style="background:#DDF4FF">${av}</div>
-        <div class="nm"><span class="nmt">${esc(nm)}${verifyMark(true)}</span>${tagsFor({ owner: true }, false)}</div><div class="xp">∞ XP</div></div>`;
-    }
     rows.forEach((r, i) => {
       const rank = i + 1;
+      if (rank === 6 && canUp) h += '<div class="zone up">⬆ Зона повышения</div>';
+      if (rank === rows.length - 2 && canDown) h += '<div class="zone down">⬇ Зона понижения</div>';
       const medal = rank === 1 ? '🥇' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : rank;
-      const av = M.svg(r.equip || { outfit: 'tshirt_green' }, { cls: 'mini' });
-      const dot = `<i class="lg-dot ${r.online ? 'on' : ''}" title="${r.online ? 'в сети' : 'не в сети'}"></i>`;
-      const tags = tagsFor({ premium: !!r.premium, age: r.age || 'big' }, true, true);
-      h += `<div class="lb-row real" data-uid="${esc(r.uid || '')}" data-name="${esc(r.name)}"><div class="rk ${rank <= 3 ? 'top' : ''}">${medal}</div>
-        <div class="av" style="background:${r.color}">${av}</div>
-        <div class="nm"><span class="nmt">${esc(r.name)}${dot}</span>${tags}</div><div class="xp">${fmt(r.xp)} XP</div></div>`;
+      h += `<div class="lb-row ${r.me ? 'me' : ''}"><div class="rk ${rank <= 3 ? 'top' : ''}">${medal}</div>
+        <div class="av" style="background:${r.me ? '#DDF4FF' : r.color}">${r.me ? M.svg(s.equip, { cls: 'mini' }) : esc(r.name.charAt(0))}</div>
+        <div class="nm"><span class="nmt">${esc(r.name)}${r.me ? ' (вы)' : ''}</span>${r.me ? myTags(true, true) : botTag(r.name)}</div><div class="xp">${fmt(r.xp)} XP</div></div>`;
     });
-    if (!meOwner) {
-      const av = M.svg(s.equip || { outfit: 'tshirt_green' }, { cls: 'mini' });
-      h += `<div class="lb-row me"><div class="rk">—</div><div class="av" style="background:#DDF4FF">${av}</div>
-        <div class="nm"><span class="nmt">${esc(s.name || 'Вы')} (вы)</span>${myTags(true, true)}</div><div class="xp">${fmt(s.week ? s.week.xp : 0)} XP</div></div>`;
-    }
     box.innerHTML = h;
-    box.querySelectorAll('.lb-row.real').forEach(row => { if (row.dataset.uid) row.onclick = () => lobbyMenu(row.dataset.uid, row.dataset.name); });
+    if (ui.botsDirty) { ui.botsDirty = false; S.save(); }
   }
 
   /* ───────────────── Настройки ───────────────── */
@@ -3374,7 +3037,7 @@ function horseModal(id) {
     if (sr) sr.onclick = () => { s.premium.autoRenew = true; saveReceipt(); S.save(); toast('Автопродление включено 👑'); render(); };
     $('#reset').onclick = () => confirmBox({ emoji: '⚠️', title: 'Сбросить весь прогресс?', text: 'Уроки, XP, Буузы, серия и покупки в магазине будут удалены. Это нельзя отменить.',
       ok: 'Сбросить', okClass: 'red', cancel: 'Отмена',
-      onOk: () => { A.setMusic(false); if (native) bridge('setReminder', false, 0, 0); const C = window.BG_CLOUD; if (C && C.deleteSelf) C.deleteSelf().catch(() => {}); S.reset(); ui.onbStep = 0; ui.onbName = ''; ui.tab = 'home'; go('onboarding'); toast('Прогресс сброшен'); } });
+      onOk: () => { A.setMusic(false); if (native) bridge('setReminder', false, 0, 0); S.reset(); ui.onbStep = 0; ui.onbName = ''; ui.tab = 'home'; go('onboarding'); toast('Прогресс сброшен'); } });
   }
 
   /* ───────────────── Панель разработчика ─────────────────
@@ -3429,63 +3092,7 @@ function horseModal(id) {
     if (clr) clr.onclick = () => { s.lessons = {}; S.save(); toast('📘 Все уроки сброшены'); };
   }
 
-  async function bindPayAdmin(scr) {
-    const C = window.BG_CLOUD;
-    const listEl = $('#promoList', scr);
-    const walletIn = $('#payWallet', scr);
-    const say = t => { if (listEl) listEl.textContent = t; };
-    if (!C || !C.user || !C.user() || !C.readEvent) { say('Войдите в аккаунт, чтобы сохранять кошелёк и промокоды для всех.'); return; }
-    let promos = {};
-    try {
-      const cfg = await C.readEvent('pay');
-      if (walletIn && cfg && cfg.wallet) walletIn.value = cfg.wallet;
-      promos = (await C.readEvent('promos')) || {};
-      if (promos && Object.keys(promos).length) {
-        promos = {};
-        try { await C.writeEvent('promos', promos); } catch (e) {}
-      }
-    } catch (e) { say('Не удалось прочитать оплату: ' + (e.message || '')); return; }
-    const draw = () => {
-      const keys = Object.keys(promos);
-      const builtin = Object.keys(D.promos || {});
-      const rows = builtin.map(k => `<div>${esc(k)} · в игре${promos[k] && promos[k].off ? ' · выключен' : ''}</div>`).concat(keys.filter(k => !(D.promos || {})[k]).map(k => {
-        const p = promos[k];
-        return `<div>${esc(k)} · ${p.off ? 'выключен' : (p.type === 'super' ? 'Super' : (p.type === 'discount' ? 'скидка ' + (p.amount | 0) + ' ₽' : '+' + (p.amount | 0) + ' бууз'))} <button type="button" data-promo-off="${esc(k)}">убрать</button></div>`;
-      }));
-      if (listEl) listEl.innerHTML = rows.join('') || 'Промокодов пока нет';
-      $$('[data-promo-off]', scr).forEach(b => { b.onclick = async () => {
-        const k = b.getAttribute('data-promo-off');
-        promos[k] = { off: true };
-        try { await C.writeEvent('promos', promos); draw(); toast('Промокод выключен'); }
-        catch (e) { toast(e.message || 'Не сохранилось'); }
-      }; });
-    };
-    draw();
-    const saveBtn = $('#paySave', scr);
-    if (saveBtn) saveBtn.onclick = async () => {
-      const wallet = String(walletIn.value || '').replace(/\D/g, '');
-      if (!/^41001\d{6,12}$/.test(wallet)) { toast('Номер кошелька ЮMoney начинается с 41001'); return; }
-      try {
-        await C.writeEvent('pay', { wallet, sum: D.prices.lifetime });
-        payCfgCache({ wallet, sum: D.prices.lifetime });
-        toast('Кошелёк сохранён. Оплата Super включена');
-      } catch (e) { toast(e.message || 'Не сохранилось'); }
-    };
-    const addBtn = $('#promoAdd', scr);
-    if (addBtn) addBtn.onclick = async () => {
-      const code = String($('#promoNew', scr).value || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
-      const type = $('#promoType', scr).value;
-      const amount = Math.max(0, parseInt($('#promoAmt', scr).value, 10) || 0);
-      if (code.length < 4) { toast('Код от 4 символов, латиница и цифры'); return; }
-      if (type === 'buuza' && !amount) { toast('Укажите, сколько бууз'); return; }
-      promos[code] = type === 'super' ? { type: 'super' } : { type: 'buuza', amount };
-      try { await C.writeEvent('promos', promos); $('#promoNew', scr).value = ''; draw(); toast('Промокод ' + code + ' работает'); }
-      catch (e) { toast(e.message || 'Не сохранилось'); }
-    };
-  }
-
   function renderDeveloper(scr) {
-    if (isOwner()) ui.devAuth = true;
     if (!ui.devAuth && devRemembered()) ui.devAuth = true;
     if (!ui.devAuth) { setTimeout(() => go('settings'), 0); return; }
     const s = st();
@@ -3523,13 +3130,6 @@ function horseModal(id) {
       <div class="set-group">
         <div class="set-row"><div class="lb">👑 BuryatGo Super<small>${prem ? 'Активна ' + premUntil(s.premium) : 'Выключена'}</small></div><button class="switch ${prem ? 'on' : ''}" id="devPrem" role="switch" aria-checked="${prem}"></button></div>
       </div>
-      <h2 class="sub">Оплата и промокоды</h2>
-      <div class="set-group dev-pad">
-        <div class="dev-row"><input id="payWallet" inputmode="numeric" maxlength="20" placeholder="Кошелёк ЮMoney, 41001…"><button class="btn small blue" id="paySave" type="button">Сохранить</button></div>
-        <div class="muted dock-note">Сюда приходят 500 ₽ за Super или 99 ₽ за один модуль. Пока кошелёк пустой, кнопка покупки не выдаёт.</div>
-        <div class="dev-row" style="margin-top:8px"><input id="promoNew" maxlength="24" autocapitalize="characters" placeholder="ПРОМОКОД"><select id="promoType" class="dev-sel"><option value="super">Super</option><option value="buuza">Буузы</option></select><input id="promoAmt" type="number" min="1" placeholder="Сумма" style="max-width:88px"><button class="btn small" id="promoAdd" type="button">Добавить</button></div>
-        <div id="promoList" class="muted dock-note">Загрузка промокодов…</div>
-      </div>
       <h2 class="sub">Новогодняя ночь</h2>
       <div class="set-group dev-pad">
         <div class="muted dock-note" id="nyStatus">Проверяем статус ивента…</div>
@@ -3566,7 +3166,6 @@ function horseModal(id) {
       toast(S.isPremium() ? '👑 Super включён' : 'Super выключен');
       render();
     };
-    bindPayAdmin(scr);
     $('#devBack').onclick = devClose;
     $('#devStreakSet').onclick = () => { s.streak = Math.max(0, parseInt($('#devStreak').value, 10) || 0); s.bestStreak = Math.max(s.bestStreak || 0, s.streak); S.save(); renderTop(); toast('🔥 Серия: ' + s.streak); };
     $('#devFreezeSet').onclick = () => { s.freezes = Math.max(0, Math.min(2, parseInt($('#devFreeze').value, 10) || 0)); S.save(); toast('🧊 Заморозки: ' + s.freezes); };
@@ -3758,210 +3357,80 @@ function horseModal(id) {
     } else toast('Активных покупок не найдено');
   }
 
-  let payPromo = null;
-  function clearPayPromo() {
-    payPromo = null;
-    const s = st();
-    if (s.promoOff) { s.promoOff = null; S.save(); }
-  }
-  function superPrice() {
-    const list = D.prices.lifetime;
-    const sale = D.prices.sale || list;
-    if (payPromo && payPromo.price) return { base: list, sale, off: Math.max(0, sale - payPromo.price), price: payPromo.price };
-    return { base: list, sale, off: 0, price: sale };
-  }
-  function dayLimitModal() {
-    const d = dayMods();
-    openModal(`<div class="big-emo">🌙</div><h2>На сегодня хватит</h2>
-      <p>Без Super за день можно начать только 3 новых модуля. Сегодня уже ${d.ids.length} из 3. Старые модули можно повторять. Super снимает лимит.</p>
-      <button class="btn" data-ok>Понятно</button>`, { center: true });
-    $('[data-ok]').onclick = () => closeModal();
-  }
-  function openModuleOffer(unitId) {
-    const unit = D.units.find(u => u.id === unitId);
-    if (!unit) { openPaywall(); return; }
-    const sp = superPrice();
-    const m = openModal(`<div class="big-emo">${unit.icon}</div><h2>${esc(unit.title)}</h2>
-      <p>Этот модуль можно купить отдельно или открыть все сразу в Super.</p>
-      <div class="stack">
-        <button class="btn" id="buyOne">Купить этот модуль · ${fmt(D.prices.module)} ₽</button>
-        <button class="btn gold" id="buyAll">Super навсегда · ${fmt(sp.price)} ₽ <s style="opacity:.7">${fmt(sp.base)}</s></button>
-      </div>`);
-    $('#buyOne', m).onclick = () => startPayment({ type: 'module', unitId: unit.id, title: unit.title });
-    $('#buyAll', m).onclick = () => startPayment({ type: 'super' });
-  }
-  function openPaywall(keepPromo) {
+  function openPaywall() {
     if (S.isPremium()) { toast('👑 BuryatGo Super уже активна'); return; }
-    if (!keepPromo) clearPayPromo();
-    const sp = superPrice();
-    const priceHtml = `<span class="pp"><s style="opacity:.55;font-weight:700">${fmt(sp.base)} ₽</s><br>${fmt(sp.price)} ₽<small>${sp.off ? 'со скидкой' : 'в игре'}</small></span>`;
+    const price = D.prices.lifetime;
     const m = openModal(`<div class="paywall">
       <button class="x-btn" id="pwClose" style="position:absolute;top:14px;left:14px;color:#fff" aria-label="Закрыть">✕</button>
       <div class="pw-hero"><div class="pm">${M.svg({ hat: 'malgai_gold', outfit: 'degel_gold', hand: null, acc: null }, { mood: 'happy', cls: 'wave' })}</div>
         <h1>BuryatGo <span>Super</span></h1><p>Учите бурятский без ограничений — навсегда</p></div>
       <div class="pw-feats">
-        <div class="pw-feat"><div class="fi">🔓</div><div><b>Все модули после третьего</b><br><small>Бесплатно — модули 1–3, и не больше 3 новых в день. Super снимает лимит и открывает остальные. Один модуль можно купить за ${fmt(D.prices.module)} ₽</small></div></div>
+        <div class="pw-feat"><div class="fi">🔓</div><div><b>Модули с 4 по 15 (12 модулей)</b><br><small>Бесплатно — модули 1–3. Super открывает все остальные, включая Праздники, Числа, Байкал, Чувства и Путешествие</small></div></div>
         <div class="pw-feat"><div class="fi"><img class=bz-ic src=assets/images/buuza-icon.png alt=Буузы draggable=false></div><div><b>Двойные Буузы + 1000 сразу</b><br><small>Бонус 1000 Бууз при покупке, далее ×2 за уроки и серии</small></div></div>
         <div class="pw-feat"><div class="fi">🧥</div><div><b>Праздничный дэгэл</b><br><small>Эксклюзивная одежда для Бато</small></div></div>
         <div class="pw-feat"><div class="fi">❤️</div><div><b>Поддержка языка</b><br><small>Помогаете создавать новые уроки</small></div></div>
       </div>
       <div class="plans">
-        <div class="plan on"><span class="best">Скидка</span><span class="radio"></span>
-          <span class="pn"><b>Навсегда</b><small>Было ${fmt(sp.base)} ₽</small></span>${priceHtml}</div>
+        <div class="plan on"><span class="best">Бессрочно</span><span class="radio"></span>
+          <span class="pn"><b>Навсегда</b><small>Единоразовая покупка</small></span><span class="pp">${fmt(price)} ₽<small>один раз</small></span></div>
       </div>
       <div class="pw-warn" role="alert">⚠️ <b>Внимание! Покупка является безвозвратной, денежные средства за подписку не возвращаются.</b></div>
-      <button class="btn gold" id="pwBuy" data-silent>Оплатить картой ${fmt(sp.price)} ₽</button>
-      <div class="pw-promo"><div class="dev-row"><input type="text" id="pwCode" maxlength="24" autocomplete="off" autocapitalize="characters" placeholder="Промокод" aria-label="Промокод"><button class="btn small blue" id="pwApply" type="button">Применить</button></div>
-        <p class="pw-promo-hint">${sp.off ? 'Скидка ' + fmt(sp.off) + ' ₽ уже применена. К оплате ' + fmt(sp.price) + ' ₽.' : 'Цена в посте 999 ₽. В игре сейчас ' + fmt(sp.sale) + ' ₽. За день можно пройти 3 модуля.'}</p></div>
+      <button class="btn gold" id="pwBuy" data-silent>Купить навсегда за ${fmt(price)} ₽</button>
+      <div class="pw-promo"><div class="dev-row"><input type="text" id="pwCode" maxlength="24" autocomplete="off" autocapitalize="characters" placeholder="Промокод" aria-label="Промокод"><button class="btn small blue" id="pwApply">Применить</button></div>
+        <p class="pw-promo-hint">Промокоды появляются на наших официальных страницах в Telegram или MAX</p></div>
       <div class="pw-links"><button class="link" id="pwRestore">Восстановить покупки</button></div>
-      <p class="pw-legal">Оплачивая, вы соглашаетесь с <a href="offer.html" target="_blank">публичной офертой</a>. Доступ предоставляется после подтверждения оплаты. Возврат не производится после предоставления доступа.</p>
+      <p class="pw-legal">Демо-версия: деньги не списываются. В релизной версии оплата проходит через Google Play. Это разовая покупка без автопродления: Super остаётся с вами навсегда.</p>
     </div>`, { full: true });
-    $('#pwClose', m).onclick = () => { clearPayPromo(); closeModal(); };
+    $('#pwClose', m).onclick = () => closeModal();
     $('#pwRestore', m).onclick = restorePurchases;
-    $('#pwBuy', m).onclick = () => startPayment({ type: 'super' });
+    $('#pwBuy', m).onclick = () => purchase('lifetime');
     const inp = $('#pwCode', m);
     $('#pwApply', m).onclick = () => applyPromo(inp.value);
-    inp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); applyPromo(inp.value); } };
+    inp.onkeydown = e => { if (e.key === 'Enter') applyPromo(inp.value); };
   }
 
-  const PAY_KEY = 'bg_pay_pending';
-  function payCfgCache(v) {
-    if (v) { try { localStorage.setItem('bg_pay_cfg', JSON.stringify(v)); } catch (e) {} return v; }
-    try { return JSON.parse(localStorage.getItem('bg_pay_cfg') || 'null'); } catch (e) { return null; }
-  }
-  async function loadPayCfg() {
-    const C = window.BG_CLOUD;
-    if (C && C.user && C.user() && C.readEvent) {
-      try {
-        const v = await C.readEvent('pay');
-        if (v && typeof v === 'object') return payCfgCache(v);
-      } catch (e) {}
-    }
-    return payCfgCache();
-  }
-  async function loadCloudPromos() {
-    const C = window.BG_CLOUD;
-    if (!C || !C.user || !C.user() || !C.readEvent) return {};
-    try {
-      const v = await C.readEvent('promos');
-      return v && typeof v === 'object' ? v : {};
-    } catch (e) { return {}; }
-  }
-  function grantSuper(via) {
-    const s = st();
-    const bonus = via === 'promo' ? 0 : 1000;
-    s.premium = { plan: 'lifetime', since: S.today(), until: LIFETIME_UNTIL, autoRenew: false, via: via || 'pay' };
-    s.promoOff = null;
-    if (bonus) { s.buzzy += bonus; s.buzzyEarned += bonus; }
-    saveReceipt(); S.save(); renderTop();
-    const ok = openModal(`<div class="r-m jump" style="width:140px;margin:0 auto">${M.svg({ hat: 'malgai_gold', outfit: 'degel_gold', hand: null, acc: null }, { mood: 'happy', cls: 'wave' })}</div>
-      <h2>Добро пожаловать в Super! 👑</h2>
-      <p>Все модули открыты навсегда. Баярлаа!</p>
-      ${bonus ? `<div class="bonus-pill"><img class=bz-ic src=assets/images/buuza-icon.png alt=Буузы draggable=false> +${bonus} ${plural(bonus, ['Бууза', 'Буузы', 'Бууз'])} на счёт</div>` : ''}
-      <button class="btn gold" data-ok>${(horseState().owned.length || horseState().freeUsed) ? 'Начать учиться' : '🐎 Выбрать коня'}</button>`, { center: true, onClose: () => { if (ui.view !== 'lesson') render(); } });
-    sfx('complete'); if (bonus) setTimeout(() => sfx('coin'), 450); haptic('success'); confetti();
-    $('[data-ok]', ok).onclick = () => { if (horseState().owned.length || horseState().freeUsed) closeModal(); else horsePicker(() => { if (ui.view !== 'lesson') render(); }); };
-  }
-  const DEFAULT_WALLET = '4100119699648605';
-  async function startPayment(kind) {
-    kind = kind || { type: 'super' };
-    const C = window.BG_CLOUD;
-    if (!C || !C.user || !C.user()) { toast('Войдите в аккаунт'); return; }
-    // Пока ЮKassa не подключена — используем старую форму
-    const cfg = await loadPayCfg();
-    const wallet = String((cfg && cfg.wallet) || DEFAULT_WALLET).replace(/\D/g, '');
-    if (!/^41001\d{6,12}$/.test(wallet)) {
-      haptic('error');
-      toast('Оплата ещё не подключена');
-      return;
-    }
-    const sum = kind.type === 'module' ? D.prices.module : superPrice().price;
-    const label = 'BG' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
-    const title = kind.type === 'module' ? ('Модуль: ' + (kind.title || '')) : 'BuryatGo Super';
-    try { localStorage.setItem(PAY_KEY, JSON.stringify({ label, at: Date.now(), sum, kind: kind.type, unitId: kind.unitId || '' })); } catch (e) {}
-    const back = 'https://w1stiks.github.io/buryatgo-site/?paysuper=' + encodeURIComponent(label);
-    const form = document.createElement('form');
-    form.method = 'POST';
-    form.action = 'https://yoomoney.ru/quickpay/confirm.xml';
-    form.acceptCharset = 'UTF-8';
-    const fields = { receiver: wallet, 'quickpay-form': 'donate', paymentType: 'AC', targets: title, sum: sum + '.00', label, successURL: back };
-    Object.keys(fields).forEach(k => {
-      const inp = document.createElement('input');
-      inp.type = 'hidden'; inp.name = k; inp.value = fields[k];
-      form.appendChild(inp);
-    });
-    document.body.appendChild(form);
-    form.submit();
-  }
-  function grantModule(unitId) {
-    const unit = D.units.find(u => u.id === unitId);
-    const s = st();
-    if (!Array.isArray(s.boughtModules)) s.boughtModules = [];
-    if (s.boughtModules.indexOf(unitId) < 0) s.boughtModules.push(unitId);
-    S.save();
-    closeModal();
-    sfx('complete'); haptic('success'); confetti();
-    toast('🔓 Модуль открыт: ' + (unit ? unit.title : ''));
-    render();
-  }
-  function consumePayReturn() {
-    let label = '';
-    try { label = new URLSearchParams(location.search).get('paysuper') || ''; } catch (e) {}
-    if (!label) return;
-    try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) {}
-    let pending = null;
-    try { pending = JSON.parse(localStorage.getItem(PAY_KEY) || 'null'); } catch (e) {}
-    try { localStorage.removeItem(PAY_KEY); } catch (e) {}
-    if (!pending || pending.label !== label || Date.now() - pending.at > 45 * 60 * 1000) {
-      toast('Оплата не подтвердилась. Если деньги списались, напишите в Telegram');
-      return;
-    }
-    if (pending.kind === 'module' && pending.unitId) {
-      if (hasModule(D.units.find(u => u.id === pending.unitId) || { id: pending.unitId, superOnly: true })) {
-        toast('Этот модуль уже открыт'); return;
-      }
-      grantModule(pending.unitId);
-      return;
-    }
-    if (S.isPremium()) { toast('👑 Super уже активна'); return; }
-    grantSuper('pay');
-  }
-
-  async function applyPromo(raw) {
-    const code = String(raw || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  /* v1.11: промокоды (список в data.js → promos). Один код — один раз на аккаунт */
+  function applyPromo(raw) {
+    const code = String(raw || '').toUpperCase().replace(/\s+/g, '');
     if (!code) { toast('Введите промокод'); return; }
-    const p = (D.promos || {})[code];
-    const s = st();
+    const p = (D.promos || {})[code], s = st();
     if (!Array.isArray(s.usedPromos)) s.usedPromos = [];
     if (!p) { haptic('error'); sfx('wrong'); toast('❌ Промокод не найден'); return; }
-    if (s.usedPromos.indexOf(code) >= 0 && p.type !== 'discount') { haptic('error'); toast('Этот промокод уже использован'); return; }
-    if (s.usedPromos.indexOf(code) < 0) s.usedPromos.push(code);
-    if (p.type === 'discount') {
-      const fixed = Math.max(1, p.price | 0);
-      if (!fixed) { toast('❌ Промокод не найден'); return; }
-      payPromo = { code, price: fixed };
-      sfx('coin'); haptic('success');
-      toast('Скидка только в этом окне. К оплате ' + fmt(fixed) + ' ₽');
-      closeModal();
-      openPaywall(true);
-      return;
-    }
+    if (s.usedPromos.indexOf(code) >= 0) { haptic('error'); toast('Этот промокод уже использован'); return; }
+    s.usedPromos.push(code);
     if (p.type === 'super') {
-      if (S.isPremium()) { s.usedPromos.pop(); toast('👑 Super уже активна'); return; }
-      S.save();
-      closeModal();
-      grantSuper('promo');
-      toast('👑 Промокод активирован: Super навсегда!');
+      s.premium = { plan: 'lifetime', since: S.today(), until: LIFETIME_UNTIL, autoRenew: false, promo: code };
+      saveReceipt(); S.save(); renderTop();
+      sfx('complete'); haptic('success'); confetti();
+      closeModal(); toast('👑 Промокод активирован: Super навсегда!'); render();
     } else {
       const a = Math.max(0, p.amount | 0);
-      if (!a) { s.usedPromos.pop(); toast('❌ Промокод не найден'); return; }
       s.buzzy += a; s.buzzyEarned += a; S.save(); renderTop();
       sfx('coin'); haptic('success'); confetti();
       toast('🎁 Промокод активирован: +' + a + ' ' + BZI);
     }
   }
 
-  function purchase() { startPayment(); }
+  function purchase(plan) {
+    sfx('pop');
+    const m = openModal(`<div class="spinner"></div><h2>Обработка платежа…</h2><p>Пожалуйста, не закрывайте приложение</p>`, { center: true, locked: true });
+    setTimeout(() => {
+      const s = st();
+      s.premium = { plan: 'lifetime', since: S.today(), until: LIFETIME_UNTIL, autoRenew: false };
+      const bonus = 1000;
+      s.buzzy += bonus; s.buzzyEarned += bonus;
+      saveReceipt(); S.save(); renderTop();
+      if (!modalOpen()) return;
+      const ok = openModal(`<div class="r-m jump" style="width:140px;margin:0 auto">${M.svg({ hat: 'malgai_gold', outfit: 'degel_gold', hand: null, acc: null }, { mood: 'happy', cls: 'wave' })}</div>
+        <h2>Добро пожаловать в Super! 👑</h2>
+        <p>Все модули открыты навсегда. Баярлаа!</p>
+        <div class="bonus-pill"><img class=bz-ic src=assets/images/buuza-icon.png alt=Буузы draggable=false> +${bonus} ${plural(bonus, ['Бууза', 'Буузы', 'Бууз'])} на счёт</div>
+        <button class="btn gold" data-ok>${(horseState().owned.length || horseState().freeUsed) ? 'Начать учиться' : '🐎 Выбрать коня'}</button>`, { center: true, onClose: () => { if (ui.view !== 'lesson') render(); } });
+      sfx('complete'); setTimeout(() => sfx('coin'), 450); haptic('success'); confetti();
+      $('[data-ok]', ok).onclick = () => { if (horseState().owned.length || horseState().freeUsed) closeModal(); else horsePicker(() => { if (ui.view !== 'lesson') render(); }); };
+    }, 1600);
+    return m;
+  }
 
   /* ───────────────── Онбординг ───────────────── */
   function renderOnboarding(scr) {
@@ -4020,10 +3489,6 @@ function horseModal(id) {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)) { err('Введите почту'); haptic('error'); return; }
     if (pass.length < 6) { err('Пароль — минимум 6 символов'); haptic('error'); return; }
     const C = window.BG_CLOUD, s = st();
-    if (C && C.nameTaken) {
-      const taken = await C.nameTaken(login);
-      if (taken) { err('Этот ник уже занят'); haptic('error'); return; }
-    }
     s.email = mail; s.hero = 'bato'; s.name = login.slice(0, 10);
     ui.onbName = s.name;
     const btn = $('#onbNext');
@@ -4031,7 +3496,6 @@ function horseModal(id) {
     try {
       if (!C || !C.configured()) throw new Error('Облако не подключено');
       await C.signUp(login, pass);
-      if (C.claimName) C.claimName(login).catch(() => {});
       err('');
       ui.onbStep = 1;
       haptic('success');
@@ -4059,77 +3523,9 @@ function horseModal(id) {
     s.onboarded = true;
     S.save();
     sfx('complete'); confetti();
-    tutorialAsk();
-  }
-
-  function tutorialAsk() {
-    openModal(`<div class="modal-body" style="text-align:center">
-      <div style="font-size:42px">🎓</div>
-      <h2 style="margin:8px 0">Пройти обучение?</h2>
-      <p style="color:#B8D4FF">Покажу уроки, магазин, модули, как добыть ёлку, где донат и промокоды. Можно пропустить.</p>
-      <div class="stack" style="margin-top:14px">
-        <button class="btn" id="tutYes">Да, показать всё</button>
-        <button class="btn ghost" id="tutNo">Нет, я сам разберусь</button>
-      </div>
-    </div>`, { locked: true });
-    $('#tutYes').onclick = () => { closeModal(); startTutorial(); };
-    $('#tutNo').onclick = () => { closeModal(); finishTutorial(true); };
-  }
-  function startTutorial() {
-    const s = st();
-    s.tutorial = { on: true, step: 0, lesson: false };
-    S.save();
     ui.tab = 'home';
     go('home');
-    setTimeout(tutorialModal, 300);
-  }
-  function finishTutorial(skipped) {
-    const s = st();
-    s.tutorial = { on: false, done: true, skipped: !!skipped };
-    S.save();
-    ui.tab = 'home';
-    go('home');
-    toast(skipped ? 'Обучение пропущено' : '🎓 Обучение пройдено!');
-  }
-  const TUT_STEPS = [
-    { t: 'Шаг 1 · Урок', d: 'Пройди первый урок до конца. Так устроены все задания.', btn: 'Начать урок', act: 'lesson' },
-    { t: 'Шаг 2 · Магазин', d: 'Открой магазин и зайди в «Одежду». Купленное надевается само.', btn: 'Открыть магазин', act: 'shop' },
-    { t: 'Шаг 3 · Модули', d: 'На главной 15 модулей. Первые 3 бесплатно, дальше Super. Следующий открывается после предыдущего.', btn: 'К модулям', act: 'modules' },
-    { t: 'Шаг 4 · Ёлка', d: 'Ёлка не продаётся. Топор в «В руку» за 50 бууз → в руку → сядь на коня. Шанс 50% попасть в лес и срубить.', btn: 'К топору', act: 'tree' },
-    { t: 'Шаг 5 · Super', d: 'Super открывает все модули и даёт ×2 бууз. Кнопка в шапке.', btn: 'Открыть Super', act: 'super' },
-    { t: 'Шаг 6 · Промокод', d: 'В окне Super есть поле промокода. Введи HAGAS — цена упадёт. При выходе сбросится.', btn: 'К промокоду', act: 'promo' }
-  ];
-  function tutorialModal() {
-    const s = st();
-    if (!s.tutorial || !s.tutorial.on) return;
-    const i = s.tutorial.step || 0;
-    if (i >= TUT_STEPS.length) { finishTutorial(false); return; }
-    const step = TUT_STEPS[i];
-    openModal(`<div class="modal-body" style="text-align:center">
-      <div style="font-size:13px;color:#B8D4FF;font-weight:800">${i + 1} / ${TUT_STEPS.length}</div>
-      <h2 style="margin:6px 0">${step.t}</h2>
-      <p style="color:#B8D4FF">${step.d}</p>
-      <div class="stack" style="margin-top:14px">
-        <button class="btn" id="tutGo">${step.btn}</button>
-        <button class="btn ghost" id="tutDone">Я сделал, дальше</button>
-        <button class="btn ghost" id="tutSkip">Пропустить</button>
-      </div>
-    </div>`, { locked: true });
-    $('#tutGo').onclick = () => {
-      closeModal();
-      if (step.act === 'lesson') startLesson(0);
-      else if (step.act === 'shop') { ui.tab = 'shop'; ui.shopSlot = 'outfit'; go('shop'); setTimeout(tutorialHint, 500); }
-      else if (step.act === 'modules') { ui.tab = 'home'; go('home'); setTimeout(tutorialHint, 500); }
-      else if (step.act === 'tree') { ui.tab = 'shop'; ui.shopSlot = 'hand'; go('shop'); setTimeout(tutorialHint, 500); }
-      else if (step.act === 'super' || step.act === 'promo') openPaywall();
-    };
-    $('#tutDone').onclick = () => { s.tutorial.step = i + 1; S.save(); closeModal(); tutorialModal(); };
-    $('#tutSkip').onclick = () => { closeModal(); finishTutorial(true); };
-  }
-  function tutorialHint() {
-    const s = st(); if (!s.tutorial || !s.tutorial.on) return;
-    const i = s.tutorial.step || 0, step = TUT_STEPS[i]; if (!step) return;
-    toast('🎓 ' + step.t + ' — сделай и нажми «Я сделал»');
+    toast('Сайн байна, ' + esc(s.name) + '! Начнём с первого урока 👋');
   }
 
   /* ───────────────── Кнопка «Назад» и жизненный цикл ───────────────── */
@@ -4154,15 +3550,6 @@ function horseModal(id) {
     return false;
   };
 
-  window.BG_GIFT = function () {
-    const s = st();
-    if (s.wardrobeGift) return;
-    s.wardrobeGift = true;
-    const n = 100 + Math.floor(Math.random() * 251);
-    s.buzzy += n; s.buzzyEarned += n; S.save();
-    sfx('coin'); confetti();
-    toast('🎁 В шкафу подарок! +' + n + ' бууз');
-  };
   window.BG = {
     onPause() { try { A.pauseAll(); } catch (e) {} S.save(); },
     onResume() {
@@ -4581,10 +3968,6 @@ function horseModal(id) {
     processWeek();
     if (st().hero === 'narana') { st().hero = 'bato'; S.save(); }
     if (st().admin && !devRemembered()) { st().admin = false; S.save(); }
-    if (st().pendingInvite || st().lobby) { st().pendingInvite = null; st().lobby = null; S.save(); }
-    const leaveLobby = () => { if (!st().lobby && !st().pendingInvite) return; st().lobby = null; st().pendingInvite = null; S.save(); const C = window.BG_CLOUD; if (C && C.ping) C.ping(true).catch(() => {}); };
-    window.addEventListener('pagehide', leaveLobby);
-    window.addEventListener('beforeunload', leaveLobby);
     const horseGift = grantModuleHorse();
     const sr = S.checkStreak();
     applyReminder();
@@ -4594,15 +3977,13 @@ function horseModal(id) {
     setTimeout(() => { if (st().onboarded && !st().age && !modalOpen()) ageModal(() => render(), true); }, 1900);
     ui.tab = 'home';
     render();
-    setTimeout(consumePayReturn, 900);
-    setTimeout(resumeLesson, 1200);
     document.addEventListener('fullscreenchange', syncFs);
     document.addEventListener('visibilitychange', () => {
       document.body.classList.toggle('is-hidden', document.hidden);
       if (!document.hidden) nyPoll();
     });
     setTimeout(nyPoll, 150);
-    setInterval(() => { if (!document.hidden) nyPoll(); }, 15000);
+    setInterval(() => { if (!document.hidden) nyPoll(); }, 200);
     setTimeout(enforceBan, 1600);
     setInterval(() => { if (!document.hidden) enforceBan(); }, 3000);
 
