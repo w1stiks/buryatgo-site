@@ -1,7 +1,7 @@
 /* BuryatGo — логика приложения: навигация, уроки, магазин, профиль, лиги, настройки, paywall */
 (function () {
   'use strict';
-  const APP_VERSION = 'BETA 1.12.0';
+  const APP_VERSION = 'BETA 1.12.1';
   window.BG_APP_VERSION = APP_VERSION;
 
   // Global lesson swipe-down lock
@@ -1914,7 +1914,7 @@
     if (!force && liveCache.list && Date.now() - liveCache.t < 30000) return Promise.resolve(liveCache);
     return BG_CLOUD.ping(true).catch(() => {}).then(() => BG_CLOUD.livePlayers())
       .then(res => { liveCache = { t: Date.now(), list: res.players || [], err: '' }; return liveCache; })
-      .catch(e => { liveCache = { t: Date.now(), list: null, err: (e && e.code) || 'ERR' }; return liveCache; });
+      .catch(e => { const code = (e && e.code) || 'ERR'; liveCache = { t: Date.now(), list: liveCache.list || [], err: code }; return liveCache; });
   }
   function liveNote(err) {
     if (err === 'off') return 'Облако не подключено — счётчик игроков недоступен.';
@@ -1970,12 +1970,14 @@
     if (del) del.onclick = () => ownerDelete(uid, name);
   }
   const purgedUids = new Set();
+  const purgedNames = new Set();
   function loadPurged() {
     const C = window.BG_CLOUD;
     if (!C || !C.readPurged) return;
     C.readPurged().then(list => { (list || []).forEach(u => purgedUids.add(u)); if (ui.liveCache) drawBoard(); }).catch(() => {});
   }
   setTimeout(loadPurged, 1500);
+  function isPurged(p) { return purgedUids.has(p.uid) || purgedNames.has(String(p.name || '').toLowerCase()); }
   function ownerDelete(uid, name) {
     confirmBox({ emoji: '⚠️', title: 'Удалить ' + name + '?', text: 'Аккаунт исчезнет из лиг навсегда, ник станет свободен.',
       ok: 'Удалить', okClass: 'red', cancel: 'Отмена',
@@ -1983,9 +1985,10 @@
         const C = window.BG_CLOUD;
         if (!C || !C.purgeAccount) { toast('Облако недоступно'); return; }
         purgedUids.add(uid);
+        purgedNames.add(String(name || '').toLowerCase());
         C.purgeAccount(uid).then(() => {
           if (C.freeName) C.freeName(name).catch(() => {});
-          ui.liveCache = (ui.liveCache || []).filter(p => p.uid !== uid && !purgedUids.has(p.uid));
+          ui.liveCache = (ui.liveCache || []).filter(p => !isPurged(p));
           closeModal();
           drawBoard();
           toast(name + ' удалён. Ник свободен.');
@@ -2013,7 +2016,7 @@
     const C = window.BG_CLOUD; if (!C || !C.livePlayers) return;
     C.livePlayers().then(res => {
       const list = res.players || [];
-      ui.liveCache = list.filter(p => !purgedUids.has(p.uid));
+      ui.liveCache = list.filter(p => !isPurged(p));
       if (st().lobby) { refreshLobby(list); return; }
       if (modalOpen()) return;
       const meUid = C.uid ? C.uid() : '';
@@ -3111,7 +3114,7 @@ function horseModal(id) {
     const rows = [];
     const seen = new Set();
     cache.forEach(p => {
-      if (!p.name || p.me || purgedUids.has(p.uid)) return;
+      if (!p.name || p.me || isPurged(p)) return;
       if (Date.now() - (p.lastSeen || 0) > 864e5 * 3) return;
       const key = String(p.name).toLowerCase();
       if (seen.has(key) || key === 'wistiks') return;
