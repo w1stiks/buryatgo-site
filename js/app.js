@@ -1,7 +1,7 @@
 /* BuryatGo — логика приложения: навигация, уроки, магазин, профиль, лиги, настройки, paywall */
 (function () {
   'use strict';
-  const APP_VERSION = 'BETA 1.12.4';
+  const APP_VERSION = 'BETA 1.12.5';
   window.BG_APP_VERSION = APP_VERSION;
 
   // Global lesson swipe-down lock
@@ -3862,10 +3862,11 @@ function horseModal(id) {
     sfx('complete'); if (bonus) setTimeout(() => sfx('coin'), 450); haptic('success'); confetti();
     $('[data-ok]', ok).onclick = () => { if (horseState().owned.length || horseState().freeUsed) closeModal(); else horsePicker(() => { if (ui.view !== 'lesson') render(); }); };
   }
+  const DEFAULT_WALLET = '4100119699648605';
   async function startPayment(kind) {
     kind = kind || { type: 'super' };
     const cfg = await loadPayCfg();
-    const wallet = String((cfg && cfg.wallet) || '').replace(/\D/g, '');
+    const wallet = String((cfg && cfg.wallet) || DEFAULT_WALLET).replace(/\D/g, '');
     const sum = kind.type === 'module' ? D.prices.module : superPrice().price;
     if (!/^41001\d{6,12}$/.test(wallet)) {
       haptic('error');
