@@ -1,7 +1,7 @@
 /* BuryatGo — логика приложения: навигация, уроки, магазин, профиль, лиги, настройки, paywall */
 (function () {
   'use strict';
-  const APP_VERSION = 'BETA 1.12.7';
+  const APP_VERSION = 'BETA 1.12.8';
   window.BG_APP_VERSION = APP_VERSION;
 
   // Global lesson swipe-down lock
@@ -3865,14 +3865,17 @@ function horseModal(id) {
   const DEFAULT_WALLET = '4100119699648605';
   async function startPayment(kind) {
     kind = kind || { type: 'super' };
+    const C = window.BG_CLOUD;
+    if (!C || !C.user || !C.user()) { toast('Войдите в аккаунт'); return; }
+    // Пока ЮKassa не подключена — используем старую форму
     const cfg = await loadPayCfg();
     const wallet = String((cfg && cfg.wallet) || DEFAULT_WALLET).replace(/\D/g, '');
-    const sum = kind.type === 'module' ? D.prices.module : superPrice().price;
     if (!/^41001\d{6,12}$/.test(wallet)) {
       haptic('error');
-      toast('Оплата ещё не подключена. Можно ввести промокод');
+      toast('Оплата ещё не подключена');
       return;
     }
+    const sum = kind.type === 'module' ? D.prices.module : superPrice().price;
     const label = 'BG' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
     const title = kind.type === 'module' ? ('Модуль: ' + (kind.title || '')) : 'BuryatGo Super';
     try { localStorage.setItem(PAY_KEY, JSON.stringify({ label, at: Date.now(), sum, kind: kind.type, unitId: kind.unitId || '' })); } catch (e) {}
