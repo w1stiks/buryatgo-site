@@ -1,7 +1,7 @@
 /* BuryatGo — логика приложения: навигация, уроки, магазин, профиль, лиги, настройки, paywall */
 (function () {
   'use strict';
-  const APP_VERSION = 'BETA 1.12.3';
+  const APP_VERSION = 'BETA 1.12.4';
   window.BG_APP_VERSION = APP_VERSION;
 
   // Global lesson swipe-down lock
@@ -1919,7 +1919,7 @@
   function liveNote(err) {
     if (err === 'off') return 'Облако не подключено — счётчик игроков недоступен.';
     if (err === 'NO_SESSION') return 'Войдите в аккаунт (Профиль → Аккаунт), чтобы видеть, кто сейчас играет.';
-    if (err === 'PERMISSION_DENIED') return 'Firebase закрыл список игроков. В Firestore → Правила для presence поставьте: allow read: if request.auth != null; allow write: if request.auth.uid == uid;';
+    if (err === 'RESOURCE_EXHAUSTED') return 'Квота Firebase исчерпана. Подожди несколько минут или обнови план в консоли Firebase.';
     return 'Не удалось загрузить список игроков (' + (err || 'сеть') + '). Проверьте интернет и правила Firestore.';
   }
   function drawLive(force) {
@@ -2186,7 +2186,7 @@
     box.innerHTML = arr.map(m => `<div class="lb-msg"><b>${esc(m.name)}:</b> ${esc(m.text)}</div>`).join('') || '<div class="lb-msg muted">Пока тихо…</div>';
     box.scrollTop = box.scrollHeight;
   }
-  setInterval(checkInvite, 2000);
+  setInterval(checkInvite, 20000);
   function devPlayersFetch() {
     return Promise.all([S.fetchPlayers(), liveFetch(true)]).then(([loc, c]) => (c.list ? { source: 'cloud', players: c.list } : Object.assign({ cloudErr: c.err }, loc)));
   }
@@ -3106,7 +3106,7 @@ function horseModal(id) {
       if (ui.view !== 'leagues') return;
       drawBoard(); drawLive();
       const t = $('#lgTime'); if (t) t.textContent = timeLeft();
-    }, 15000);
+    }, 60000);
   }
   function drawBoard() {
     const s = st(), box = $('#lbList');
@@ -4598,7 +4598,7 @@ function horseModal(id) {
       if (!document.hidden) nyPoll();
     });
     setTimeout(nyPoll, 150);
-    setInterval(() => { if (!document.hidden) nyPoll(); }, 200);
+    setInterval(() => { if (!document.hidden) nyPoll(); }, 15000);
     setTimeout(enforceBan, 1600);
     setInterval(() => { if (!document.hidden) enforceBan(); }, 3000);
 
