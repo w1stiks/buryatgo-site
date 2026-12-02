@@ -1,7 +1,7 @@
 /* BuryatGo — логика приложения: навигация, уроки, магазин, профиль, лиги, настройки, paywall */
 (function () {
   'use strict';
-  const APP_VERSION = 'BETA 1.12.2';
+  const APP_VERSION = 'BETA 1.12.3';
   window.BG_APP_VERSION = APP_VERSION;
 
   // Global lesson swipe-down lock
@@ -1914,12 +1914,13 @@
     if (!force && liveCache.list && Date.now() - liveCache.t < 30000) return Promise.resolve(liveCache);
     return BG_CLOUD.ping(true).catch(() => {}).then(() => BG_CLOUD.livePlayers())
       .then(res => { liveCache = { t: Date.now(), list: res.players || [], err: '' }; return liveCache; })
-      .catch(e => { const code = (e && e.code) || 'ERR'; liveCache = { t: Date.now(), list: liveCache.list || [], err: code }; return liveCache; });
+      .catch(e => { const code = (e && e.code) || 'ERR'; if (!liveCache.list) liveCache = { t: Date.now(), list: null, err: code }; else liveCache.err = code; return liveCache; });
   }
   function liveNote(err) {
     if (err === 'off') return 'Облако не подключено — счётчик игроков недоступен.';
     if (err === 'NO_SESSION') return 'Войдите в аккаунт (Профиль → Аккаунт), чтобы видеть, кто сейчас играет.';
-    return 'Не удалось загрузить список игроков. Проверьте интернет.';
+    if (err === 'PERMISSION_DENIED') return 'Firebase закрыл список игроков. В Firestore → Правила для presence поставьте: allow read: if request.auth != null; allow write: if request.auth.uid == uid;';
+    return 'Не удалось загрузить список игроков (' + (err || 'сеть') + '). Проверьте интернет и правила Firestore.';
   }
   function drawLive(force) {
     if (!$('#liveBox')) return;
