@@ -1,7 +1,7 @@
 /* BuryatGo — логика приложения: навигация, уроки, магазин, профиль, лиги, настройки, paywall */
 (function () {
   'use strict';
-  const APP_VERSION = 'BETA 1.12.8';
+  const APP_VERSION = 'BETA 1.12.9';
   window.BG_APP_VERSION = APP_VERSION;
 
   // Global lesson swipe-down lock
@@ -3229,11 +3229,26 @@ function horseModal(id) {
         <p class="cloud-err" id="cErr"></p>
         <div class="stack"><button class="btn" id="cGo" type="submit">${label}</button>
         <button class="btn ghost dark" id="cSwitch" type="button">${isIn ? 'Нет аккаунта? Регистрация' : 'Уже есть аккаунт? Войти'}</button>
+        <button class="btn ghost dark" id="cGuest" type="button">Войти как гость</button>
         <button class="btn ghost dark" id="cClose" type="button">Закрыть</button></div>
       </form>`, { center: true });
     const err = t => { $('#cErr', m).textContent = t || ''; };
     $('#cClose', m).onclick = closeModal;
     $('#cSwitch', m).onclick = () => cloudModal(isIn ? 'up' : 'in');
+    $('#cGuest', m).onclick = () => {
+      closeModal();
+      const s = st();
+      if (!s.onboarded) {
+        s.name = 'Гость';
+        s.age = 'big';
+        s.settings = s.settings || {};
+        s.settings.dailyGoal = 20;
+        s.onboarded = true;
+        S.save();
+      }
+      toast('Вы вошли как гость');
+      go('home');
+    };
     const btn = $('#cGo', m);
     $('#cForm', m).onsubmit = async ev => {
       ev.preventDefault();
@@ -3970,7 +3985,7 @@ function horseModal(id) {
     if (step === 0) {
       st().hero = 'bato';
       body = `<div class="om jump">${M.svg({ hat: 'malgai_blue', outfit: 'degel_blue', hand: null, acc: null }, { mood: 'happy', cls: 'wave' })}</div>
-        <h1>Амар мэндэ!</h1><p>Чтобы получить новогодние подарки, нужен свой аккаунт. Гостевой вход отключён.</p>
+        <h1>Амар мэндэ!</h1><p>Я Бато. Можно зарегистрироваться или сразу войти как гость — без логина и имени.</p>
         <form class="cloud-form" id="onbForm" autocomplete="on">
           <input class="cloud-in" id="onbLogin" name="username" placeholder="Логин (латиница, 3–20)" maxlength="20" autocapitalize="none" autocomplete="username" value="${esc(ui.onbLogin || '')}">
           <input class="cloud-in" id="onbMail" name="email" type="email" placeholder="Почта" maxlength="80" autocomplete="email" value="${esc(ui.onbMail || '')}">
