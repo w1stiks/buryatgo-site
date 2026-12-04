@@ -4009,6 +4009,18 @@ function horseModal(id) {
     const loginBtn = $('#onbLoginBtn', scr);
     if (loginBtn) loginBtn.onclick = () => cloudModal('in');
     $('#onbNext', scr).onclick = onbNext;
+    const guestBtn = $('#onbGuest', scr);
+    if (guestBtn) guestBtn.onclick = () => {
+      const s = st();
+      s.name = 'Гость';
+      s.age = 'big';
+      s.settings = s.settings || {};
+      s.settings.dailyGoal = 20;
+      s.onboarded = true;
+      S.save();
+      toast('Вы вошли как гость');
+      go('home');
+    };
   }
   async function onbRegister() {
     const login = ($('#onbLogin') && $('#onbLogin').value || '').trim();
