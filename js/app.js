@@ -3978,7 +3978,7 @@ function horseModal(id) {
           <p class="cloud-err" id="onbErr"></p>
         </form>
         <div class="grow"></div>
-        <div class="stack"><button class="btn" id="onbNext">Зарегистрироваться</button>${window.BG_CLOUD && BG_CLOUD.configured() ? '<button class="btn ghost" id="onbLoginBtn" type="button">У меня уже есть аккаунт</button>' : ''}</div>`;
+        <div class="stack"><button class="btn" id="onbNext">Зарегистрироваться</button><button class="btn ghost" id="onbGuest">Войти как гость</button>${window.BG_CLOUD && BG_CLOUD.configured() ? '<button class="btn ghost" id="onbLoginBtn" type="button">У меня уже есть аккаунт</button>' : ''}</div>`;
     } else if (step === 1) {
       body = `<div class="om">${M.svg(st().equip, { mood: 'happy', cls: 'static' })}</div>
         <h1>Как вас зовут?</h1><p>Имя будет в профиле и в таблице лиги.</p>
