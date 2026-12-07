@@ -54,16 +54,18 @@ body {
 }
 .form input::placeholder { color: #7A9BC8; }
 .btn {
-  padding: 12px 16px; border-radius: 12px; border: none; background: #0088FF; color: #fff;
-  font-weight: 700; font-size: 14px; cursor: pointer; white-space: nowrap;
+  display: block; padding: 12px 16px; border-radius: 12px; border: none; background: #0088FF; color: #fff;
+  font-weight: 700; font-size: 14px; cursor: pointer; text-align: center; text-decoration: none;
 }
 .btn:active { transform: scale(0.97); }
+.btn.ghost { background: #193F85; }
 .link-box { margin-top: 10px; padding: 10px; background: rgba(0,0,0,0.25); border-radius: 10px; font-size: 13px; word-break: break-all; color: #B8D4FF; }
 .share-btns { display: flex; gap: 8px; margin-top: 8px; }
 .share-btns .btn { flex: 1; }
 .note { text-align: center; font-size: 12px; color: #7A9BC8; margin-top: 12px; }
 .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: #193F85; color: #fff; padding: 10px 16px; border-radius: 12px; font-size: 14px; z-index: 10; display: none; }
 .toast.show { display: block; }
+#checkMsg { margin-top: 10px; font-size: 13px; color: #B8D4FF; min-height: 1.2em; }
 </style>
 </head>
 <body>
@@ -75,23 +77,24 @@ body {
   </div>
 
   <div class="card" id="nameCard">
-    <h3>Как тебя зовут?</h3>
-    <p style="margin-bottom:8px">Введи имя, чтобы получить свою ссылку для друзей</p>
+    <h3 id="nameTitle">Как тебя зовут?</h3>
+    <p style="margin-bottom:8px" id="nameHint">Имя нужно, чтобы выдать твою ссылку. Друзья по ней тоже вводят имя и подтверждают подписку — тогда тебе +1.</p>
     <div class="form">
       <input id="nameIn" type="text" placeholder="Твоё имя" maxlength="20" autofocus>
-      <button class="btn" id="goBtn">Дальше</button>
+      <button class="btn" id="goBtn" type="button">Дальше</button>
     </div>
   </div>
 
   <div class="card" id="subCard" style="display:none">
     <h3>Подпишись на канал</h3>
-    <p style="margin-bottom:10px">Чтобы получить ссылку, подпишись на Telegram или MAX</p>
+    <p>Без подписки ссылку не откроем. Проверка автоматическая: бот смотрит, есть ли ты в Telegram-канале.</p>
     <div class="share-btns">
-      <a class="btn" href="https://t.me/buryatgotgk" target="_blank" style="text-decoration:none;text-align:center">Telegram</a>
-      <a class="btn" href="https://max.ru/join/tVj-pG-1Dz7elqrIQWLTCENnxMl7d6deD14s0DZ0apU" target="_blank" style="text-decoration:none;text-align:center">MAX</a>
+      <a class="btn" href="https://t.me/buryatgotgk" target="_blank" rel="noopener">Telegram</a>
+      <a class="btn ghost" href="https://max.ru/join/tVj-pG-1Dz7elqrIQWLTCENnxMl7d6deD14s0DZ0apU" target="_blank" rel="noopener">MAX</a>
     </div>
-    <button class="btn" id="checkBtn" style="width:100%;margin-top:10px">Я подписался — проверить</button>
-    <p id="checkMsg" style="margin-top:8px;font-size:13px;color:#B8D4FF;display:none"></p>
+    <a class="btn" id="botLink" href="https://t.me/BuryatGoFriends_bot" target="_blank" rel="noopener" style="margin-top:10px">Открыть бота и проверить</a>
+    <p id="checkMsg"></p>
+    <p style="margin-top:8px;font-size:12px;color:#7A9BC8">MAX сам подтвердить не может: у мессенджера нет открытой проверки без своего бота. Сейчас засчитывается подписка на Telegram.</p>
   </div>
 
   <div class="card" id="statsCard" style="display:none">
@@ -107,22 +110,22 @@ body {
     </div>
     <div class="link-box" id="linkBox"></div>
     <div class="share-btns">
-      <button class="btn" id="copyBtn">Копировать</button>
-      <button class="btn" id="shareBtn">Поделиться</button>
+      <button class="btn" id="copyBtn" type="button">Копировать</button>
+      <button class="btn ghost" id="shareBtn" type="button">Поделиться</button>
     </div>
   </div>
 
   <div class="card">
     <h3>Как это работает</h3>
     <ul>
-      <li>Вводишь имя — получаешь ссылку</li>
-      <li>Кидаешь друзьям в MAX или Telegram</li>
-      <li>Друг открывает и вводит имя — тебе +1</li>
-      <li>За 3, 5, 10, 20 друзей — промокоды на скидку</li>
+      <li>Вводишь имя и подтверждаешь подписку на канал</li>
+      <li>Кидаешь ссылку в MAX или Telegram</li>
+      <li>Друг открывает ссылку, вводит имя и тоже проходит проверку</li>
+      <li>За 3, 5, 10 и 20 друзей — промокоды</li>
     </ul>
   </div>
 
-  <div class="note">Промокоды будут активны после релиза</div>
+  <div class="note">Промокоды будут активны после релиза. Друг засчитывается только после проверки ботом, не просто после ввода имени.</div>
 </div>
 <div class="toast" id="toast"></div>
 
@@ -132,17 +135,16 @@ const CFG = window.BG_CLOUD_CONFIG || {};
 const KEY = 'bg_ref_v1';
 const state = JSON.parse(localStorage.getItem(KEY) || '{}');
 const FS = 'https://firestore.googleapis.com/v1/projects/' + (CFG.projectId || 'buryatgo') + '/databases/(default)/documents';
+const KEYQ = 'key=' + encodeURIComponent(CFG.apiKey || '');
+const params = new URLSearchParams(location.search);
+const incoming = (params.get('ref') || '').toLowerCase();
 
 function save() { localStorage.setItem(KEY, JSON.stringify(state)); }
-function toast(t) { const el = document.getElementById('toast'); el.textContent = t; el.classList.add('show'); setTimeout(() => el.classList.remove('show'), 2000); }
+function toast(t) { const el = document.getElementById('toast'); el.textContent = t; el.classList.add('show'); setTimeout(() => el.classList.remove('show'), 2200); }
 function uid() { return Math.random().toString(36).slice(2, 8); }
-
-const FN = 'https://us-central1-' + (CFG.projectId || 'buryatgo') + '.cloudfunctions.net';
-async function refGet(code) {
-  try { const r = await fetch(FN + '/refGet?code=' + encodeURIComponent(code)); if (!r.ok) return 0; const j = await r.json(); return j.count || 0; } catch (e) { return 0; }
-}
-async function refTrack(code) {
-  try { await fetch(FN + '/refTrack?code=' + encodeURIComponent(code)); } catch (e) {}
+function botStart() {
+  if (incoming && incoming !== state.code) return 'r' + state.code + '_' + incoming;
+  return 'v' + state.code;
 }
 
 function render() {
@@ -158,16 +160,48 @@ function render() {
     document.getElementById('nameCard').style.display = 'none';
     document.getElementById('subCard').style.display = 'none';
     document.getElementById('statsCard').style.display = 'block';
-  } else if (state.name && !state.verified) {
+  } else if (state.name) {
     document.getElementById('nameCard').style.display = 'none';
     document.getElementById('subCard').style.display = 'block';
+    document.getElementById('botLink').href = 'https://t.me/BuryatGoFriends_bot?start=' + botStart();
   }
+}
+
+async function createRef() {
+  const url = FS + '/refs?documentId=' + encodeURIComponent(state.code) + '&' + KEYQ;
+  await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      fields: {
+        name: { stringValue: state.name },
+        created: { integerValue: String(Date.now()) }
+      }
+    })
+  });
+}
+
+async function readCheck() {
+  const r = await fetch(FS + '/ref_checks/' + encodeURIComponent(state.code) + '?' + KEYQ);
+  if (r.status === 404) return { status: 'wait' };
+  if (!r.ok) return { status: 'error', code: r.status };
+  const j = await r.json();
+  const v = j.fields && j.fields.verified;
+  if (v && v.booleanValue === true) return { status: 'ok' };
+  if (v && v.booleanValue === false) return { status: 'no' };
+  return { status: 'wait' };
 }
 
 async function loadCount() {
   if (!state.code) return;
-  state.count = await refGet(state.code);
-  save();
+  try {
+    const r = await fetch(FS + '/refs/' + encodeURIComponent(state.code) + '/invites?' + KEYQ);
+    if (r.ok) {
+      const j = await r.json();
+      state.count = (j.documents || []).length;
+      save();
+    }
+  } catch (e) {}
   render();
 }
 
@@ -177,41 +211,55 @@ document.getElementById('goBtn').onclick = async () => {
   if (!state.code) state.code = uid();
   state.name = name;
   state.link = location.origin + location.pathname + '?ref=' + state.code;
-  state.count = state.count || 0;
+  state.verified = false;
   save();
-  document.getElementById('nameCard').style.display = 'none';
-  document.getElementById('subCard').style.display = 'block';
+  try { await createRef(); } catch (e) {}
+  render();
+  document.getElementById('checkMsg').textContent = 'Дальше открой канал, потом бота. Ссылка появится сама, как только бот увидит подписку.';
 };
 
-document.getElementById('checkBtn').onclick = async () => {
-  const msg = document.getElementById('checkMsg');
-  msg.style.display = 'block';
-  msg.textContent = 'Проверяем...';
-  // For Telegram: open bot with check code
-  const checkCode = state.code + '_chk';
-  await fetch(FN + '/refStartCheck?code=' + encodeURIComponent(checkCode));
-  window.open('https://t.me/BuryatGoFriends_bot?start=check_' + checkCode, '_blank');
-  // Poll for verification
+let pollTimer = null;
+function startPoll() {
+  if (pollTimer) return;
   let tries = 0;
-  const poll = setInterval(async () => {
+  const msg = document.getElementById('checkMsg');
+  pollTimer = setInterval(async () => {
     tries++;
-    try {
-      const r = await fetch(FN + '/refVerify?code=' + encodeURIComponent(checkCode));
-      const j = await r.json();
-      if (j.ok) {
-        clearInterval(poll);
-        state.verified = true;
-        save();
-        document.getElementById('subCard').style.display = 'none';
-        render();
-        toast('Подписка подтверждена');
-      } else if (tries > 20) {
-        clearInterval(poll);
-        msg.textContent = 'Не подтверждено. Подпишись и попробуй снова.';
+    let res;
+    try { res = await readCheck(); }
+    catch (e) { res = { status: 'error' }; }
+    if (res.status === 'ok') {
+      clearInterval(pollTimer);
+      pollTimer = null;
+      state.verified = true;
+      save();
+      await loadCount();
+      render();
+      toast('Подписка подтверждена');
+      setInterval(loadCount, 15000);
+      return;
+    }
+    if (res.status === 'no') {
+      msg.textContent = 'Бот ответил: ты ещё не в канале. Подпишись на @buryatgotgk и снова нажми «Открыть бота».';
+    } else if (res.status === 'error') {
+      msg.textContent = 'База не ответила (' + (res.code || 'сеть') + '). Нажми кнопку ещё раз через несколько секунд.';
+    } else {
+      msg.textContent = 'Ждём ответ бота… ' + tries + '. В Telegram нажми Start.';
+    }
+    if (tries >= 25 && res.status !== 'ok') {
+      clearInterval(pollTimer);
+      pollTimer = null;
+      if (res.status === 'wait') {
+        msg.textContent = 'Бот пока не подтвердил. Открой @BuryatGoFriends_bot, нажми Start и вернись сюда — потом снова нажми кнопку.';
       }
-    } catch (e) {}
+    }
   }, 2000);
-};
+}
+
+document.getElementById('botLink').addEventListener('click', () => {
+  document.getElementById('checkMsg').textContent = 'Открыли бота. Нажми там Start.';
+  startPoll();
+});
 
 document.getElementById('copyBtn').onclick = () => {
   navigator.clipboard.writeText(state.link).then(() => toast('Скопировано'));
@@ -219,26 +267,26 @@ document.getElementById('copyBtn').onclick = () => {
 
 document.getElementById('shareBtn').onclick = () => {
   if (navigator.share) {
-    navigator.share({ title: 'BuryatGo', text: 'Учи бурятский со мной!', url: state.link });
+    navigator.share({ title: 'BuryatGo', text: 'Учи бурятский со мной', url: state.link });
   } else {
     document.getElementById('copyBtn').click();
   }
 };
 
-// Incoming referral
+if (incoming && !state.name) {
+  document.getElementById('nameTitle').textContent = 'Тебя пригласили';
+  document.getElementById('nameHint').textContent = 'Введи имя. После проверки подписки приглашение засчитается другу.';
+}
+
 (async () => {
-  const params = new URLSearchParams(location.search);
-  const ref = params.get('ref');
-  if (ref && ref !== state.code) {
-    const tracked = JSON.parse(localStorage.getItem('bg_ref_tracked') || '[]');
-    if (!tracked.includes(ref)) {
-      tracked.push(ref);
-      localStorage.setItem('bg_ref_tracked', JSON.stringify(tracked));
-      await refTrack(ref);
-    }
+  if (state.code && state.name) {
+    const res = await readCheck().catch(() => ({ status: 'wait' }));
+    if (res.status === 'ok') state.verified = true;
+    save();
+    await loadCount();
   }
-  if (state.code) loadCount();
-  else render();
+  render();
+  if (state.verified) setInterval(loadCount, 15000);
 })();
 </script>
 </body>
