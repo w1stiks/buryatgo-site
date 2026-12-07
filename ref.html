@@ -23,46 +23,47 @@ body {
   z-index: 0;
   pointer-events: none;
 }
-.wrap { position: relative; z-index: 1; max-width: 480px; margin: 0 auto; padding: 32px 16px 48px; }
-.header { text-align: center; margin-bottom: 24px; }
-.header h1 { font-family: 'Comfortaa', sans-serif; font-size: 28px; font-weight: 700; margin-bottom: 6px; }
-.header p { color: #B8D4FF; font-size: 15px; font-weight: 600; }
+.wrap { position: relative; z-index: 1; max-width: 480px; margin: 0 auto; padding: 24px 16px 48px; }
+.header { text-align: center; margin-bottom: 20px; }
+.header h1 { font-family: 'Comfortaa', sans-serif; font-size: 26px; font-weight: 700; margin-bottom: 4px; }
+.header p { color: #B8D4FF; font-size: 14px; font-weight: 600; }
 .card {
   background: rgba(16, 42, 92, 0.88);
   border: 1px solid rgba(255,255,255,0.12);
   border-radius: 20px;
-  padding: 20px;
-  margin-bottom: 16px;
+  padding: 18px;
+  margin-bottom: 14px;
   backdrop-filter: blur(6px);
 }
-.card h3 { font-size: 17px; font-weight: 700; margin-bottom: 10px; }
-.card p, .card li { color: #D0E4FF; font-size: 14.5px; line-height: 1.5; }
-.card ul { padding-left: 18px; margin: 8px 0; }
-.card li { margin-bottom: 6px; }
-.count { font-size: 48px; font-weight: 800; color: #0088FF; line-height: 1; text-align: center; }
-.progress { margin-top: 8px; font-size: 13px; color: #B8D4FF; text-align: center; }
-.bar { height: 8px; background: rgba(255,255,255,0.1); border-radius: 4px; margin: 10px 0; overflow: hidden; }
+.card h3 { font-size: 16px; font-weight: 700; margin-bottom: 8px; }
+.card p, .card li { color: #D0E4FF; font-size: 14px; line-height: 1.45; }
+.card ul { padding-left: 18px; margin: 6px 0; }
+.card li { margin-bottom: 4px; }
+.count { font-size: 44px; font-weight: 800; color: #0088FF; line-height: 1; text-align: center; }
+.progress { margin-top: 6px; font-size: 13px; color: #B8D4FF; text-align: center; }
+.bar { height: 8px; background: rgba(255,255,255,0.1); border-radius: 4px; margin: 8px 0; overflow: hidden; }
 .bar > i { display: block; height: 100%; background: linear-gradient(90deg, #0088FF, #00C8FF); border-radius: 4px; width: 0%; transition: width .4s ease; }
-.rewards { display: flex; gap: 8px; margin-top: 12px; }
-.reward { flex: 1; text-align: center; padding: 8px 4px; border-radius: 12px; background: rgba(255,255,255,0.06); font-size: 12px; color: #B8D4FF; }
+.rewards { display: flex; gap: 6px; margin-top: 10px; }
+.reward { flex: 1; text-align: center; padding: 6px 2px; border-radius: 10px; background: rgba(255,255,255,0.06); font-size: 11px; color: #B8D4FF; }
 .reward.on { background: rgba(0,136,255,0.25); color: #fff; }
-.reward b { display: block; font-size: 15px; color: #FFD700; }
-.form { display: flex; gap: 8px; margin-top: 10px; }
+.reward b { display: block; font-size: 14px; color: #FFD700; }
+.form { display: flex; gap: 8px; margin-top: 8px; }
 .form input {
   flex: 1; padding: 12px 14px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.2);
   background: rgba(11,30,66,0.6); color: #fff; font-size: 15px; outline: none;
 }
 .form input::placeholder { color: #7A9BC8; }
 .btn {
-  padding: 12px 18px; border-radius: 12px; border: none; background: #0088FF; color: #fff;
-  font-weight: 700; font-size: 15px; cursor: pointer; white-space: nowrap;
+  padding: 12px 16px; border-radius: 12px; border: none; background: #0088FF; color: #fff;
+  font-weight: 700; font-size: 14px; cursor: pointer; white-space: nowrap;
 }
 .btn:active { transform: scale(0.97); }
-.link-box { margin-top: 12px; padding: 12px; background: rgba(0,0,0,0.25); border-radius: 12px; font-size: 13px; word-break: break-all; color: #B8D4FF; display: none; }
-.link-box.show { display: block; }
-.share-btns { display: flex; gap: 8px; margin-top: 10px; }
-.share-btns .btn { flex: 1; font-size: 14px; }
-.note { text-align: center; font-size: 12px; color: #7A9BC8; margin-top: 16px; }
+.link-box { margin-top: 10px; padding: 10px; background: rgba(0,0,0,0.25); border-radius: 10px; font-size: 13px; word-break: break-all; color: #B8D4FF; }
+.share-btns { display: flex; gap: 8px; margin-top: 8px; }
+.share-btns .btn { flex: 1; }
+.note { text-align: center; font-size: 12px; color: #7A9BC8; margin-top: 12px; }
+.toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: #193F85; color: #fff; padding: 10px 16px; border-radius: 12px; font-size: 14px; z-index: 10; display: none; }
+.toast.show { display: block; }
 </style>
 </head>
 <body>
@@ -73,17 +74,16 @@ body {
     <p>Пригласи друзей — получи бонусы к релизу</p>
   </div>
 
-  <div class="card">
-    <h3>Как это работает</h3>
-    <ul>
-      <li>Введи своё имя и получи персональную ссылку</li>
-      <li>Кинь её друзьям в MAX или Telegram</li>
-      <li>Когда друг перейдёт по ссылке и введёт имя — он засчитается</li>
-      <li>За 3, 5, 10 и 20 друзей получишь промокоды на скидку</li>
-    </ul>
+  <div class="card" id="nameCard">
+    <h3>Как тебя зовут?</h3>
+    <p style="margin-bottom:8px">Введи имя, чтобы получить свою ссылку для друзей</p>
+    <div class="form">
+      <input id="nameIn" type="text" placeholder="Твоё имя" maxlength="20" autofocus>
+      <button class="btn" id="goBtn">Дальше</button>
+    </div>
   </div>
 
-  <div class="card">
+  <div class="card" id="statsCard" style="display:none">
     <h3>Твои приглашения</h3>
     <div class="count" id="count">0</div>
     <div class="progress" id="progress">0 из 20</div>
@@ -94,31 +94,45 @@ body {
       <div class="reward" data-n="10"><b>10</b>промо</div>
       <div class="reward" data-n="20"><b>20</b>промо</div>
     </div>
-  </div>
-
-  <div class="card" id="formCard">
-    <h3>Получить ссылку</h3>
-    <div class="form">
-      <input id="nameIn" type="text" placeholder="Твоё имя" maxlength="20">
-      <button class="btn" id="goBtn">Получить</button>
-    </div>
     <div class="link-box" id="linkBox"></div>
-    <div class="share-btns" id="shareBtns" style="display:none">
+    <div class="share-btns">
       <button class="btn" id="copyBtn">Копировать</button>
       <button class="btn" id="shareBtn">Поделиться</button>
     </div>
   </div>
 
-  <div class="note">Промокоды будут активны после релиза игры</div>
-</div>
+  <div class="card">
+    <h3>Как это работает</h3>
+    <ul>
+      <li>Вводишь имя — получаешь ссылку</li>
+      <li>Кидаешь друзьям в MAX или Telegram</li>
+      <li>Друг открывает и вводит имя — тебе +1</li>
+      <li>За 3, 5, 10, 20 друзей — промокоды на скидку</li>
+    </ul>
+  </div>
 
+  <div class="note">Промокоды будут активны после релиза</div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script src="js/cloud-config.js"></script>
 <script>
-const REWARDS = [3, 5, 10, 20];
+const CFG = window.BG_CLOUD_CONFIG || {};
 const KEY = 'bg_ref_v1';
 const state = JSON.parse(localStorage.getItem(KEY) || '{}');
+const FS = 'https://firestore.googleapis.com/v1/projects/' + (CFG.projectId || 'buryatgo') + '/databases/(default)/documents';
 
 function save() { localStorage.setItem(KEY, JSON.stringify(state)); }
+function toast(t) { const el = document.getElementById('toast'); el.textContent = t; el.classList.add('show'); setTimeout(() => el.classList.remove('show'), 2000); }
 function uid() { return Math.random().toString(36).slice(2, 8); }
+
+const FN = 'https://us-central1-' + (CFG.projectId || 'buryatgo') + '.cloudfunctions.net';
+async function refGet(code) {
+  try { const r = await fetch(FN + '/refGet?code=' + encodeURIComponent(code)); if (!r.ok) return 0; const j = await r.json(); return j.count || 0; } catch (e) { return 0; }
+}
+async function refTrack(code) {
+  try { await fetch(FN + '/refTrack?code=' + encodeURIComponent(code)); } catch (e) {}
+}
 
 function render() {
   const n = state.count || 0;
@@ -130,15 +144,21 @@ function render() {
   });
   if (state.link) {
     document.getElementById('linkBox').textContent = state.link;
-    document.getElementById('linkBox').classList.add('show');
-    document.getElementById('shareBtns').style.display = 'flex';
-    document.getElementById('formCard').querySelector('.form').style.display = 'none';
+    document.getElementById('nameCard').style.display = 'none';
+    document.getElementById('statsCard').style.display = 'block';
   }
 }
 
-document.getElementById('goBtn').onclick = () => {
+async function loadCount() {
+  if (!state.code) return;
+  state.count = await refGet(state.code);
+  save();
+  render();
+}
+
+document.getElementById('goBtn').onclick = async () => {
   const name = document.getElementById('nameIn').value.trim();
-  if (!name) return;
+  if (!name) { toast('Введи имя'); return; }
   if (!state.code) state.code = uid();
   state.name = name;
   state.link = location.origin + location.pathname + '?ref=' + state.code;
@@ -148,10 +168,7 @@ document.getElementById('goBtn').onclick = () => {
 };
 
 document.getElementById('copyBtn').onclick = () => {
-  navigator.clipboard.writeText(state.link).then(() => {
-    document.getElementById('copyBtn').textContent = 'Скопировано';
-    setTimeout(() => document.getElementById('copyBtn').textContent = 'Копировать', 1500);
-  });
+  navigator.clipboard.writeText(state.link).then(() => toast('Скопировано'));
 };
 
 document.getElementById('shareBtn').onclick = () => {
@@ -162,19 +179,21 @@ document.getElementById('shareBtn').onclick = () => {
   }
 };
 
-// Track incoming ref
-const params = new URLSearchParams(location.search);
-const ref = params.get('ref');
-if (ref && ref !== state.code) {
-  const tracked = JSON.parse(localStorage.getItem('bg_ref_tracked') || '[]');
-  if (!tracked.includes(ref)) {
-    tracked.push(ref);
-    localStorage.setItem('bg_ref_tracked', JSON.stringify(tracked));
-    // In a real system this would hit a backend. For now we just note it locally.
+// Incoming referral
+(async () => {
+  const params = new URLSearchParams(location.search);
+  const ref = params.get('ref');
+  if (ref && ref !== state.code) {
+    const tracked = JSON.parse(localStorage.getItem('bg_ref_tracked') || '[]');
+    if (!tracked.includes(ref)) {
+      tracked.push(ref);
+      localStorage.setItem('bg_ref_tracked', JSON.stringify(tracked));
+      await refTrack(ref);
+    }
   }
-}
-
-render();
+  if (state.code) loadCount();
+  else render();
+})();
 </script>
 </body>
 </html>

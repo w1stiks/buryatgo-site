@@ -96,3 +96,27 @@ exports.yookassaWebhook = functions.https.onRequest(async (req, res) => {
     return res.status(500).send('error');
   }
 });
+
+
+// Реферальный счётчик (без авторизации)
+exports.refTrack = functions.https.onRequest(async (req, res) => {
+  res.set('Access-Control-Allow-Origin', '*');
+  if (req.method === 'OPTIONS') { res.status(204).send(''); return; }
+  const code = (req.query.code || req.body && req.body.code || '').trim();
+  if (!code || code.length < 4) { res.status(400).json({ error: 'bad code' }); return; }
+  const ref = db.collection('refs').doc(code);
+  const snap = await ref.get();
+  const cur = snap.exists ? (snap.data().count || 0) : 0;
+  await ref.set({ count: cur + 1, updated: Date.now() }, { merge: true });
+  res.json({ ok: true, count: cur + 1 });
+});
+
+exports.refGet = functions.https.onRequest(async (req, res) => {
+  res.set('Access-Control-Allow-Origin', '*');
+  if (req.method === 'OPTIONS') { res.status(204).send(''); return; }
+  const code = (req.query.code || '').trim();
+  if (!code) { res.status(400).json({ error: 'no code' }); return; }
+  const snap = await db.collection('refs').doc(code).get();
+  const count = snap.exists ? (snap.data().count || 0) : 0;
+  res.json({ count });
+});
