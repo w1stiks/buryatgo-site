@@ -120,3 +120,42 @@ exports.refGet = functions.https.onRequest(async (req, res) => {
   const count = snap.exists ? (snap.data().count || 0) : 0;
   res.json({ count });
 });
+
+
+// Проверка подписки на Telegram-канал
+const TG_TOKEN = process.env.TG_BOT_TOKEN || '9102306819:AAGmIZYova7qPFTXxHM4KLoz9pdeHODJPoo';
+const TG_CHANNEL = '@buryatgotgk';
+
+exports.refVerify = functions.https.onRequest(async (req, res) => {
+  res.set('Access-Control-Allow-Origin', '*');
+  if (req.method === 'OPTIONS') { res.status(204).send(''); return; }
+  const code = (req.query.code || '').trim();
+  if (!code) { res.status(400).json({ error: 'no code' }); return; }
+  const doc = await db.collection('ref_checks').doc(code).get();
+  if (!doc.exists) { res.json({ ok: false, reason: 'not_started' }); return; }
+  const data = doc.data();
+  if (data.verified) { res.json({ ok: true }); return; }
+  // Check via bot if we have user_id
+  if (data.tg_id) {
+    try {
+      const r = await fetch('https://api.telegram.org/bot' + TG_TOKEN + '/getChatMember?chat_id=' + TG_CHANNEL + '&user_id=' + data.tg_id);
+      const j = await r.json();
+      const status = j.result && j.result.status;
+      if (status === 'member' || status === 'administrator' || status === 'creator') {
+        await doc.ref.update({ verified: true, checked: Date.now() });
+        res.json({ ok: true });
+        return;
+      }
+    } catch (e) {}
+  }
+  res.json({ ok: false, reason: 'not_member' });
+});
+
+exports.refStartCheck = functions.https.onRequest(async (req, res) => {
+  res.set('Access-Control-Allow-Origin', '*');
+  if (req.method === 'OPTIONS') { res.status(204).send(''); return; }
+  const code = (req.query.code || '').trim();
+  if (!code) { res.status(400).json({ error: 'no code' }); return; }
+  await db.collection('ref_checks').doc(code).set({ created: Date.now(), verified: false }, { merge: true });
+  res.json({ ok: true, bot: 'https://t.me/BuryatGoFriends_bot?start=check_' + code });
+});

@@ -83,6 +83,17 @@ body {
     </div>
   </div>
 
+  <div class="card" id="subCard" style="display:none">
+    <h3>Подпишись на канал</h3>
+    <p style="margin-bottom:10px">Чтобы получить ссылку, подпишись на Telegram или MAX</p>
+    <div class="share-btns">
+      <a class="btn" href="https://t.me/buryatgotgk" target="_blank" style="text-decoration:none;text-align:center">Telegram</a>
+      <a class="btn" href="https://max.ru/join/tVj-pG-1Dz7elqrIQWLTCENnxMl7d6deD14s0DZ0apU" target="_blank" style="text-decoration:none;text-align:center">MAX</a>
+    </div>
+    <button class="btn" id="checkBtn" style="width:100%;margin-top:10px">Я подписался — проверить</button>
+    <p id="checkMsg" style="margin-top:8px;font-size:13px;color:#B8D4FF;display:none"></p>
+  </div>
+
   <div class="card" id="statsCard" style="display:none">
     <h3>Твои приглашения</h3>
     <div class="count" id="count">0</div>
@@ -142,10 +153,14 @@ function render() {
   document.querySelectorAll('.reward').forEach(el => {
     el.classList.toggle('on', n >= parseInt(el.dataset.n, 10));
   });
-  if (state.link) {
+  if (state.link && state.verified) {
     document.getElementById('linkBox').textContent = state.link;
     document.getElementById('nameCard').style.display = 'none';
+    document.getElementById('subCard').style.display = 'none';
     document.getElementById('statsCard').style.display = 'block';
+  } else if (state.name && !state.verified) {
+    document.getElementById('nameCard').style.display = 'none';
+    document.getElementById('subCard').style.display = 'block';
   }
 }
 
@@ -164,7 +179,38 @@ document.getElementById('goBtn').onclick = async () => {
   state.link = location.origin + location.pathname + '?ref=' + state.code;
   state.count = state.count || 0;
   save();
-  render();
+  document.getElementById('nameCard').style.display = 'none';
+  document.getElementById('subCard').style.display = 'block';
+};
+
+document.getElementById('checkBtn').onclick = async () => {
+  const msg = document.getElementById('checkMsg');
+  msg.style.display = 'block';
+  msg.textContent = 'Проверяем...';
+  // For Telegram: open bot with check code
+  const checkCode = state.code + '_chk';
+  await fetch(FN + '/refStartCheck?code=' + encodeURIComponent(checkCode));
+  window.open('https://t.me/BuryatGoFriends_bot?start=check_' + checkCode, '_blank');
+  // Poll for verification
+  let tries = 0;
+  const poll = setInterval(async () => {
+    tries++;
+    try {
+      const r = await fetch(FN + '/refVerify?code=' + encodeURIComponent(checkCode));
+      const j = await r.json();
+      if (j.ok) {
+        clearInterval(poll);
+        state.verified = true;
+        save();
+        document.getElementById('subCard').style.display = 'none';
+        render();
+        toast('Подписка подтверждена');
+      } else if (tries > 20) {
+        clearInterval(poll);
+        msg.textContent = 'Не подтверждено. Подпишись и попробуй снова.';
+      }
+    } catch (e) {}
+  }, 2000);
 };
 
 document.getElementById('copyBtn').onclick = () => {
