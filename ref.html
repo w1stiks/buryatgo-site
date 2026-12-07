@@ -78,20 +78,20 @@ body {
 
   <div class="card" id="nameCard">
     <h3 id="nameTitle">Как тебя зовут?</h3>
-    <p style="margin-bottom:8px" id="nameHint">Введи имя — сразу получишь ссылку. Подписка на канал не нужна.</p>
+    <p style="margin-bottom:8px" id="nameHint">Дальше нужна подписка на канал в MAX. Telegram не обязателен.</p>
     <div class="form">
       <input id="nameIn" type="text" placeholder="Твоё имя" maxlength="20" autofocus>
       <button class="btn" id="goBtn" type="button">Дальше</button>
     </div>
   </div>
 
-  <div class="card" id="subCard">
-    <h3>Канал по желанию</h3>
-    <p>Можно подписаться на один из каналов. В бота заходить не нужно — просто открой ссылку.</p>
-    <div class="share-btns">
-      <a class="btn" href="https://t.me/buryatgotgk" target="_blank" rel="noopener">Telegram</a>
-      <a class="btn ghost" href="https://max.ru/join/tVj-pG-1Dz7elqrIQWLTCENnxMl7d6deD14s0DZ0apU" target="_blank" rel="noopener">MAX</a>
-    </div>
+  <div class="card" id="subCard" style="display:none">
+    <h3>Подпишись на MAX</h3>
+    <p>Без канала в MAX ссылку не откроем. Telegram можно не открывать.</p>
+    <a class="btn" href="https://max.ru/join/tVj-pG-1Dz7elqrIQWLTCENnxMl7d6deD14s0DZ0apU" target="_blank" rel="noopener">Открыть канал MAX</a>
+    <a class="btn ghost" id="maxCheck" href="https://max.ru/se15294721_bot" target="_blank" rel="noopener" style="margin-top:8px">Я подписался — проверить</a>
+    <p id="checkMsg"></p>
+    <p style="margin-top:8px;font-size:12px;color:#7A9BC8">Проверка идёт через бота MAX: он смотрит, есть ли ты в канале. Telegram — по желанию: <a href="https://t.me/buryatgotgk" target="_blank" rel="noopener" style="color:#B8D4FF">t.me/buryatgotgk</a></p>
   </div>
 
   <div class="card" id="statsCard" style="display:none">
@@ -115,10 +115,10 @@ body {
   <div class="card">
     <h3>Как это работает</h3>
     <ul>
-      <li>Вводишь имя и сразу получаешь ссылку</li>
-      <li>Кидаешь её в MAX или Telegram</li>
-      <li>Друг открывает ссылку и вводит имя — тебе +1</li>
-      <li>Канал можно выбрать любой, это не обязательно</li>
+      <li>Вводишь имя и подтверждаешь подписку на MAX</li>
+      <li>Кидаешь ссылку другу</li>
+      <li>Друг тоже подписывается на MAX и вводит имя — тебе +1</li>
+      <li>Telegram не обязателен</li>
       <li>За 3, 5, 10 и 20 друзей — промокоды</li>
     </ul>
   </div>
@@ -149,11 +149,43 @@ function render() {
   document.querySelectorAll('.reward').forEach(el => {
     el.classList.toggle('on', n >= parseInt(el.dataset.n, 10));
   });
-  if (state.link && state.name) {
+  const check = document.getElementById('maxCheck');
+  if (state.code) check.href = 'https://max.ru/se15294721_bot?start=v' + state.code;
+  if (state.maxOk && state.name) {
     document.getElementById('linkBox').textContent = state.link;
     document.getElementById('nameCard').style.display = 'none';
+    document.getElementById('subCard').style.display = 'none';
     document.getElementById('statsCard').style.display = 'block';
+  } else if (state.name) {
+    document.getElementById('nameCard').style.display = 'none';
+    document.getElementById('subCard').style.display = 'block';
+    document.getElementById('statsCard').style.display = 'none';
   }
+}
+
+async function readCheck() {
+  const r = await fetch(FS + '/ref_checks/' + encodeURIComponent(state.code) + '?' + KEYQ);
+  if (r.status === 404) return 'wait';
+  if (!r.ok) return 'error';
+  const j = await r.json();
+  const v = j.fields && j.fields.verified;
+  if (v && v.booleanValue === true) return 'ok';
+  if (v && v.booleanValue === false) return 'no';
+  return 'wait';
+}
+
+async function afterVerified() {
+  state.maxOk = true;
+  if (incoming && incoming !== state.code && state.credited !== incoming) {
+    try {
+      const ok = await createInvite(incoming);
+      if (ok) state.credited = incoming;
+    } catch (e) {}
+  }
+  save();
+  await loadCount();
+  render();
+  toast('Подписка на MAX подтверждена');
 }
 
 async function createRef() {
@@ -202,22 +234,11 @@ document.getElementById('goBtn').onclick = async () => {
   if (!state.code) state.code = uid();
   state.name = name;
   state.link = location.origin + location.pathname + '?ref=' + state.code;
+  state.maxOk = false;
   save();
   try { await createRef(); } catch (e) {}
-  if (incoming && incoming !== state.code && state.credited !== incoming) {
-    try {
-      const ok = await createInvite(incoming);
-      if (ok) {
-        state.credited = incoming;
-        save();
-        toast('Ты засчитан');
-      } else toast('Не удалось засчитать приглашение');
-    } catch (e) {
-      toast('Не удалось засчитать приглашение');
-    }
-  }
   render();
-  loadCount();
+  document.getElementById('checkMsg').textContent = 'Открой канал MAX и подпишись, потом нажми «Я подписался — проверить».';
 };
 
 document.getElementById('copyBtn').onclick = () => {
@@ -232,22 +253,53 @@ document.getElementById('shareBtn').onclick = () => {
   }
 };
 
+document.getElementById('maxCheck').addEventListener('click', () => {
+  const msg = document.getElementById('checkMsg');
+  msg.textContent = 'Открыли бота MAX. Ничего писать не нужно — страница обновится сама.';
+  if (window.__maxPoll) return;
+  window.__maxPoll = true;
+  let tries = 0;
+  const timer = setInterval(async () => {
+    tries++;
+    let status = 'error';
+    try { status = await readCheck(); } catch (e) {}
+    if (status === 'ok') {
+      clearInterval(timer);
+      window.__maxPoll = false;
+      await afterVerified();
+      return;
+    }
+    if (status === 'no') msg.textContent = 'Бот не видит подписку. Вступи в канал MAX и нажми проверку ещё раз.';
+    else if (status === 'error') msg.textContent = 'База не ответила. Нажми проверку ещё раз.';
+    else msg.textContent = 'Ждём бота MAX… ' + tries;
+    if (tries >= 25) {
+      clearInterval(timer);
+      window.__maxPoll = false;
+      if (status !== 'ok') msg.textContent = 'Бот не подтвердил. Добавь бота BuryatGo Friends админом канала, подпишись и нажми ещё раз.';
+    }
+  }, 2000);
+});
+
 if (incoming && !state.name) {
   document.getElementById('nameTitle').textContent = 'Тебя пригласили';
-  document.getElementById('nameHint').textContent = 'Введи имя — друг получит +1. Канал внизу по желанию: Telegram или MAX.';
+  document.getElementById('nameHint').textContent = 'Введи имя и подтверди подписку на MAX. Telegram не нужен.';
 }
 
 (async () => {
-  if (state.code && state.name && incoming && incoming !== state.code && state.credited !== incoming) {
+  if (state.code && state.name) {
     try {
-      const ok = await createInvite(incoming);
-      if (ok) state.credited = incoming;
+      if (await readCheck() === 'ok') state.maxOk = true;
     } catch (e) {}
+    if (state.maxOk && incoming && incoming !== state.code && state.credited !== incoming) {
+      try {
+        if (await createInvite(incoming)) state.credited = incoming;
+      } catch (e) {}
+    }
     save();
+    if (state.maxOk) await loadCount();
   }
-  if (state.code && state.name) await loadCount();
   render();
-  if (state.name) setInterval(loadCount, 15000);
+  if (state.maxOk) setInterval(loadCount, 15000);
 })();
 </script>
 </body>
