@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>BuryatGo — Пригласи друзей</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&family=Comfortaa:wght@500;700&display=swap" rel="stylesheet">
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: 'Nunito', -apple-system, sans-serif;
+  color: #fff;
+  min-height: 100vh;
+  background: #0B1E42;
+}
+.bg {
+  position: fixed; inset: -20px;
+  background: url('assets/images/bg-buryat.jpg') center/cover no-repeat;
+  filter: blur(6px);
+  opacity: 0.45;
+  z-index: 0;
+  pointer-events: none;
+}
+.wrap { position: relative; z-index: 1; max-width: 480px; margin: 0 auto; padding: 32px 16px 48px; }
+.header { text-align: center; margin-bottom: 24px; }
+.header h1 { font-family: 'Comfortaa', sans-serif; font-size: 28px; font-weight: 700; margin-bottom: 6px; }
+.header p { color: #B8D4FF; font-size: 15px; font-weight: 600; }
+.card {
+  background: rgba(16, 42, 92, 0.88);
+  border: 1px solid rgba(255,255,255,0.12);
+  border-radius: 20px;
+  padding: 20px;
+  margin-bottom: 16px;
+  backdrop-filter: blur(6px);
+}
+.card h3 { font-size: 17px; font-weight: 700; margin-bottom: 10px; }
+.card p, .card li { color: #D0E4FF; font-size: 14.5px; line-height: 1.5; }
+.card ul { padding-left: 18px; margin: 8px 0; }
+.card li { margin-bottom: 6px; }
+.count { font-size: 48px; font-weight: 800; color: #0088FF; line-height: 1; text-align: center; }
+.progress { margin-top: 8px; font-size: 13px; color: #B8D4FF; text-align: center; }
+.bar { height: 8px; background: rgba(255,255,255,0.1); border-radius: 4px; margin: 10px 0; overflow: hidden; }
+.bar > i { display: block; height: 100%; background: linear-gradient(90deg, #0088FF, #00C8FF); border-radius: 4px; width: 0%; transition: width .4s ease; }
+.rewards { display: flex; gap: 8px; margin-top: 12px; }
+.reward { flex: 1; text-align: center; padding: 8px 4px; border-radius: 12px; background: rgba(255,255,255,0.06); font-size: 12px; color: #B8D4FF; }
+.reward.on { background: rgba(0,136,255,0.25); color: #fff; }
+.reward b { display: block; font-size: 15px; color: #FFD700; }
+.form { display: flex; gap: 8px; margin-top: 10px; }
+.form input {
+  flex: 1; padding: 12px 14px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.2);
+  background: rgba(11,30,66,0.6); color: #fff; font-size: 15px; outline: none;
+}
+.form input::placeholder { color: #7A9BC8; }
+.btn {
+  padding: 12px 18px; border-radius: 12px; border: none; background: #0088FF; color: #fff;
+  font-weight: 700; font-size: 15px; cursor: pointer; white-space: nowrap;
+}
+.btn:active { transform: scale(0.97); }
+.link-box { margin-top: 12px; padding: 12px; background: rgba(0,0,0,0.25); border-radius: 12px; font-size: 13px; word-break: break-all; color: #B8D4FF; display: none; }
+.link-box.show { display: block; }
+.share-btns { display: flex; gap: 8px; margin-top: 10px; }
+.share-btns .btn { flex: 1; font-size: 14px; }
+.note { text-align: center; font-size: 12px; color: #7A9BC8; margin-top: 16px; }
+</style>
+</head>
+<body>
+<div class="bg"></div>
+<div class="wrap">
+  <div class="header">
+    <h1>BuryatGo</h1>
+    <p>Пригласи друзей — получи бонусы к релизу</p>
+  </div>
+
+  <div class="card">
+    <h3>Как это работает</h3>
+    <ul>
+      <li>Введи своё имя и получи персональную ссылку</li>
+      <li>Кинь её друзьям в MAX или Telegram</li>
+      <li>Когда друг перейдёт по ссылке и введёт имя — он засчитается</li>
+      <li>За 3, 5, 10 и 20 друзей получишь промокоды на скидку</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h3>Твои приглашения</h3>
+    <div class="count" id="count">0</div>
+    <div class="progress" id="progress">0 из 20</div>
+    <div class="bar"><i id="bar"></i></div>
+    <div class="rewards">
+      <div class="reward" data-n="3"><b>3</b>промо</div>
+      <div class="reward" data-n="5"><b>5</b>промо</div>
+      <div class="reward" data-n="10"><b>10</b>промо</div>
+      <div class="reward" data-n="20"><b>20</b>промо</div>
+    </div>
+  </div>
+
+  <div class="card" id="formCard">
+    <h3>Получить ссылку</h3>
+    <div class="form">
+      <input id="nameIn" type="text" placeholder="Твоё имя" maxlength="20">
+      <button class="btn" id="goBtn">Получить</button>
+    </div>
+    <div class="link-box" id="linkBox"></div>
+    <div class="share-btns" id="shareBtns" style="display:none">
+      <button class="btn" id="copyBtn">Копировать</button>
+      <button class="btn" id="shareBtn">Поделиться</button>
+    </div>
+  </div>
+
+  <div class="note">Промокоды будут активны после релиза игры</div>
+</div>
+
+<script>
+const REWARDS = [3, 5, 10, 20];
+const KEY = 'bg_ref_v1';
+const state = JSON.parse(localStorage.getItem(KEY) || '{}');
+
+function save() { localStorage.setItem(KEY, JSON.stringify(state)); }
+function uid() { return Math.random().toString(36).slice(2, 8); }
+
+function render() {
+  const n = state.count || 0;
+  document.getElementById('count').textContent = n;
+  document.getElementById('progress').textContent = n + ' из 20';
+  document.getElementById('bar').style.width = Math.min(100, (n / 20) * 100) + '%';
+  document.querySelectorAll('.reward').forEach(el => {
+    el.classList.toggle('on', n >= parseInt(el.dataset.n, 10));
+  });
+  if (state.link) {
+    document.getElementById('linkBox').textContent = state.link;
+    document.getElementById('linkBox').classList.add('show');
+    document.getElementById('shareBtns').style.display = 'flex';
+    document.getElementById('formCard').querySelector('.form').style.display = 'none';
+  }
+}
+
+document.getElementById('goBtn').onclick = () => {
+  const name = document.getElementById('nameIn').value.trim();
+  if (!name) return;
+  if (!state.code) state.code = uid();
+  state.name = name;
+  state.link = location.origin + location.pathname + '?ref=' + state.code;
+  state.count = state.count || 0;
+  save();
+  render();
+};
+
+document.getElementById('copyBtn').onclick = () => {
+  navigator.clipboard.writeText(state.link).then(() => {
+    document.getElementById('copyBtn').textContent = 'Скопировано';
+    setTimeout(() => document.getElementById('copyBtn').textContent = 'Копировать', 1500);
+  });
+};
+
+document.getElementById('shareBtn').onclick = () => {
+  if (navigator.share) {
+    navigator.share({ title: 'BuryatGo', text: 'Учи бурятский со мной!', url: state.link });
+  } else {
+    document.getElementById('copyBtn').click();
+  }
+};
+
+// Track incoming ref
+const params = new URLSearchParams(location.search);
+const ref = params.get('ref');
+if (ref && ref !== state.code) {
+  const tracked = JSON.parse(localStorage.getItem('bg_ref_tracked') || '[]');
+  if (!tracked.includes(ref)) {
+    tracked.push(ref);
+    localStorage.setItem('bg_ref_tracked', JSON.stringify(tracked));
+    // In a real system this would hit a backend. For now we just note it locally.
+  }
+}
+
+render();
+</script>
+</body>
+</html>
