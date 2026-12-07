@@ -87,7 +87,7 @@ body {
 
   <div class="card" id="subCard" style="display:none">
     <h3>Подпишись на MAX</h3>
-    <p>Без канала в MAX ссылку не откроем. Telegram можно не открывать.</p>
+    <p>Если ты уже в канале, подписываться заново не нужно. Нажми «Проверить» — бот смотрит текущую подписку.</p>
     <a class="btn" href="https://max.ru/join/tVj-pG-1Dz7elqrIQWLTCENnxMl7d6deD14s0DZ0apU" target="_blank" rel="noopener">Открыть канал MAX</a>
     <a class="btn ghost" id="maxCheck" href="https://max.ru/se15294721_bot" target="_blank" rel="noopener" style="margin-top:8px">Я подписался — проверить</a>
     <p id="checkMsg"></p>
@@ -275,7 +275,7 @@ document.getElementById('maxCheck').addEventListener('click', () => {
     if (tries >= 25) {
       clearInterval(timer);
       window.__maxPoll = false;
-      if (status !== 'ok') msg.textContent = 'Бот не подтвердил. Добавь бота BuryatGo Friends админом канала, подпишись и нажми ещё раз.';
+      if (status !== 'ok') msg.textContent = 'Проверка не дошла. Нажми «Проверить» ещё раз и вернись на эту вкладку.';
     }
   }, 2000);
 });
