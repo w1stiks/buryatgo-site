@@ -29,6 +29,12 @@
   const st = () => S.state;
   const NAME_MAX = 10;
   if (S.state && S.state.name && Array.from(S.state.name).length > NAME_MAX) { S.state.name = Array.from(S.state.name).slice(0, NAME_MAX).join('').trim(); S.save(); }
+  const isGuest = () => {
+    const s = st();
+    if (s.guest) return true;
+    const C = window.BG_CLOUD;
+    return !!(s.onboarded && (!C || !C.user || !C.user()));
+  };
 
   /* ───────────────── Утилиты ───────────────── */
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -2904,15 +2910,7 @@ function horseModal(id) {
         <button class="icon-btn" id="pSet" aria-label="Настройки">⚙️</button></div>
       ${prem ? `<div class="super-banner" id="pSuper"><div class="t">👑 BuryatGo Super активна</div><div class="d">Действует ${premUntil(s.premium)}${isLifetime(s.premium) ? '' : ' · управление в настройках'}</div></div>`
         : `<div class="super-banner" id="pSuper"><div class="t">👑 Попробуйте BuryatGo Super</div><div class="d">Все модули, двойные Буузы и праздничный дэгэл</div></div>`}
-      <div class="tz-row">
-        <div class="tz-card"><div class="l">Бурятское</div><div class="v" id="clkBuryat">--:--:--</div><div class="s">Улан-Удэ · МСК+5</div></div>
-        <div class="tz-card"><div class="l">Москва</div><div class="v" id="clkMsk">--:--:--</div><div class="s">МСК</div></div>
-      </div>
-      <h2 class="sub fold-h" id="foldWx">Погода в городах России <button type="button" class="fold-caret" data-silent aria-label="Свернуть">▾</button></h2>
-      <div class="fold-body" id="wxBody"><div class="fold-in wx-box">
-        <input id="wxSearch" class="wx-search" type="search" placeholder="Найти город" autocomplete="off">
-        <div class="wx-list" id="wxList"></div>
-      </div></div>
+
       <h2 class="sub fold-h" id="foldStats">Статистика <button type="button" class="fold-caret" data-silent aria-label="Свернуть">▾</button></h2>
       <div class="fold-body" id="statsBody"><div class="stats-grid fold-in">${stats.map(x => `<div class="stat-box"><div class="i">${x[0]}</div><div class="v">${x[1]}</div><div class="l">${x[2]}</div></div>`).join('')}</div></div>
       <h2 class="sub fold-h" id="foldWeek">Опыт за неделю <button type="button" class="fold-caret" data-silent aria-label="Свернуть">▾</button></h2>
@@ -2949,69 +2947,11 @@ function horseModal(id) {
     bindFold('foldStats', 'statsBody', 'profStats');
     bindFold('foldWeek', 'weekBody', 'profWeek');
     bindFold('foldAch', 'achBody', 'profAch');
-    bindFold('foldWx', 'wxBody', 'profWx');
-    const tick = () => {
-      const b = document.getElementById('clkBuryat'), m = document.getElementById('clkMsk');
-      if (!b || !m) { clearInterval(ui.clkTimer); ui.clkTimer = null; return; }
-      b.textContent = zoneClock('Asia/Irkutsk');
-      m.textContent = zoneClock('Europe/Moscow');
-    };
-    tick();
-    ui.clkTimer = setInterval(tick, 1000);
-    const listEl = document.getElementById('wxList');
-    const searchEl = document.getElementById('wxSearch');
-    let shown = RU_CITIES.slice();
-    let seq = 0;
-    const paint = (cities) => {
-      shown = cities;
-      listEl.innerHTML = cities.map((c, i) => `<div class="wx-row" data-i="${i}"><span class="wx-ic">…</span><b>${esc(c[0])}${c[3] ? `<small>${esc(c[3])}</small>` : ''}</b><span class="t">—</span></div>`).join('') || '<div class="wx-row"><b>Город не найден</b></div>';
-      const token = ++seq;
-      let n = 0;
-      const step = () => {
-        if (token !== seq || !document.getElementById('wxList')) return;
-        const batch = [];
-        while (n < cities.length && batch.length < 4) batch.push(cities[n++]);
-        if (!batch.length) return;
-        Promise.all(batch.map(c => wxFetch(c[1], c[2]).then(d => ({ c, d })).catch(() => ({ c, d: null })))).then(rows => {
-          if (token !== seq || !document.getElementById('wxList')) return;
-          rows.forEach(({ c, d }) => {
-            const i = shown.indexOf(c);
-            const row = listEl.querySelector('[data-i="' + i + '"]');
-            if (!row) return;
-            if (!d || d.temp == null || isNaN(d.temp)) { row.querySelector('.wx-ic').textContent = '—'; row.querySelector('.t').textContent = 'нет данных'; return; }
-            row.querySelector('.wx-ic').textContent = wxEmoji(d.code);
-            row.querySelector('.t').textContent = (d.temp > 0 ? '+' : '') + d.temp + '°';
-          });
-          step();
-        });
-      };
-      step();
-    };
-    paint(RU_CITIES);
-    let findT = 0;
-    searchEl.oninput = () => {
-      const q = searchEl.value.trim().toLowerCase();
-      clearTimeout(findT);
-      if (!q) { paint(RU_CITIES); return; }
-      const local = RU_CITIES.filter(c => c[0].toLowerCase().indexOf(q) >= 0);
-      paint(local);
-      findT = setTimeout(() => {
-        fetch('https://geocoding-api.open-meteo.com/v1/search?name=' + encodeURIComponent(searchEl.value.trim()) + '&count=12&language=ru&format=json')
-          .then(r => r.json()).then(j => {
-            if (searchEl.value.trim().toLowerCase() !== q) return;
-            const extra = (j.results || []).filter(x => x.country_code === 'RU').map(x => [x.name, x.latitude, x.longitude, x.admin1 || '']);
-            const seen = {};
-            const merged = [];
-            local.concat(extra).forEach(c => { const k = c[0] + '|' + (c[3] || ''); if (seen[k]) return; seen[k] = 1; merged.push(c); });
-            const pin = merged.filter(c => c[0] === 'Улан-Удэ' || c[0] === 'Иркутск');
-            const rest = merged.filter(c => c[0] !== 'Улан-Удэ' && c[0] !== 'Иркутск');
-            paint(pin.concat(rest));
-          }).catch(() => {});
-      }, 350);
-    };
+
   }
 
   function editName() {
+    if (isGuest()) { toast('Смена ника доступна после регистрации'); return; }
     const m = openModal(`<h2>Сменить ник</h2><p>Ник виден в профиле и в лигах. Занятый взять нельзя.</p>
       <input type="text" id="nmIn" maxlength="10" value="${esc(st().name)}" style="width:100%;margin-bottom:14px">
       <div class="stack"><button class="btn" id="nmOk">Сохранить</button><button class="btn ghost" data-close>Отмена</button></div>`);
@@ -3090,21 +3030,27 @@ function horseModal(id) {
   function renderLeagues(scr) {
     processWeek();
     const s = st(), lg = D.leagues[s.league];
+    const guest = isGuest();
+    const banner = guest ? `<div class="guest-banner">👀 Лига видна, но участие доступно после регистрации. <button class="btn small" id="lgReg">Зарегистрироваться</button></div>` : '';
     scr.innerHTML = `<div class="view">
+      ${banner}
       <div class="league-hero"><div class="hero-gerb">${gerbSvg()}</div><div class="league-badges">${D.leagues.map((l, i) => `<div class="lbadge ${i === s.league ? 'cur' : ''}" style="background:${i <= s.league ? l.color : '#E5E5E5'}">${i < s.league ? '✔' : i === s.league ? '🏆' : '🔒'}</div>`).join('')}</div>
         <h1 class="title" style="margin:6px 0 4px">${esc(lg.name)} лига</h1>
-        <div class="tm">${s.league < D.leagues.length - 1 ? `Топ-5 перейдут в ${leagueAcc(D.leagues[s.league + 1].name)} лигу` : 'Вы в высшей лиге!'}</div>
+        <div class="tm">${guest ? 'Режим гостя — только просмотр' : (s.league < D.leagues.length - 1 ? `Топ-5 перейдут в ${leagueAcc(D.leagues[s.league + 1].name)} лигу` : 'Вы в высшей лиге!')}</div>
         <div class="tm" style="margin-top:4px">⏳ До конца недели: <b id="lgTime">${timeLeft()}</b></div></div>
       <div id="lbList"></div>
-      <div class="live-search"><input id="liveFind" type="search" placeholder="Найти игрока по нику" autocomplete="off"></div>
-      <div id="liveBox" class="live-box"><div class="live-h"><i class="dot"></i>Полный список людей в онлайне на данный момент<span>загрузка…</span></div></div>
+      ${guest ? '' : `<div class="live-search"><input id="liveFind" type="search" placeholder="Найти игрока по нику" autocomplete="off"></div>
+      <div id="liveBox" class="live-box"><div class="live-h"><i class="dot"></i>Полный список людей в онлайне на данный момент<span>загрузка…</span></div></div>`}
     </div>`;
-    drawBoard(); drawLive(true);
+    if (!guest) { drawBoard(); drawLive(true); }
+    else { const box = $('#lbList'); if (box) box.innerHTML = '<div class="live-note">Зарегистрируйтесь, чтобы участвовать в лигах и видеть рейтинг.</div>'; }
     const find = $('#liveFind');
     if (find) find.oninput = () => drawLive();
+    const regBtn = $('#lgReg');
+    if (regBtn) regBtn.onclick = () => cloudModal('up');
     ui.lbTimer = setInterval(() => {
       if (ui.view !== 'leagues') return;
-      drawBoard(); drawLive();
+      if (!isGuest()) { drawBoard(); drawLive(); }
       const t = $('#lgTime'); if (t) t.textContent = timeLeft();
     }, 60000);
   }
@@ -3238,14 +3184,15 @@ function horseModal(id) {
     $('#cGuest', m).onclick = () => {
       closeModal();
       const s = st();
+      s.guest = true;
       if (!s.onboarded) {
         s.name = 'Гость';
         s.age = 'big';
         s.settings = s.settings || {};
         s.settings.dailyGoal = 20;
         s.onboarded = true;
-        S.save();
       }
+      S.save();
       toast('Вы вошли как гость');
       go('home');
     };
@@ -3258,11 +3205,13 @@ function horseModal(id) {
       try {
         if (!isIn) {
           await C.signUp(login, pass);
+          st().guest = false; S.save();
           closeModal(); haptic('success');
           toast('☁️ Аккаунт создан! Прогресс сохраняется', 2600);
           render();
         } else {
           const r = await C.signIn(login, pass);
+          st().guest = false; S.save();
           closeModal();
           if (r.banned) { showBan(r.banned); render(); return; }
           haptic('success');
@@ -4027,6 +3976,7 @@ function horseModal(id) {
     const guestBtn = $('#onbGuest', scr);
     if (guestBtn) guestBtn.onclick = () => {
       const s = st();
+      s.guest = true;
       s.name = 'Гость';
       s.age = 'big';
       s.settings = s.settings || {};

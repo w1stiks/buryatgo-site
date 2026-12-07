@@ -1030,6 +1030,8 @@ body[data-view=shop] .seg button img, body[data-view=shop] .seg button .ic { fle
 .live-box .dot.on { background: #58CC02; box-shadow: 0 0 0 4px rgba(88, 204, 2, .18); animation: livePulse 1.6s ease-in-out infinite; }
 @keyframes livePulse { 50% { box-shadow: 0 0 0 7px rgba(88, 204, 2, .05); } }
 .live-note { color: var(--muted, #777); font-size: 13px; margin-top: 6px; }
+.guest-banner { background: rgba(255, 193, 7, 0.15); border: 1px solid rgba(255, 193, 7, 0.4); border-radius: 12px; padding: 12px 14px; margin: 0 16px 12px; color: #FFD54F; font-size: 14px; text-align: center; }
+.guest-banner .btn { margin-top: 8px; }
 .live-list { margin-top: 8px; display: grid; gap: 6px; }
 .live-p { display: flex; align-items: center; gap: 10px; padding: 6px 8px; border-radius: 12px; background: rgba(88, 204, 2, .07); }
 .live-p.me { background: rgba(28, 176, 246, .12); }
