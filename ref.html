@@ -78,23 +78,20 @@ body {
 
   <div class="card" id="nameCard">
     <h3 id="nameTitle">Как тебя зовут?</h3>
-    <p style="margin-bottom:8px" id="nameHint">Имя нужно, чтобы выдать твою ссылку. Друзья по ней тоже вводят имя и подтверждают подписку — тогда тебе +1.</p>
+    <p style="margin-bottom:8px" id="nameHint">Введи имя — сразу получишь ссылку. Подписка на канал не нужна.</p>
     <div class="form">
       <input id="nameIn" type="text" placeholder="Твоё имя" maxlength="20" autofocus>
       <button class="btn" id="goBtn" type="button">Дальше</button>
     </div>
   </div>
 
-  <div class="card" id="subCard" style="display:none">
-    <h3>Подпишись на канал</h3>
-    <p>Без подписки ссылку не откроем. Проверка автоматическая: бот смотрит, есть ли ты в Telegram-канале.</p>
+  <div class="card" id="subCard">
+    <h3>Канал по желанию</h3>
+    <p>Можно подписаться на один из каналов. В бота заходить не нужно — просто открой ссылку.</p>
     <div class="share-btns">
       <a class="btn" href="https://t.me/buryatgotgk" target="_blank" rel="noopener">Telegram</a>
       <a class="btn ghost" href="https://max.ru/join/tVj-pG-1Dz7elqrIQWLTCENnxMl7d6deD14s0DZ0apU" target="_blank" rel="noopener">MAX</a>
     </div>
-    <a class="btn" id="botLink" href="https://t.me/BuryatGoFriends_bot" target="_blank" rel="noopener" style="margin-top:10px">Открыть бота и проверить</a>
-    <p id="checkMsg"></p>
-    <p style="margin-top:8px;font-size:12px;color:#7A9BC8">MAX сам подтвердить не может: у мессенджера нет открытой проверки без своего бота. Сейчас засчитывается подписка на Telegram.</p>
   </div>
 
   <div class="card" id="statsCard" style="display:none">
@@ -118,14 +115,15 @@ body {
   <div class="card">
     <h3>Как это работает</h3>
     <ul>
-      <li>Вводишь имя и подтверждаешь подписку на канал</li>
-      <li>Кидаешь ссылку в MAX или Telegram</li>
-      <li>Друг открывает ссылку, вводит имя и тоже проходит проверку</li>
+      <li>Вводишь имя и сразу получаешь ссылку</li>
+      <li>Кидаешь её в MAX или Telegram</li>
+      <li>Друг открывает ссылку и вводит имя — тебе +1</li>
+      <li>Канал можно выбрать любой, это не обязательно</li>
       <li>За 3, 5, 10 и 20 друзей — промокоды</li>
     </ul>
   </div>
 
-  <div class="note">Промокоды будут активны после релиза. Друг засчитывается только после проверки ботом, не просто после ввода имени.</div>
+  <div class="note">Промокоды будут активны после релиза</div>
 </div>
 <div class="toast" id="toast"></div>
 
@@ -142,10 +140,6 @@ const incoming = (params.get('ref') || '').toLowerCase();
 function save() { localStorage.setItem(KEY, JSON.stringify(state)); }
 function toast(t) { const el = document.getElementById('toast'); el.textContent = t; el.classList.add('show'); setTimeout(() => el.classList.remove('show'), 2200); }
 function uid() { return Math.random().toString(36).slice(2, 8); }
-function botStart() {
-  if (incoming && incoming !== state.code) return 'r' + state.code + '_' + incoming;
-  return 'v' + state.code;
-}
 
 function render() {
   const n = state.count || 0;
@@ -155,21 +149,15 @@ function render() {
   document.querySelectorAll('.reward').forEach(el => {
     el.classList.toggle('on', n >= parseInt(el.dataset.n, 10));
   });
-  if (state.link && state.verified) {
+  if (state.link && state.name) {
     document.getElementById('linkBox').textContent = state.link;
     document.getElementById('nameCard').style.display = 'none';
-    document.getElementById('subCard').style.display = 'none';
     document.getElementById('statsCard').style.display = 'block';
-  } else if (state.name) {
-    document.getElementById('nameCard').style.display = 'none';
-    document.getElementById('subCard').style.display = 'block';
-    document.getElementById('botLink').href = 'https://t.me/BuryatGoFriends_bot?start=' + botStart();
   }
 }
 
 async function createRef() {
-  const url = FS + '/refs?documentId=' + encodeURIComponent(state.code) + '&' + KEYQ;
-  await fetch(url, {
+  await fetch(FS + '/refs?documentId=' + encodeURIComponent(state.code) + '&' + KEYQ, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
@@ -181,15 +169,18 @@ async function createRef() {
   });
 }
 
-async function readCheck() {
-  const r = await fetch(FS + '/ref_checks/' + encodeURIComponent(state.code) + '?' + KEYQ);
-  if (r.status === 404) return { status: 'wait' };
-  if (!r.ok) return { status: 'error', code: r.status };
-  const j = await r.json();
-  const v = j.fields && j.fields.verified;
-  if (v && v.booleanValue === true) return { status: 'ok' };
-  if (v && v.booleanValue === false) return { status: 'no' };
-  return { status: 'wait' };
+async function createInvite(refCode) {
+  const r = await fetch(FS + '/refs/' + encodeURIComponent(refCode) + '/invites?documentId=' + encodeURIComponent(state.code) + '&' + KEYQ, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      fields: {
+        name: { stringValue: state.name },
+        at: { integerValue: String(Date.now()) }
+      }
+    })
+  });
+  return r.ok || r.status === 409;
 }
 
 async function loadCount() {
@@ -211,55 +202,23 @@ document.getElementById('goBtn').onclick = async () => {
   if (!state.code) state.code = uid();
   state.name = name;
   state.link = location.origin + location.pathname + '?ref=' + state.code;
-  state.verified = false;
   save();
   try { await createRef(); } catch (e) {}
+  if (incoming && incoming !== state.code && state.credited !== incoming) {
+    try {
+      const ok = await createInvite(incoming);
+      if (ok) {
+        state.credited = incoming;
+        save();
+        toast('Ты засчитан');
+      } else toast('Не удалось засчитать приглашение');
+    } catch (e) {
+      toast('Не удалось засчитать приглашение');
+    }
+  }
   render();
-  document.getElementById('checkMsg').textContent = 'Дальше открой канал, потом бота. Ссылка появится сама, как только бот увидит подписку.';
+  loadCount();
 };
-
-let pollTimer = null;
-function startPoll() {
-  if (pollTimer) return;
-  let tries = 0;
-  const msg = document.getElementById('checkMsg');
-  pollTimer = setInterval(async () => {
-    tries++;
-    let res;
-    try { res = await readCheck(); }
-    catch (e) { res = { status: 'error' }; }
-    if (res.status === 'ok') {
-      clearInterval(pollTimer);
-      pollTimer = null;
-      state.verified = true;
-      save();
-      await loadCount();
-      render();
-      toast('Подписка подтверждена');
-      setInterval(loadCount, 15000);
-      return;
-    }
-    if (res.status === 'no') {
-      msg.textContent = 'Бот ответил: ты ещё не в канале. Подпишись на @buryatgotgk и снова нажми «Открыть бота».';
-    } else if (res.status === 'error') {
-      msg.textContent = 'База не ответила (' + (res.code || 'сеть') + '). Нажми кнопку ещё раз через несколько секунд.';
-    } else {
-      msg.textContent = 'Ждём ответ бота… ' + tries + '. В Telegram нажми Start.';
-    }
-    if (tries >= 25 && res.status !== 'ok') {
-      clearInterval(pollTimer);
-      pollTimer = null;
-      if (res.status === 'wait') {
-        msg.textContent = 'Бот пока не подтвердил. Открой @BuryatGoFriends_bot, нажми Start и вернись сюда — потом снова нажми кнопку.';
-      }
-    }
-  }, 2000);
-}
-
-document.getElementById('botLink').addEventListener('click', () => {
-  document.getElementById('checkMsg').textContent = 'Открыли бота. Нажми там Start.';
-  startPoll();
-});
 
 document.getElementById('copyBtn').onclick = () => {
   navigator.clipboard.writeText(state.link).then(() => toast('Скопировано'));
@@ -275,18 +234,20 @@ document.getElementById('shareBtn').onclick = () => {
 
 if (incoming && !state.name) {
   document.getElementById('nameTitle').textContent = 'Тебя пригласили';
-  document.getElementById('nameHint').textContent = 'Введи имя. После проверки подписки приглашение засчитается другу.';
+  document.getElementById('nameHint').textContent = 'Введи имя — друг получит +1. Канал внизу по желанию: Telegram или MAX.';
 }
 
 (async () => {
-  if (state.code && state.name) {
-    const res = await readCheck().catch(() => ({ status: 'wait' }));
-    if (res.status === 'ok') state.verified = true;
+  if (state.code && state.name && incoming && incoming !== state.code && state.credited !== incoming) {
+    try {
+      const ok = await createInvite(incoming);
+      if (ok) state.credited = incoming;
+    } catch (e) {}
     save();
-    await loadCount();
   }
+  if (state.code && state.name) await loadCount();
   render();
-  if (state.verified) setInterval(loadCount, 15000);
+  if (state.name) setInterval(loadCount, 15000);
 })();
 </script>
 </body>
