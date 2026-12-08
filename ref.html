@@ -119,19 +119,20 @@ body {
       <li>Кидаешь ссылку другу</li>
       <li>Друг тоже подписывается на MAX и вводит имя — тебе +1</li>
       <li>Telegram не обязателен</li>
-      <li>За 3, 5, 10 и 20 друзей — промокоды</li>
+      <li>За 3, 5, 10 и 20 друзей — свой одноразовый промокод</li>
     </ul>
   </div>
 
   <div class="card">
     <h3>Что даётся за друзей</h3>
     <ul>
-      <li><b>3 друга</b> — промокод к релизу</li>
-      <li><b>5 друзей</b> — второй промокод</li>
-      <li><b>10 друзей</b> — третий промокод</li>
-      <li><b>20 друзей</b> — главный промокод</li>
+      <li><b>3 друга</b> — 100 бууз. Это игровая валюта.</li>
+      <li><b>5 друзей</b> — 500 бууз. Тоже игровая валюта.</li>
+      <li><b>10 друзей</b> — Super на 7 дней.</li>
+      <li><b>20 друзей</b> — Super на 3 недели.</li>
     </ul>
-    <p style="margin-top:8px">Промокоды включатся после релиза. Подписка на Telegram не обязательна.</p>
+    <div id="giftBox"></div>
+    <p style="margin-top:8px">Код свой и одноразовый. В игре: оплата Super → поле «Промокод». Подписка на Telegram не обязательна.</p>
   </div>
 
   <a class="btn" href="https://t.me/buryatgotgk" target="_blank" rel="noopener">Подписаться на Telegram</a>
@@ -153,6 +154,36 @@ function save() { localStorage.setItem(KEY, JSON.stringify(state)); }
 function toast(t) { const el = document.getElementById('toast'); el.textContent = t; el.classList.add('show'); setTimeout(() => el.classList.remove('show'), 2200); }
 function uid() { return Math.random().toString(36).slice(2, 8); }
 
+const GIFTS = [
+  { n: 3, kind: 'buuza', amount: 100, days: 0, text: '100 бууз — игровая валюта' },
+  { n: 5, kind: 'buuza', amount: 500, days: 0, text: '500 бууз — игровая валюта' },
+  { n: 10, kind: 'super', amount: 0, days: 7, text: 'Super на 7 дней' },
+  { n: 20, kind: 'super', amount: 0, days: 21, text: 'Super на 3 недели' }
+];
+function giftCode(n) { return ('BG' + state.code + n).toUpperCase().replace(/[^A-Z0-9]/g, ''); }
+async function issueGifts() {
+  const box = document.getElementById('giftBox');
+  if (!box) return;
+  const n = state.count || 0;
+  const ready = GIFTS.filter(g => n >= g.n);
+  if (!ready.length) { box.innerHTML = ''; return; }
+  box.innerHTML = ready.map(g => '<div class="gift-code"><small>' + g.text + '</small>' + giftCode(g.n) + '</div>').join('');
+  for (const g of ready) {
+    const id = giftCode(g.n);
+    await fetch(FS + '/gift_codes?documentId=' + encodeURIComponent(id) + '&' + KEYQ, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ fields: {
+        kind: { stringValue: g.kind },
+        amount: { integerValue: String(g.amount) },
+        days: { integerValue: String(g.days) },
+        ref: { stringValue: state.code },
+        tier: { integerValue: String(g.n) },
+        used: { booleanValue: false }
+      } })
+    }).catch(() => {});
+  }
+}
 function render() {
   const n = state.count || 0;
   document.getElementById('count').textContent = n;
@@ -235,6 +266,7 @@ async function loadCount() {
       const j = await r.json();
       state.count = (j.documents || []).length;
       save();
+      await issueGifts();
     }
   } catch (e) {}
   render();

@@ -597,6 +597,30 @@ window.BG_CLOUD = (function () {
     const { r } = await request(fsDoc('invites/' + toUid) + '?' + mask, { method: 'PATCH', headers: { Authorization: 'Bearer ' + t, 'Content-Type': 'application/json' }, body: JSON.stringify({ fields }) });
     return r.ok;
   }
+  async function readGift(code) {
+    if (!configured()) return null;
+    const { r, j } = await request(fsDoc('gift_codes/' + encodeURIComponent(code)) + '?key=' + encodeURIComponent(CFG.apiKey));
+    if (!r.ok || !j.fields) return null;
+    const f = j.fields;
+    const num = k => parseInt((f[k] || {}).integerValue || '0', 10) || 0;
+    const str = k => (f[k] || {}).stringValue || '';
+    return { kind: str('kind'), amount: num('amount'), days: num('days'), ref: str('ref'), tier: num('tier'), used: !!(f.used && f.used.booleanValue) };
+  }
+  async function giftInvites(ref) {
+    if (!configured() || !ref) return 0;
+    const { r, j } = await request(fsDoc('refs/' + encodeURIComponent(ref) + '/invites') + '?pageSize=40&key=' + encodeURIComponent(CFG.apiKey));
+    if (!r.ok) return 0;
+    return (j.documents || []).length;
+  }
+  async function claimGift(code) {
+    if (!configured() || !sess) return false;
+    const t = await token();
+    const fields = { used: { booleanValue: true } };
+    const { r } = await request(fsDoc('gift_codes/' + encodeURIComponent(code)) + '?updateMask.fieldPaths=used', {
+      method: 'PATCH', headers: { Authorization: 'Bearer ' + t, 'Content-Type': 'application/json' }, body: JSON.stringify({ fields })
+    });
+    return r.ok;
+  }
   async function inviteRead() {
     if (!configured() || !sess) return null;
     const t = await token();
@@ -620,6 +644,7 @@ window.BG_CLOUD = (function () {
     pending: () => !!(sess && (sess.dirty || timer)),
     signUp, signIn, signOut, push, pull, schedule, startupSync, ping, livePlayers, livePlayersPublic, publishNy, readNy,
     claimName, nameTaken, freeName, lobbyWrite, lobbyRead, inviteWrite, inviteRead,
+    readGift, claimGift, giftInvites,
     myIp, readBans, banPlayer, unban, checkBan, readPurged, purgeAccount, checkPurge, readEvent, writeEvent,
     onChange(fn) { listeners.push(fn); }
   };

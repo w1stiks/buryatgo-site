@@ -1,7 +1,7 @@
 /* BuryatGo — логика приложения: навигация, уроки, магазин, профиль, лиги, настройки, paywall */
 (function () {
   'use strict';
-  const APP_VERSION = 'BETA 1.12.11';
+  const APP_VERSION = 'BETA 1.12.12';
   window.BG_APP_VERSION = APP_VERSION;
 
   // Global lesson swipe-down lock
@@ -488,12 +488,12 @@
     const s = st();
     const today = S.todayXp(), goal = s.settings.dailyGoal;
     const cur = currentGi();
-    const offsets = [0, 46, 72, 46, 0, -46, -72, -46];
+    const offsets = [0, 78, 118, 64, -28, -96, -48, 36];
     let gi = 0, html = '';
     D.units.forEach((u, ui_) => {
       const locked = !hasModule(u);
-      html += `${u.superOnly && (ui_ === 0 || !D.units[ui_ - 1].superOnly) ? `<div class="super-divider"><span>👑 Модули для Суперпользователей</span><small>Super за ${fmt(D.prices.sale)} ₽ или один модуль за ${fmt(D.prices.module)} ₽</small></div>` : ''}<section class="unit${u.superOnly ? ' super-unit' : ''}"><div class="unit-head" style="background:${u.color}">
-        <div><div class="u-t">Модуль ${ui_ + 1}${u.superOnly ? ' · 👑 SUPER · сложный' : ''}</div><div class="u-n">${esc(u.title)}</div><div class="u-s">${esc(u.subtitle)}</div></div>
+      html += `${u.superOnly && (ui_ === 0 || !D.units[ui_ - 1].superOnly) ? `<div class="super-divider"><span>Модули для Суперпользователей</span><small>Super за ${fmt(D.prices.sale)} ₽ или один модуль за ${fmt(D.prices.module)} ₽</small></div>` : ''}<section class="unit ${ui_ % 2 ? 'unit-r' : 'unit-l'}${u.superOnly ? ' super-unit' : ''}" style="--uc:${u.color};--us:${u.shade}"><div class="unit-head">
+        <div><div class="u-t">Модуль ${ui_ + 1}${u.superOnly ? ' · SUPER' : ''}</div><div class="u-n">${esc(u.title)}</div><div class="u-s">${esc(u.subtitle)}</div></div>
         ${locked ? `<button class="lock-badge" data-buyu="${u.id}">${fmt(D.prices.module)} ₽</button>` : `<div class="u-ic">${u.icon}</div>`}</div>
         <div class="path">`;
       u.lessons.forEach((l, li) => {
@@ -503,7 +503,7 @@
         if (!x.open) { cls = 'locked'; icon = NODE_LOCK; }
         else if (x.premiumLocked) { cls = 'premium-lock'; icon = '👑'; }
         else if (x.done) { cls = 'done'; icon = NODE_ORN; }
-        else { cls = 'open'; style = `background:${u.color};box-shadow:0 7px 0 ${u.shade}`; icon = NODE_FLAKE; }
+        else { cls = 'open'; style = `background:var(--uc);box-shadow:0 7px 0 var(--us)`; icon = NODE_FLAKE; }
         html += `<div class="node-wrap" style="transform:translateX(${offsets[gi % offsets.length]}px)">
           ${isCur && !x.premiumLocked ? '<div class="start-bubble">Старт</div><div class="node-current-ring"></div>' : ''}
           <button class="node ${cls}" data-gi="${gi}" style="${style}" aria-label="${esc(l.title)}">${icon}${x.done ? `<span class="crown">×${x.times}</span>` : ''}</button>
@@ -3870,6 +3870,18 @@ function horseModal(id) {
       return v && typeof v === 'object' ? v : {};
     } catch (e) { return {}; }
   }
+  function grantSuperDays(days) {
+    const s = st();
+    if (isLifetime(s.premium)) { toast('Super уже навсегда'); return; }
+    const start = (s.premium && s.premium.until && s.premium.until >= S.today()) ? S.parseDay(s.premium.until) : S.parseDay(S.today());
+    start.setDate(start.getDate() + days);
+    const until = S.dayKey(start);
+    s.premium = { plan: 'promo', since: S.today(), until, autoRenew: false, via: 'promo' };
+    s.promoOff = null;
+    S.save(); renderTop();
+    sfx('complete'); haptic('success'); confetti();
+    toast('Super до ' + humanDate(until));
+  }
   function grantSuper(via) {
     const s = st();
     const bonus = via === 'promo' ? 0 : 1000;
@@ -3956,7 +3968,27 @@ function horseModal(id) {
     const p = (D.promos || {})[code];
     const s = st();
     if (!Array.isArray(s.usedPromos)) s.usedPromos = [];
-    if (!p) { haptic('error'); sfx('wrong'); toast('❌ Промокод не найден'); return; }
+    if (!p) {
+      const C = window.BG_CLOUD;
+      if (!C || !C.user || !C.user()) { toast('Войдите в аккаунт, чтобы активировать промокод'); return; }
+      const gift = C.readGift ? await C.readGift(code) : null;
+      if (!gift) { haptic('error'); sfx('wrong'); toast('Промокод не найден'); return; }
+      if (gift.used) { haptic('error'); toast('Этот промокод уже использован'); return; }
+      const got = C.giftInvites ? await C.giftInvites(gift.ref) : 0;
+      if (got < (gift.tier || 99)) { haptic('error'); toast('Этот код ещё не заработан'); return; }
+      const claimed = await C.claimGift(code);
+      if (!claimed) { toast('Не удалось активировать. Попробуйте ещё раз'); return; }
+      if (gift.kind === 'super') {
+        closeModal();
+        grantSuperDays(gift.days || 7);
+      } else {
+        const a = gift.amount || 0;
+        s.buzzy += a; s.buzzyEarned += a; S.save(); renderTop();
+        sfx('coin'); haptic('success'); confetti();
+        toast('Промокод активирован: +' + a + ' бууз');
+      }
+      return;
+    }
     if (s.usedPromos.indexOf(code) >= 0 && p.type !== 'discount') { haptic('error'); toast('Этот промокод уже использован'); return; }
     if (s.usedPromos.indexOf(code) < 0) s.usedPromos.push(code);
     if (p.type === 'discount') {
@@ -3970,18 +4002,19 @@ function horseModal(id) {
       return;
     }
     if (p.type === 'super') {
-      if (S.isPremium()) { s.usedPromos.pop(); toast('👑 Super уже активна'); return; }
+      if (isLifetime(s.premium)) { s.usedPromos.pop(); toast('Super уже навсегда'); return; }
+      const days = p.days | 0;
       S.save();
       closeModal();
-      grantSuper('promo');
-      toast('👑 Промокод активирован: Super навсегда!');
-    } else {
+      if (days > 0) grantSuperDays(days);
+      else grantSuper('promo');
+      return;
+    }
       const a = Math.max(0, p.amount | 0);
       if (!a) { s.usedPromos.pop(); toast('❌ Промокод не найден'); return; }
       s.buzzy += a; s.buzzyEarned += a; S.save(); renderTop();
       sfx('coin'); haptic('success'); confetti();
       toast('🎁 Промокод активирован: +' + a + ' ' + BZI);
-    }
   }
 
   function purchase() { startPayment(); }

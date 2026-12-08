@@ -3055,3 +3055,26 @@ html body[data-view="profile"] .utag-btn {
   border: 1px solid rgba(255,255,255,.2) !important;
   color: #fff !important;
 }
+body[data-view=home] .screen { background: #071833 !important; }
+body[data-view=home] .unit { min-height: 100dvh; margin: 8px 22px 0; }
+body[data-view=home] .unit-head {
+  width: min(250px, 72%);
+  margin-bottom: 8px;
+  padding: 10px 14px 16px !important;
+  border-radius: 16px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--uc) 58%, #fff), var(--uc) 62%, var(--us)) !important;
+}
+body[data-view=home] .unit-l .unit-head { margin-right: auto; margin-left: 0; }
+body[data-view=home] .unit-r .unit-head { margin-left: auto; margin-right: 0; }
+body[data-view=home] .unit-head .u-n { font-size: 16px; }
+body[data-view=home] .unit-head .u-s { font-size: 12px; }
+body[data-view=home] .path { gap: 52px; padding: 28px 0 40px; }
+body[data-view=home] .node { width: 64px; height: 64px; border: 0; }
+body[data-view=home] .node.done { background: color-mix(in srgb, var(--uc) 62%, #0B1E42) !important; box-shadow: 0 6px 0 color-mix(in srgb, var(--us) 70%, #061018) !important; }
+body[data-view=home] .node.locked, body[data-view=home] .node.premium-lock { background: #16325C !important; box-shadow: 0 6px 0 #0A1C38 !important; color: #9BB6D6 !important; }
+body[data-view=home] .map-mascot { animation: float 2.6s ease-in-out infinite; }
+body[data-view=home] .start-bubble { background: #102A5C; color: #fff; border-color: rgba(255,255,255,.2); }
+body[data-view=home] .start-bubble::after { background: #102A5C; border-color: rgba(255,255,255,.2); }
+body[data-view=home] .node-label { color: #D5E6FF; }
+.gift-code { margin-top: 8px; padding: 8px 10px; border-radius: 10px; background: #0B1E42; color: #fff; font-weight: 800; }
+.gift-code small { display: block; color: #B8D4FF; font-weight: 700; }
