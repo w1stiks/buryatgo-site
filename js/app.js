@@ -1,7 +1,7 @@
 /* BuryatGo — логика приложения: навигация, уроки, магазин, профиль, лиги, настройки, paywall */
 (function () {
   'use strict';
-  const APP_VERSION = 'BETA 1.12.15';
+  const APP_VERSION = 'BETA 1.12.16';
   window.BG_APP_VERSION = APP_VERSION;
 
   // Global lesson swipe-down lock
@@ -3904,16 +3904,26 @@ function horseModal(id) {
     kind = kind || { type: 'super' };
     const C = window.BG_CLOUD;
     if (!C || !C.user || !C.user()) { toast('Войдите в аккаунт'); return; }
-    const promo = (typeof payPromo !== 'undefined' && payPromo && payPromo.code) || '';
-    try {
-      const res = await C.yooPay({ kind: kind.type, unitId: kind.unitId || '', promo });
-      if (!res || !res.url) { toast('Оплата не открылась'); return; }
-      try { localStorage.setItem('bg_yk_id', res.id || ''); } catch (e) {}
-      location.href = res.url;
-    } catch (e) {
-      haptic('error');
-      toast(e.message || 'Оплата ещё не подключена');
-    }
+    const cfg = await loadPayCfg();
+    const wallet = String((cfg && cfg.wallet) || DEFAULT_WALLET).replace(/\D/g, '');
+    if (!/^41001\d{6,12}$/.test(wallet)) { haptic('error'); toast('Оплата ещё не подключена'); return; }
+    const sum = kind.type === 'module' ? D.prices.module : superPrice().price;
+    const label = 'BG' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+    const title = kind.type === 'module' ? ('Модуль: ' + (kind.title || '')) : 'BuryatGo Super';
+    try { localStorage.setItem(PAY_KEY, JSON.stringify({ label, at: Date.now(), sum, kind: kind.type, unitId: kind.unitId || '' })); } catch (e) {}
+    const back = 'https://w1stiks.github.io/buryatgo-site/?paysuper=' + encodeURIComponent(label);
+    const form = document.createElement('form');
+    form.method = 'POST';
+    form.action = 'https://yoomoney.ru/quickpay/confirm.xml';
+    form.acceptCharset = 'UTF-8';
+    const fields = { receiver: wallet, 'quickpay-form': 'donate', paymentType: 'AC', targets: title, sum: sum + '.00', label, successURL: back };
+    Object.keys(fields).forEach(k => {
+      const inp = document.createElement('input');
+      inp.type = 'hidden'; inp.name = k; inp.value = fields[k];
+      form.appendChild(inp);
+    });
+    document.body.appendChild(form);
+    form.submit();
   }
   function grantModule(unitId) {
     const unit = D.units.find(u => u.id === unitId);
