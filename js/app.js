@@ -1,7 +1,7 @@
 /* BuryatGo — логика приложения: навигация, уроки, магазин, профиль, лиги, настройки, paywall */
 (function () {
   'use strict';
-  const APP_VERSION = 'BETA 1.12.16';
+  const APP_VERSION = 'BETA 1.12.17';
   window.BG_APP_VERSION = APP_VERSION;
 
   // Global lesson swipe-down lock
@@ -3899,31 +3899,20 @@ function horseModal(id) {
     sfx('complete'); if (bonus) setTimeout(() => sfx('coin'), 450); haptic('success'); confetti();
     $('[data-ok]', ok).onclick = () => { if (horseState().owned.length || horseState().freeUsed) closeModal(); else horsePicker(() => { if (ui.view !== 'lesson') render(); }); };
   }
-  const DEFAULT_WALLET = '4100119699648605';
   async function startPayment(kind) {
     kind = kind || { type: 'super' };
     const C = window.BG_CLOUD;
-    if (!C || !C.user || !C.user()) { toast('Войдите в аккаунт'); return; }
-    const cfg = await loadPayCfg();
-    const wallet = String((cfg && cfg.wallet) || DEFAULT_WALLET).replace(/\D/g, '');
-    if (!/^41001\d{6,12}$/.test(wallet)) { haptic('error'); toast('Оплата ещё не подключена'); return; }
-    const sum = kind.type === 'module' ? D.prices.module : superPrice().price;
-    const label = 'BG' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
-    const title = kind.type === 'module' ? ('Модуль: ' + (kind.title || '')) : 'BuryatGo Super';
-    try { localStorage.setItem(PAY_KEY, JSON.stringify({ label, at: Date.now(), sum, kind: kind.type, unitId: kind.unitId || '' })); } catch (e) {}
-    const back = 'https://w1stiks.github.io/buryatgo-site/?paysuper=' + encodeURIComponent(label);
-    const form = document.createElement('form');
-    form.method = 'POST';
-    form.action = 'https://yoomoney.ru/quickpay/confirm.xml';
-    form.acceptCharset = 'UTF-8';
-    const fields = { receiver: wallet, 'quickpay-form': 'donate', paymentType: 'AC', targets: title, sum: sum + '.00', label, successURL: back };
-    Object.keys(fields).forEach(k => {
-      const inp = document.createElement('input');
-      inp.type = 'hidden'; inp.name = k; inp.value = fields[k];
-      form.appendChild(inp);
-    });
-    document.body.appendChild(form);
-    form.submit();
+    if (!C || !C.user || !C.user() || !C.yooPay) { toast('Войдите в аккаунт'); return; }
+    const promo = (typeof payPromo !== 'undefined' && payPromo && payPromo.code) || '';
+    try {
+      const res = await C.yooPay({ kind: kind.type, unitId: kind.unitId || '', promo });
+      if (!res || !res.url || !res.id) { toast('Оплата не открылась'); return; }
+      try { localStorage.setItem('bg_yk_id', res.id); } catch (e) {}
+      location.href = res.url;
+    } catch (e) {
+      haptic('error');
+      toast(e.message || 'Оплата ещё не подключена');
+    }
   }
   function grantModule(unitId) {
     const unit = D.units.find(u => u.id === unitId);
@@ -3942,12 +3931,17 @@ function horseModal(id) {
     if (label === 'yk') {
       try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) {}
       let id = '';
-      try { id = localStorage.getItem('bg_yk_id') || ''; localStorage.removeItem('bg_yk_id'); } catch (e) {}
+      try { id = localStorage.getItem('bg_yk_id') || ''; } catch (e) {}
       const C = window.BG_CLOUD;
       if (!id || !C || !C.yooConfirm) { toast('Оплата не подтвердилась. Если деньги списались, напишите в Telegram'); return; }
       try {
         const res = await C.yooConfirm(id);
-        if (!res || !res.ok) { toast('Оплата не подтвердилась. Если деньги списались, напишите в Telegram'); return; }
+        if (!res || !res.ok) {
+          if (!res || !res.pending) { try { localStorage.removeItem('bg_yk_id'); } catch (e) {} }
+          toast('Оплата не подтвердилась. Если деньги списались, напишите в Telegram');
+          return;
+        }
+        try { localStorage.removeItem('bg_yk_id'); } catch (e) {}
         if (res.kind === 'module' && res.unitId) grantModule(res.unitId);
         else if (!S.isPremium()) grantSuper('pay');
         else toast('Super уже активна');

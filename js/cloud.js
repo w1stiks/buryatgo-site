@@ -621,24 +621,19 @@ window.BG_CLOUD = (function () {
     });
     return r.ok;
   }
-  async function callFn(name, data) {
+  const PAY_URL = 'https://buryatgo-pay.w1stiks.workers.dev';
+  async function yooCall(path, data) {
     const t = await token();
-    const url = 'https://us-central1-' + encodeURIComponent(CFG.projectId) + '.cloudfunctions.net/' + name;
-    const { r, j } = await request(url, {
+    const { r, j } = await request(PAY_URL + path, {
       method: 'POST',
       headers: { Authorization: 'Bearer ' + t, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ data: data || {} })
+      body: JSON.stringify(data || {})
     });
-    if (!r.ok) {
-      const msg = (j && j.error && j.error.message) || 'Оплата не открылась';
-      const err = new Error(msg);
-      err.code = j && j.error && j.error.status;
-      throw err;
-    }
-    return j.result || {};
+    if (!r.ok) throw new Error((j && j.error) || 'Оплата не открылась');
+    return j;
   }
-  async function yooPay(data) { return callFn('createPayment', data); }
-  async function yooConfirm(id) { return callFn('confirmPayment', { id }); }
+  async function yooPay(data) { return yooCall('/pay', data); }
+  async function yooConfirm(id) { return yooCall('/confirm', { id }); }
   async function inviteRead() {
     if (!configured() || !sess) return null;
     const t = await token();
