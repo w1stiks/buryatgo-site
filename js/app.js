@@ -1,7 +1,7 @@
 /* BuryatGo — логика приложения: навигация, уроки, магазин, профиль, лиги, настройки, paywall */
 (function () {
   'use strict';
-  const APP_VERSION = 'BETA 1.12.9';
+  const APP_VERSION = 'BETA 1.12.10';
   window.BG_APP_VERSION = APP_VERSION;
 
   // Global lesson swipe-down lock
@@ -990,6 +990,7 @@
         return;
       }
       go('home');
+      if (st().lobby) setTimeout(openLobby, 500);
       const chain = [];
       if (res.streakGrew) chain.push(cb => streakModal(cb, true));
       if (res.goalHit) chain.push(cb => goalModal(cb));
@@ -1916,9 +1917,13 @@
   let liveCache = { t: 0, list: null, err: '' };
   const isLive = p => Date.now() - (p.lastSeen || 0) < LIVE_MS;
   function liveFetch(force) {
-    if (!window.BG_CLOUD || !BG_CLOUD.configured() || !BG_CLOUD.livePlayers) return Promise.resolve({ list: null, err: 'off' });
+    const C = window.BG_CLOUD;
+    if (!C || !C.configured() || !C.livePlayers) return Promise.resolve({ list: null, err: 'off' });
     if (!force && liveCache.list && Date.now() - liveCache.t < 30000) return Promise.resolve(liveCache);
-    return BG_CLOUD.ping(true).catch(() => {}).then(() => BG_CLOUD.livePlayers())
+    const signed = C.user && C.user();
+    const start = signed && C.ping ? C.ping(true).catch(() => {}) : Promise.resolve();
+    const load = signed ? C.livePlayers() : (C.livePlayersPublic ? C.livePlayersPublic() : Promise.reject({ code: 'NO_SESSION' }));
+    return start.then(() => load)
       .then(res => { liveCache = { t: Date.now(), list: res.players || [], err: '' }; return liveCache; })
       .catch(e => { const code = (e && e.code) || 'ERR'; if (!liveCache.list) liveCache = { t: Date.now(), list: null, err: code }; else liveCache.err = code; return liveCache; });
   }
@@ -1981,7 +1986,16 @@
   function loadPurged() {
     const C = window.BG_CLOUD;
     if (!C || !C.readPurged) return;
-    C.readPurged().then(list => { (list || []).forEach(u => purgedUids.add(u)); if (ui.liveCache) drawBoard(); }).catch(() => {});
+    C.readPurged().then(list => {
+      (list || []).forEach(u => {
+        if (typeof u === 'string') purgedUids.add(u);
+        else if (u) {
+          if (u.uid) purgedUids.add(u.uid);
+          if (u.name) purgedNames.add(String(u.name).toLowerCase());
+        }
+      });
+      if (ui.liveCache) drawBoard();
+    }).catch(() => {});
   }
   setTimeout(loadPurged, 1500);
   function isPurged(p) { return purgedUids.has(p.uid) || purgedNames.has(String(p.name || '').toLowerCase()); }
@@ -1993,7 +2007,7 @@
         if (!C || !C.purgeAccount) { toast('Облако недоступно'); return; }
         purgedUids.add(uid);
         purgedNames.add(String(name || '').toLowerCase());
-        C.purgeAccount(uid).then(() => {
+    C.purgeAccount(uid, name).then(() => {
           if (C.freeName) C.freeName(name).catch(() => {});
           ui.liveCache = (ui.liveCache || []).filter(p => !isPurged(p));
           closeModal();
@@ -2013,11 +2027,29 @@
     s.kickUid = '';
     s.pendingInvite = { to: uid, lobby, at: Date.now() };
     S.save();
-    C.ping(true).then(ok => {
+    const note = C.inviteWrite ? C.inviteWrite(uid, { from: C.uid ? C.uid() : '', fromName: s.name, lobby, at: String(Date.now()), hostEquip: JSON.stringify(s.equip || {}) }) : Promise.resolve(false);
+    Promise.all([note.catch(() => false), C.ping(true).catch(() => false)]).then(res => {
+      const ok = res[0] || res[1];
       toast(ok ? '📩 Приглашение отправлено ' + name : 'Не удалось отправить');
       if (ok) openLobby();
       setTimeout(() => { if (st().pendingInvite && st().pendingInvite.at === s.pendingInvite.at) { st().pendingInvite = null; S.save(); if (C.ping) C.ping(true).catch(() => {}); } }, 60000);
     }).catch(() => toast('Нет сети'));
+  }
+  function showInvite(inv) {
+    if (modalOpen()) return;
+    if (ui.inviteSeen === inv.at) return;
+    ui.inviteSeen = inv.at;
+    openModal(`<div class="modal-body" style="text-align:center">
+      <h2>Приглашение в лобби</h2>
+      <p style="color:#B8D4FF">${esc(inv.name || 'Игрок')} зовёт в лобби.</p>
+      <p class="lb-dev">Лобби ещё в разработке. Если поймаете баг — напишите в <a href="https://t.me/buryatgotgk" target="_blank" rel="noopener">Telegram</a> или <a href="https://max.ru/join/tVj-pG-1Dz7elqrIQWLTCENnxMl7d6deD14s0DZ0apU" target="_blank" rel="noopener">MAX</a>.</p>
+      <div class="stack" style="margin-top:12px">
+        <button class="btn" id="joinYes">Присоединиться</button>
+        <button class="btn ghost" id="joinNo">Отклонить</button>
+      </div>
+    </div>`, { locked: true });
+    $('#joinNo').onclick = closeModal;
+    $('#joinYes').onclick = () => { closeModal(); joinLobby(inv); };
   }
   function checkInvite() {
     const C = window.BG_CLOUD; if (!C || !C.livePlayers) return;
@@ -2025,22 +2057,20 @@
       const list = res.players || [];
       ui.liveCache = list.filter(p => !isPurged(p));
       if (st().lobby) { refreshLobby(list); return; }
-      if (modalOpen()) return;
       const meUid = C.uid ? C.uid() : '';
       const inv = list.find(p => p.inviteTo && meUid && p.inviteTo === meUid && p.inviteAt && Date.now() - p.inviteAt < 90000 && p.uid !== meUid);
       if (!inv) return;
-      if (ui.inviteSeen === inv.inviteAt) return;
-      ui.inviteSeen = inv.inviteAt;
-      openModal(`<div class="modal-body" style="text-align:center">
-        <h2>Приглашение в лобби</h2>
-        <p style="color:#B8D4FF">${esc(inv.name || 'Игрок')} зовёт в лобби.</p>
-        <div class="stack" style="margin-top:12px">
-          <button class="btn" id="joinYes">Присоединиться</button>
-          <button class="btn ghost" id="joinNo">Отклонить</button>
-        </div>
-      </div>`, { locked: true });
-      $('#joinNo').onclick = closeModal;
-      $('#joinYes').onclick = () => { closeModal(); joinLobby({ lobby: inv.inviteLobby, fromName: inv.name, hostName: inv.name, hostEquip: inv.equip }); };
+      showInvite({ at: inv.inviteAt, name: inv.name, lobby: inv.inviteLobby, hostName: inv.name, hostEquip: inv.equip });
+    }).catch(() => {});
+  }
+  function pollInvite() {
+    const C = window.BG_CLOUD;
+    if (!C || !C.inviteRead || !C.user || !C.user() || st().lobby) return;
+    C.inviteRead().then(inv => {
+      if (!inv || !inv.lobby || !inv.at || Date.now() - inv.at > 90000) return;
+      let equip = {};
+      try { equip = JSON.parse(inv.hostEquip || '{}'); } catch (e) { equip = {}; }
+      showInvite({ at: inv.at, name: inv.fromName, lobby: inv.lobby, hostName: inv.fromName, hostEquip: equip });
     }).catch(() => {});
   }
   function joinLobby(inv) {
@@ -2050,6 +2080,10 @@
     S.save();
     const C = window.BG_CLOUD;
     if (C && C.ping) C.ping(true).catch(() => {});
+    if (ui.view === 'lesson' && ui.lesson) {
+      toast('Вы в лобби. Урок не прервётся — лобби откроется после него.');
+      return;
+    }
     openLobby();
   }
   function openLobby() {
@@ -2110,7 +2144,8 @@
         <button class="btn small" id="lbChatBtn">💬 Чат</button>
         ${amHost ? '<button class="btn small" id="lbChatTog">' + (s.chatOpen !== false ? '🔒' : '🔓') + '</button>' : ''}
         <button class="btn small red" id="lbLeave">Выйти</button>
-      </div>`;
+      </div>
+      <div class="lb-dev">Лобби ещё в разработке. Баги пишите в <a href="https://t.me/buryatgotgk" target="_blank" rel="noopener">Telegram</a> или <a href="https://max.ru/join/tVj-pG-1Dz7elqrIQWLTCENnxMl7d6deD14s0DZ0apU" target="_blank" rel="noopener">MAX</a>.</div>`;
       const leave = document.getElementById('lbLeave');
       if (leave) leave.onclick = () => { s.lobby = null; s.pendingInvite = null; s.lobbyChat = '[]'; s.chatSend = ''; S.save(); bar.remove(); const ch = document.getElementById('lobbyChat'); if (ch) ch.remove(); const C = window.BG_CLOUD; if (C && C.ping) C.ping(true).catch(() => {}); toast('Вы вышли из лобби'); };
       const tog = document.getElementById('lbChatTog');
@@ -2192,7 +2227,8 @@
     box.innerHTML = arr.map(m => `<div class="lb-msg"><b>${esc(m.name)}:</b> ${esc(m.text)}</div>`).join('') || '<div class="lb-msg muted">Пока тихо…</div>';
     box.scrollTop = box.scrollHeight;
   }
-  setInterval(checkInvite, 20000);
+  setInterval(() => { if (st().lobby) checkInvite(); }, 8000);
+  setInterval(pollInvite, 4000);
   function devPlayersFetch() {
     return Promise.all([S.fetchPlayers(), liveFetch(true)]).then(([loc, c]) => (c.list ? { source: 'cloud', players: c.list } : Object.assign({ cloudErr: c.err }, loc)));
   }
@@ -2996,21 +3032,23 @@ function horseModal(id) {
   function timeLeft() {
     const end = S.weekStart(); end.setDate(end.getDate() + 7);
     const ms = Math.max(0, end.getTime() - Date.now());
-    const d = Math.floor(ms / 86400000), h = Math.floor((ms % 86400000) / 31000000), m = Math.floor((ms % 31000000) / 100000);
+    const d = Math.floor(ms / 86400000), h = Math.floor((ms % 86400000) / 3600000), m = Math.floor((ms % 3600000) / 60000);
     return d > 0 ? `${d} ${plural(d, ['день', 'дня', 'дней'])} ${h} ч` : `${h} ч ${m} мин`;
   }
   function processWeek() {
     const s = st(), wk = S.weekKey();
-    if (s.week && s.week.key === wk) return;
-    const old = s.week || { key: wk, xp: 0 };
-    if (old.key && old.xp > 0) {
-      const rows = board(old.key, s.league, 1, old.xp);
-      const rank = rows.findIndex(x => x.me) + 1;
-      let to = s.league;
-      if (rank <= 5 && s.league < D.leagues.length - 1) to++;
-      else if (rank >= rows.length - 2 && s.league > 0) to--;
-      s.pendingLeagueResult = { from: s.league, to, rank };
-      s.league = to;
+    if (!s.week || !s.week.key) { s.week = { key: wk, xp: (s.week && s.week.xp) || 0 }; S.save(); return; }
+    if (s.week.key === wk) return;
+    const oldXp = s.week.xp || 0;
+    const oldLeague = s.league || 0;
+    if (oldXp > 0 && !isOwner() && !isGuest()) {
+      const peers = (ui.liveCache || []).filter(p => !isPurged(p) && !isOwnerPlayer(p) && (p.league || 0) === oldLeague);
+      const better = peers.filter(p => (p.weekXp || 0) > oldXp).length;
+      const rank = better + 1;
+      if (rank <= 3 && oldLeague < D.leagues.length - 1) {
+        s.league = oldLeague + 1;
+        s.pendingLeagueResult = { from: oldLeague, to: s.league, rank };
+      }
     }
     s.week = { key: wk, xp: 0 };
     S.save();
@@ -3036,66 +3074,81 @@ function horseModal(id) {
       ${banner}
       <div class="league-hero"><div class="hero-gerb">${gerbSvg()}</div><div class="league-badges">${D.leagues.map((l, i) => `<div class="lbadge ${i === s.league ? 'cur' : ''}" style="background:${i <= s.league ? l.color : '#E5E5E5'}">${i < s.league ? '✔' : i === s.league ? '🏆' : '🔒'}</div>`).join('')}</div>
         <h1 class="title" style="margin:6px 0 4px">${esc(lg.name)} лига</h1>
-        <div class="tm">${guest ? 'Режим гостя — только просмотр' : (s.league < D.leagues.length - 1 ? `Топ-5 перейдут в ${leagueAcc(D.leagues[s.league + 1].name)} лигу` : 'Вы в высшей лиге!')}</div>
+        <div class="tm">${guest ? 'Можно смотреть. Участвовать — после регистрации.' : (s.league < D.leagues.length - 1 ? `Топ-3 перейдут в ${leagueAcc(D.leagues[s.league + 1].name)} лигу` : 'Вы в высшей лиге!')}</div>
         <div class="tm" style="margin-top:4px">⏳ До конца недели: <b id="lgTime">${timeLeft()}</b></div></div>
       <div id="lbList"></div>
       ${guest ? '' : `<div class="live-search"><input id="liveFind" type="search" placeholder="Найти игрока по нику" autocomplete="off"></div>
       <div id="liveBox" class="live-box"><div class="live-h"><i class="dot"></i>Полный список людей в онлайне на данный момент<span>загрузка…</span></div></div>`}
     </div>`;
-    if (!guest) { drawBoard(); drawLive(true); }
-    else { const box = $('#lbList'); if (box) box.innerHTML = '<div class="live-note">Зарегистрируйтесь, чтобы участвовать в лигах и видеть рейтинг.</div>'; }
+    drawBoard();
+    if (guest) liveFetch(true).then(() => { if ($('#lbList')) drawBoard(); });
+    else drawLive(true);
     const find = $('#liveFind');
     if (find) find.oninput = () => drawLive();
     const regBtn = $('#lgReg');
     if (regBtn) regBtn.onclick = () => cloudModal('up');
     ui.lbTimer = setInterval(() => {
       if (ui.view !== 'leagues') return;
-      if (!isGuest()) { drawBoard(); drawLive(); }
+      if (isGuest()) liveFetch().then(() => { if ($('#lbList')) drawBoard(); });
+      else { drawBoard(); drawLive(); }
       const t = $('#lgTime'); if (t) t.textContent = timeLeft();
     }, 60000);
+  }
+  function isOwnerPlayer(p) {
+    if (!p) return false;
+    if (p.owner) return true;
+    return String(p.name || '').toLowerCase() === 'wistiks';
   }
   function drawBoard() {
     const s = st(), box = $('#lbList');
     if (!box) return;
-    const cache = ui.liveCache || [];
+    const guest = isGuest();
+    const myLeague = guest ? 0 : (s.league || 0);
+    const cache = (ui.liveCache || []).filter(p => !isPurged(p));
+    const ownerP = cache.find(isOwnerPlayer);
     const rows = [];
     const seen = new Set();
     cache.forEach(p => {
-      if (!p.name || p.me || isPurged(p)) return;
+      if (!p.name || p.me || isOwnerPlayer(p)) return;
+      if ((p.league || 0) !== myLeague) return;
       if (Date.now() - (p.lastSeen || 0) > 864e5 * 7) return;
       const key = String(p.name).toLowerCase();
-      if (seen.has(key) || key === 'wistiks') return;
+      if (seen.has(key)) return;
       seen.add(key);
-      rows.push({ name: p.name, xp: p.weekXp || 0, color: '#1CB0F6', me: false, real: true, uid: p.uid, equip: p.equip, premium: p.premium, age: p.age, online: isLive(p) });
+      rows.push({ name: p.name, xp: p.weekXp || 0, color: '#1CB0F6', uid: p.uid, equip: p.equip, premium: p.premium, age: p.age, admin: p.admin, online: isLive(p) });
     });
-    rows.sort((a, b) => b.xp - a.xp);
+    rows.sort((a, b) => b.xp - a.xp || a.name.localeCompare(b.name));
     const meOwner = isOwner();
-    const ownerP = cache.find(p => String(p.name || '').toLowerCase() === 'wistiks');
     let h = '';
     if (ownerP || meOwner) {
-      const eq = meOwner ? (s.equip || { outfit: 'tshirt_green' }) : (ownerP && ownerP.equip || { outfit: 'tshirt_green' });
+      const eq = meOwner ? (s.equip || { outfit: 'tshirt_green' }) : ((ownerP && ownerP.equip) || { outfit: 'tshirt_green' });
       const av = M.svg(eq, { cls: 'mini' });
-      const nm = meOwner ? (s.name || 'wistiks') : (ownerP && ownerP.name || 'wistiks');
+      const nm = meOwner ? (s.name || 'wistiks') : ((ownerP && ownerP.name) || 'wistiks');
       h += `<div class="lb-row ${meOwner ? 'me' : ''} owner-row"><div class="rk"><svg class="gta-star" viewBox="0 0 24 24" width="22" height="22"><path d="M12 2l2.4 7.4H22l-6 4.4 2.3 7.2L12 16.8 5.7 21l2.3-7.2-6-4.4h7.6z" fill="#FFD700" stroke="#111" stroke-width="1.2"/></svg></div><div class="av" style="background:#DDF4FF">${av}</div>
         <div class="nm"><span class="nmt">${esc(nm)}${verifyMark(true)}</span>${tagsFor({ owner: true }, false)}</div><div class="xp">∞ XP</div></div>`;
+      h += '<div class="lb-split"><span>Дальше места лиги. Владелец вне рейтинга</span></div>';
     }
+    if (!rows.length) h += '<div class="live-note">В этой лиге пока никого нет.</div>';
     rows.forEach((r, i) => {
       const rank = i + 1;
       const medal = rank === 1 ? '🥇' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : rank;
       const av = M.svg(r.equip || { outfit: 'tshirt_green' }, { cls: 'mini' });
       const dot = `<i class="lg-dot ${r.online ? 'on' : ''}" title="${r.online ? 'в сети' : 'не в сети'}"></i>`;
-      const tags = tagsFor({ premium: !!r.premium, age: r.age || 'big' }, true, true);
+      const tags = tagsFor({ premium: !!r.premium, age: r.age || 'big', admin: !!r.admin }, true, true);
       h += `<div class="lb-row real" data-uid="${esc(r.uid || '')}" data-name="${esc(r.name)}"><div class="rk ${rank <= 3 ? 'top' : ''}">${medal}</div>
         <div class="av" style="background:${r.color}">${av}</div>
         <div class="nm"><span class="nmt">${esc(r.name)}${dot}</span>${tags}</div><div class="xp">${fmt(r.xp)} XP</div></div>`;
     });
-    if (!meOwner) {
-      const av = M.svg(s.equip || { outfit: 'tshirt_green' }, { cls: 'mini' });
-      h += `<div class="lb-row me"><div class="rk">—</div><div class="av" style="background:#DDF4FF">${av}</div>
-        <div class="nm"><span class="nmt">${esc(s.name || 'Вы')} (вы)</span>${myTags(true, true)}</div><div class="xp">${fmt(s.week ? s.week.xp : 0)} XP</div></div>`;
+    if (!meOwner && !guest) {
+      const mine = rows.findIndex(r => String(r.name).toLowerCase() === String(s.name || '').toLowerCase());
+      if (mine < 0) {
+        const av = M.svg(s.equip || { outfit: 'tshirt_green' }, { cls: 'mini' });
+        h += `<div class="lb-row me"><div class="rk">—</div><div class="av" style="background:#DDF4FF">${av}</div>
+          <div class="nm"><span class="nmt">${esc(s.name || 'Вы')} (вы)</span>${myTags(true, true)}</div><div class="xp">${fmt(s.week ? s.week.xp : 0)} XP</div></div>`;
+      }
     }
     box.innerHTML = h;
-    box.querySelectorAll('.lb-row.real').forEach(row => { if (row.dataset.uid) row.onclick = () => lobbyMenu(row.dataset.uid, row.dataset.name); });
+    if (!guest) box.querySelectorAll('.lb-row.real').forEach(row => { if (row.dataset.uid) row.onclick = () => lobbyMenu(row.dataset.uid, row.dataset.name); });
   }
 
   /* ───────────────── Настройки ───────────────── */

@@ -279,7 +279,11 @@ window.BG_CLOUD = (function () {
       lobbyChat: { stringValue: String((Store() && Store().state && Store().state.lobbyChat) || '[]').slice(0, 8000) },
       chatSend: { stringValue: String((Store() && Store().state && Store().state.chatSend) || '').slice(0, 120) },
       chatOpen: { booleanValue: Store() && Store().state && Store().state.chatOpen !== false },
-      kickUid: { stringValue: String((Store() && Store().state && Store().state.kickUid) || '') }
+      kickUid: { stringValue: String((Store() && Store().state && Store().state.kickUid) || '') },
+      owner: { booleanValue: String((sess && sess.login) || '').toLowerCase() === 'wistiks' },
+      admin: { booleanValue: !!p.admin },
+      premium: { booleanValue: !!p.premium },
+      age: { stringValue: String(p.age || '') }
     } };
     const keys = Object.keys(body.fields);
     const mask = keys.map(f => 'updateMask.fieldPaths=' + f).join('&');
@@ -312,13 +316,47 @@ window.BG_CLOUD = (function () {
           chatOpen: !f.chatOpen || !!f.chatOpen.booleanValue, kickUid: (f.kickUid || {}).stringValue || '',
           me: uid === sess.uid,
           ip: (f.ip || {}).stringValue || snap.ip || '',
-          app: (f.app || {}).stringValue || snap.app || ''
+          app: (f.app || {}).stringValue || snap.app || '',
+          owner: !!((f.owner && f.owner.booleanValue) || snap.owner),
+          admin: !!((f.admin && f.admin.booleanValue) || snap.admin),
+          premium: (f.premium && f.premium.booleanValue) ? (snap.premium || true) : (snap.premium || null),
+          age: (f.age || {}).stringValue || snap.age || null
         }));
       });
       page = j.nextPageToken;
       if (!page) break;
     }
     return { source: 'cloud', players: out };
+  }
+
+  async function livePlayersPublic() {
+    if (!configured()) throw fail('NOT_CONFIGURED');
+    const out = [];
+    let page = '';
+    for (let i = 0; i < 4; i++) {
+      const url = presUrl() + '?pageSize=300&key=' + encodeURIComponent(CFG.apiKey) + (page ? '&pageToken=' + encodeURIComponent(page) : '');
+      const { r, j } = await request(url);
+      if (!r.ok) throw fail(errCode(j));
+      (j.documents || []).forEach(d => {
+        const f = d.fields || {}, uid = String(d.name || '').split('/').pop();
+        const num = k => parseInt((f[k] || {}).integerValue, 10) || 0;
+        let snap = {};
+        try { snap = JSON.parse((f.snap || {}).stringValue || '{}') || {}; } catch (e) { snap = {}; }
+        out.push(Object.assign({}, snap, {
+          uid, name: (f.name || {}).stringValue || snap.name || 'Ученик',
+          xp: num('xp'), weekXp: num('weekXp'), league: num('league'), streak: num('streak'), lastSeen: num('lastSeen'),
+          owner: !!((f.owner && f.owner.booleanValue) || snap.owner),
+          admin: !!((f.admin && f.admin.booleanValue) || snap.admin),
+          premium: (f.premium && f.premium.booleanValue) ? (snap.premium || true) : (snap.premium || null),
+          age: (f.age || {}).stringValue || snap.age || null,
+          equip: snap.equip || {},
+          me: false
+        }));
+      });
+      page = j.nextPageToken;
+      if (!page) break;
+    }
+    return { source: 'public', players: out };
   }
 
   const fsDoc = path => 'https://firestore.googleapis.com/v1/projects/' + encodeURIComponent(CFG.projectId) +
@@ -438,19 +476,23 @@ window.BG_CLOUD = (function () {
     writeSess(null);
   }
   async function readPurged() {
-    if (!configured() || !sess) return [];
-    const t = await token();
-    const ev = await request(fsDoc('events/purged'), { headers: { Authorization: 'Bearer ' + t } });
+    if (!configured()) return [];
+    const headers = {};
+    let url = fsDoc('events/purged');
+    if (sess) headers.Authorization = 'Bearer ' + await token();
+    else url += '?key=' + encodeURIComponent(CFG.apiKey);
+    const ev = await request(url, { headers });
     if (!ev.r.ok) return [];
     try { return JSON.parse(((ev.j.fields || {}).list || {}).stringValue || '[]') || []; } catch (e) { return []; }
   }
-  async function purgeAccount(uid) {
+  async function purgeAccount(uid, name) {
     uid = String(uid || '');
     if (!uid) throw fail('USER_NOT_FOUND');
     const list = await readPurged();
-    if (list.indexOf(uid) < 0) list.unshift(uid);
+    const row = { uid, name: String(name || '') };
+    const next = [row].concat(list.filter(x => (typeof x === 'string' ? x : (x && x.uid)) !== uid)).slice(0, 400);
     const t = await token();
-    const fields = { list: { stringValue: JSON.stringify(list.slice(0, 400)) } };
+    const fields = { list: { stringValue: JSON.stringify(next) } };
     const ev = await request(fsDoc('events/purged') + '?updateMask.fieldPaths=list', {
       method: 'PATCH', headers: { Authorization: 'Bearer ' + t, 'Content-Type': 'application/json' }, body: JSON.stringify({ fields })
     });
@@ -463,7 +505,7 @@ window.BG_CLOUD = (function () {
   async function checkPurge() {
     if (!configured() || !sess) return false;
     const list = await readPurged();
-    if (list.indexOf(sess.uid) < 0) return false;
+    if (list.indexOf(sess.uid) < 0 && !list.some(x => x && x.uid === sess.uid)) return false;
     try { await deleteSelf(); } catch (e) {}
     return true;
   }
@@ -562,7 +604,7 @@ window.BG_CLOUD = (function () {
     if (!r.ok) return null;
     const f = j.fields || {}, s = k => (f[k] || {}).stringValue || '';
     if (!s('lobby')) return null;
-    return { from: s('from'), fromName: s('fromName'), lobby: s('lobby'), at: parseInt(s('at'), 10) || 0 };
+    return { from: s('from'), fromName: s('fromName'), lobby: s('lobby'), at: parseInt(s('at'), 10) || 0, hostEquip: s('hostEquip') };
   }
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden' && sess && (timer || sess.dirty)) push(true).catch(() => {});
@@ -576,7 +618,7 @@ window.BG_CLOUD = (function () {
     uid: () => (sess ? sess.uid : null),
     syncedAt: () => (sess ? sess.syncedAt || 0 : 0),
     pending: () => !!(sess && (sess.dirty || timer)),
-    signUp, signIn, signOut, push, pull, schedule, startupSync, ping, livePlayers, publishNy, readNy,
+    signUp, signIn, signOut, push, pull, schedule, startupSync, ping, livePlayers, livePlayersPublic, publishNy, readNy,
     claimName, nameTaken, freeName, lobbyWrite, lobbyRead, inviteWrite, inviteRead,
     myIp, readBans, banPlayer, unban, checkBan, readPurged, purgeAccount, checkPurge, readEvent, writeEvent,
     onChange(fn) { listeners.push(fn); }

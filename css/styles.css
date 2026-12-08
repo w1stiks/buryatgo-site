@@ -1019,6 +1019,10 @@ body[data-view=shop] .seg button img, body[data-view=shop] .seg button .ic { fle
 .lb-slot { position: relative; }
 .owner-nick { font-family: 'Nunito', system-ui, sans-serif; font-weight: 900; color: #fff; -webkit-text-stroke: 3px #111; paint-order: stroke fill; letter-spacing: .4px; }
 .lg-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #FF4B4B; margin-left: 6px; vertical-align: middle; box-shadow: 0 0 0 2px rgba(255,75,75,.25); }
+.lb-split { display: flex; align-items: center; gap: 8px; margin: 10px 16px; color: #B8D4FF; font-size: 12px; font-weight: 800; letter-spacing: .2px; }
+.lb-split:before, .lb-split:after { content: ""; flex: 1; height: 2px; background: rgba(255,255,255,.45); border-radius: 2px; }
+.lb-dev { margin-top: 8px; font-size: 12px; line-height: 1.4; color: #B8D4FF; text-align: center; }
+.lb-dev a { color: #fff; font-weight: 800; }
 .owner-row { background: linear-gradient(90deg, #FF2D95, #00F0FF, #FF2D95, #00F0FF) !important; background-size: 200% 100% !important; animation: tagFlow 3s linear infinite !important; border: 1px solid rgba(255,45,149,.4) !important; }
 .gta-star { filter: drop-shadow(0 0 3px #FFD700); }
 .verify { display: inline-block; vertical-align: middle; margin-left: 4px; }
