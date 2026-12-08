@@ -1,7 +1,7 @@
 /* BuryatGo — логика приложения: навигация, уроки, магазин, профиль, лиги, настройки, paywall */
 (function () {
   'use strict';
-  const APP_VERSION = 'BETA 1.12.13';
+  const APP_VERSION = 'BETA 1.12.14';
   window.BG_APP_VERSION = APP_VERSION;
 
   // Global lesson swipe-down lock
@@ -488,13 +488,15 @@
     const s = st();
     const today = S.todayXp(), goal = s.settings.dailyGoal;
     const cur = currentGi();
-    const offsets = [0, 78, 118, 64, -28, -96, -48, 36];
+    const offsets = [0, 52, 84, 40, -18, -64, -30, 22];
     let gi = 0, html = '';
     D.units.forEach((u, ui_) => {
       const locked = !hasModule(u);
-      html += `${u.superOnly && (ui_ === 0 || !D.units[ui_ - 1].superOnly) ? `<div class="super-divider"><span>Модули для Суперпользователей</span><small>Super за ${fmt(D.prices.sale)} ₽ или один модуль за ${fmt(D.prices.module)} ₽</small></div>` : ''}<section class="unit ${ui_ % 2 ? 'unit-r' : 'unit-l'}${u.superOnly ? ' super-unit' : ''}" style="--uc:${u.color};--us:${u.shade}"><div class="unit-head">
+      const buy = locked ? `<button type="button" class="mod-buy" data-buyu="${u.id}">Купить этот модуль · ${fmt(D.prices.module)} ₽</button>` : '';
+      html += `${u.superOnly && (ui_ === 0 || !D.units[ui_ - 1].superOnly) ? `<div class="super-divider"><span>Модули для Суперпользователей</span><small>Можно открыть все в Super или купить один за ${fmt(D.prices.module)} ₽</small></div>` : ''}<section class="unit ${ui_ % 2 ? 'unit-r' : 'unit-l'}${u.superOnly ? ' super-unit' : ''}" style="--uc:${u.color};--us:${u.shade}"><div class="unit-head">
         <div><div class="u-t">Модуль ${ui_ + 1}${u.superOnly ? ' · SUPER' : ''}</div><div class="u-n">${esc(u.title)}</div><div class="u-s">${esc(u.subtitle)}</div></div>
-        ${locked ? `<button class="lock-badge" data-buyu="${u.id}">${fmt(D.prices.module)} ₽</button>` : `<div class="u-ic">${window.BG_ICON ? BG_ICON.unit(u.id) : ''}</div>`}</div>
+        <div class="u-ic">${u.icon}</div></div>
+        ${buy}
         <div class="path">`;
       u.lessons.forEach((l, li) => {
         const x = lessonState(gi);
@@ -504,7 +506,7 @@
         else if (x.premiumLocked) { cls = 'premium-lock'; icon = '👑'; }
         else if (x.done) { cls = 'done'; icon = NODE_ORN; }
         else { cls = 'open'; style = `background:var(--uc);box-shadow:0 7px 0 var(--us)`; icon = NODE_FLAKE; }
-        html += `<div class="node-wrap" style="transform:translateX(${offsets[gi % offsets.length]}px)">
+        html += `<div class="node-wrap" style="margin-left:${offsets[gi % offsets.length]}px">
           ${isCur && !x.premiumLocked ? '<div class="start-bubble">Старт</div><div class="node-current-ring"></div>' : ''}
           <button class="node ${cls}" data-gi="${gi}" style="${style}" aria-label="${esc(l.title)}">${icon}${x.done ? `<span class="crown">×${x.times}</span>` : ''}</button>
           <div class="node-label">${esc(l.title)}</div></div>`;
@@ -1110,7 +1112,7 @@
         <div><span class="big"><img class=bz-ic src=assets/images/buuza-icon.png alt=Буузы draggable=false></span><div><div class="big" id="wBuzzy">${fmt(s.buzzy)}</div><div class="muted" style="font-size:12px;font-weight:800">Буузы</div></div></div>
         <div><span class="big">🧊</span><div><div class="big">${s.freezes}</div><div class="muted" style="font-size:12px;font-weight:800">Заморозки</div></div></div>
       </div>
-      <div class="seg">${D.slots.filter(sl => sl.id !== 'datsan').map(sl => `<button data-slot="${sl.id}" class="${ui.shopSlot === sl.id ? 'on' : ''}">${window.BG_ICON ? BG_ICON.slot(sl.id) : ''} ${esc(sl.name)}</button>`).join('')}<button data-slot="pets" class="${ui.shopSlot === 'pets' ? 'on' : ''}">${window.BG_ICON ? BG_ICON.slot('pets') : ''} Питомцы</button></div>
+      <div class="seg">${D.slots.filter(sl => sl.id !== 'datsan').map(sl => `<button data-slot="${sl.id}" class="${ui.shopSlot === sl.id ? 'on' : ''}">${sl.icon} ${esc(sl.name)}</button>`).join('')}<button data-slot="pets" class="${ui.shopSlot === 'pets' ? 'on' : ''}">🐾 Питомцы</button></div>
       <div class="shop-grid">${ui.shopSlot === 'pets' ? petsGrid() : (ui.shopSlot === 'outfit' ? (function(){
         const cats = { degel: 'Дэгэлы', pants: 'Штаны', vest: 'Жилеты', other: 'Другое' };
         const groups = {};
