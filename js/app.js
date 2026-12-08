@@ -1,7 +1,7 @@
 /* BuryatGo — логика приложения: навигация, уроки, магазин, профиль, лиги, настройки, paywall */
 (function () {
   'use strict';
-  const APP_VERSION = 'BETA 1.12.10';
+  const APP_VERSION = 'BETA 1.12.11';
   window.BG_APP_VERSION = APP_VERSION;
 
   // Global lesson swipe-down lock
@@ -513,10 +513,16 @@
       if (ui_ === 0) html += `<div class="map-mascot" id="mapMascot" style="left:6px;top:232px">${M.svg(s.equip, { mood: 'happy' })}</div>${dogHtml('map')}`;
       html += '</div></section>';
     });
+    const pct = goal ? Math.max(0, Math.min(100, Math.round(today / goal * 100))) : 0;
     scr.innerHTML = `<div class="view">
-      <div class="rb-banner">${gerbSvg()}<div class="rb-t"><b>Буряад Республика</b><span>Буряад хэлэн - манай баялиг</span></div>${flagSvg('waving')}</div>
-      <div class="goal-card">${ring(today / goal, '#FFC800')}<div><b>Дневная цель</b><div class="muted" style="font-weight:700">${today} из ${goal} XP сегодня</div><div class="muted" style="font-weight:700">Модули сегодня: ${dayMods().ids.length} из 3</div></div></div>
+      <div class="today-bar" aria-label="Сегодня">
+        <span>Сегодня</span>
+        <b>${today} / ${goal} XP</b>
+        <i style="width:${pct}%"></i>
+        <em>${dayMods().ids.length}/3</em>
+      </div>
       ${html}
+      <button type="button" class="rb-banner rb-mini" id="rbCard">${gerbSvg()}<div class="rb-t"><b>Буряад Республика</b><span>Буряад хэлэн - манай баялиг</span></div>${flagSvg('waving')}</button>
       <div class="steppe">${STEPPE_SVG}</div>
       <div class="info-plate" role="note"><span class="ip-ic">📣</span><p>В скором времени ожидается обновление приложений. Следите за нами в <b>Telegram</b> или MAX</p></div></div>`;
     $$('.node', scr).forEach(b => { b.onclick = () => openLessonStart(+b.dataset.gi); });
