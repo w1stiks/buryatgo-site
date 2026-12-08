@@ -1,7 +1,7 @@
 /* BuryatGo — логика приложения: навигация, уроки, магазин, профиль, лиги, настройки, paywall */
 (function () {
   'use strict';
-  const APP_VERSION = 'BETA 1.12.12';
+  const APP_VERSION = 'BETA 1.12.13';
   window.BG_APP_VERSION = APP_VERSION;
 
   // Global lesson swipe-down lock
@@ -494,7 +494,7 @@
       const locked = !hasModule(u);
       html += `${u.superOnly && (ui_ === 0 || !D.units[ui_ - 1].superOnly) ? `<div class="super-divider"><span>Модули для Суперпользователей</span><small>Super за ${fmt(D.prices.sale)} ₽ или один модуль за ${fmt(D.prices.module)} ₽</small></div>` : ''}<section class="unit ${ui_ % 2 ? 'unit-r' : 'unit-l'}${u.superOnly ? ' super-unit' : ''}" style="--uc:${u.color};--us:${u.shade}"><div class="unit-head">
         <div><div class="u-t">Модуль ${ui_ + 1}${u.superOnly ? ' · SUPER' : ''}</div><div class="u-n">${esc(u.title)}</div><div class="u-s">${esc(u.subtitle)}</div></div>
-        ${locked ? `<button class="lock-badge" data-buyu="${u.id}">${fmt(D.prices.module)} ₽</button>` : `<div class="u-ic">${u.icon}</div>`}</div>
+        ${locked ? `<button class="lock-badge" data-buyu="${u.id}">${fmt(D.prices.module)} ₽</button>` : `<div class="u-ic">${window.BG_ICON ? BG_ICON.unit(u.id) : ''}</div>`}</div>
         <div class="path">`;
       u.lessons.forEach((l, li) => {
         const x = lessonState(gi);
@@ -1110,7 +1110,7 @@
         <div><span class="big"><img class=bz-ic src=assets/images/buuza-icon.png alt=Буузы draggable=false></span><div><div class="big" id="wBuzzy">${fmt(s.buzzy)}</div><div class="muted" style="font-size:12px;font-weight:800">Буузы</div></div></div>
         <div><span class="big">🧊</span><div><div class="big">${s.freezes}</div><div class="muted" style="font-size:12px;font-weight:800">Заморозки</div></div></div>
       </div>
-      <div class="seg">${D.slots.filter(sl => sl.id !== 'datsan').map(sl => `<button data-slot="${sl.id}" class="${ui.shopSlot === sl.id ? 'on' : ''}">${sl.icon} ${esc(sl.name)}</button>`).join('')}<button data-slot="pets" class="${ui.shopSlot === 'pets' ? 'on' : ''}">🐾 Питомцы</button></div>
+      <div class="seg">${D.slots.filter(sl => sl.id !== 'datsan').map(sl => `<button data-slot="${sl.id}" class="${ui.shopSlot === sl.id ? 'on' : ''}">${window.BG_ICON ? BG_ICON.slot(sl.id) : ''} ${esc(sl.name)}</button>`).join('')}<button data-slot="pets" class="${ui.shopSlot === 'pets' ? 'on' : ''}">${window.BG_ICON ? BG_ICON.slot('pets') : ''} Питомцы</button></div>
       <div class="shop-grid">${ui.shopSlot === 'pets' ? petsGrid() : (ui.shopSlot === 'outfit' ? (function(){
         const cats = { degel: 'Дэгэлы', pants: 'Штаны', vest: 'Жилеты', other: 'Другое' };
         const groups = {};

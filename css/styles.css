@@ -55,7 +55,10 @@ h2.sub { font-size: 18px; font-weight: 900; margin: 22px 0 10px; }
 .tabbar.hidden { display: none; }
 .tab { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; margin: 6px 4px;
   border-radius: 14px; border: 2px solid transparent; transition: background .15s, border-color .15s; }
-.tab-ic { font-size: 24px; line-height: 1; transition: transform .2s; filter: grayscale(.6); opacity: .8; }
+.tab-ic { font-size: 24px; line-height: 1; transition: transform .2s; filter: none; opacity: .85; display: flex; }
+.bg-ic { width: 26px; height: 26px; display: block; }
+.u-ic .bg-ic { width: 34px; height: 34px; }
+.seg .bg-ic { width: 16px; height: 16px; display: inline-block; vertical-align: -3px; }
 .tab-lb { font-size: 11px; font-weight: 800; color: #AFAFAF; text-transform: uppercase; letter-spacing: .3px; }
 .tab.active { background: var(--blue-l); border-color: #84D8FF; }
 .tab.active .tab-ic { transform: scale(1.12); filter: none; opacity: 1; }
