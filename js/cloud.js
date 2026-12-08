@@ -621,6 +621,24 @@ window.BG_CLOUD = (function () {
     });
     return r.ok;
   }
+  async function callFn(name, data) {
+    const t = await token();
+    const url = 'https://us-central1-' + encodeURIComponent(CFG.projectId) + '.cloudfunctions.net/' + name;
+    const { r, j } = await request(url, {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + t, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ data: data || {} })
+    });
+    if (!r.ok) {
+      const msg = (j && j.error && j.error.message) || 'Оплата не открылась';
+      const err = new Error(msg);
+      err.code = j && j.error && j.error.status;
+      throw err;
+    }
+    return j.result || {};
+  }
+  async function yooPay(data) { return callFn('createPayment', data); }
+  async function yooConfirm(id) { return callFn('confirmPayment', { id }); }
   async function inviteRead() {
     if (!configured() || !sess) return null;
     const t = await token();
@@ -644,7 +662,7 @@ window.BG_CLOUD = (function () {
     pending: () => !!(sess && (sess.dirty || timer)),
     signUp, signIn, signOut, push, pull, schedule, startupSync, ping, livePlayers, livePlayersPublic, publishNy, readNy,
     claimName, nameTaken, freeName, lobbyWrite, lobbyRead, inviteWrite, inviteRead,
-    readGift, claimGift, giftInvites,
+    readGift, claimGift, giftInvites, yooPay, yooConfirm,
     myIp, readBans, banPlayer, unban, checkBan, readPurged, purgeAccount, checkPurge, readEvent, writeEvent,
     onChange(fn) { listeners.push(fn); }
   };
