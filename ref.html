@@ -299,21 +299,22 @@ async function ensureTester() {
 async function addTestInvites(n) {
   await ensureTester();
   let added = 0;
+  let lastErr = '';
   for (let i = 0; i < n; i++) {
-    const id = 'test' + Date.now().toString(36) + i + Math.random().toString(36).slice(2, 5);
+    const id = ('t' + Math.random().toString(36).slice(2, 10)).replace(/[^a-z0-9]/g, '').slice(0, 12);
     const r = await fetch(FS + '/refs/' + encodeURIComponent(state.code) + '/invites?documentId=' + encodeURIComponent(id) + '&' + KEYQ, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ fields: {
-        name: { stringValue: 'Тест ' + (i + 1) },
-        at: { integerValue: String(Date.now()) },
-        test: { booleanValue: true }
+        name: { stringValue: 'Тест' },
+        at: { integerValue: String(Date.now()) }
       } })
     });
     if (r.ok || r.status === 409) added++;
+    else lastErr = String(r.status);
   }
   await loadCount();
-  toast(added ? ('Себе +' + added + '. Сейчас ' + (state.count || 0)) : 'База не приняла приглашение');
+  toast(added ? ('Себе +' + added + '. Сейчас ' + (state.count || 0)) : ('База не приняла приглашение ' + lastErr));
 }
 
 async function resetTestInvites() {
@@ -324,8 +325,8 @@ async function resetTestInvites() {
   let gone = 0;
   for (const d of docs) {
     const id = decodeURIComponent(String(d.name || '').split('/').pop() || '');
-    const test = d.fields && d.fields.test && d.fields.test.booleanValue;
-    if (id.indexOf('test') !== 0 && !test) continue;
+    const test = d.fields && d.fields.name && String(d.fields.name.stringValue || '').indexOf('Тест') === 0;
+    if (!test) continue;
     const del = await fetch(FS + '/refs/' + encodeURIComponent(state.code) + '/invites/' + encodeURIComponent(id) + '?' + KEYQ, { method: 'DELETE' });
     if (del.ok) gone++;
   }
