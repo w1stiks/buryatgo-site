@@ -43,7 +43,10 @@ async function uidFromToken(req) {
 async function yk(env, path, opts) {
   const shopId = env.YOOKASSA_SHOP_ID || '';
   const secret = env.YOOKASSA_SECRET || '';
-  if (!shopId || !secret) return { ok: false, json: { description: 'ЮKassa ещё не настроена' } };
+  if (!shopId || !secret) {
+    const description = !shopId && !secret ? 'Нет номера магазина и ключа' : (!shopId ? 'Нет номера магазина' : 'Нет секретного ключа');
+    return { ok: false, json: { description } };
+  }
   const r = await fetch('https://api.yookassa.ru/v3' + path, {
     method: (opts && opts.method) || 'GET',
     headers: {
