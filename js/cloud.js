@@ -621,7 +621,7 @@ window.BG_CLOUD = (function () {
     });
     return r.ok;
   }
-  const PAY_URL = 'https://buryatgo-pay.super-pine-bf20.workers.dev';
+  const PAY_URL = 'https://buryatgo-site.matials345.workers.dev';
   async function yooCall(path, data) {
     const t = await token();
     const { r, j } = await request(PAY_URL + path, {
