@@ -1,7 +1,7 @@
 /* BuryatGo — логика приложения: навигация, уроки, магазин, профиль, лиги, настройки, paywall */
 (function () {
   'use strict';
-  const APP_VERSION = 'BETA 1.12.24';
+  const APP_VERSION = 'BETA 1.12.25';
   window.BG_APP_VERSION = APP_VERSION;
 
   // Global lesson swipe-down lock
@@ -4028,25 +4028,28 @@ function horseModal(id) {
           return;
         }
         if (C.sealPay) {
-          const sealed = await C.sealPay(id);
-          if (!sealed || !sealed.ok) {
+          let sealed = null, sealDown = false;
+          try { sealed = await C.sealPay(id); } catch (e) { sealDown = true; }
+          if (sealed && sealed.ok) {
+            try { localStorage.removeItem('bg_yk_id'); } catch (e) {}
+            try {
+              const remote = await C.pull();
+              if (remote && remote.state) {
+                if (window.BG_GUARD) BG_GUARD.accept(remote.state);
+                S.state = remote.state;
+                if (S.state.admin && !isOwner()) S.state.admin = false;
+                S.save();
+              }
+            } catch (e2) {}
+            toast(sealed.kind === 'module' ? 'Модуль открыт' : 'Super включена');
+            render();
+            return;
+          }
+          if (!sealDown) {
             try { localStorage.setItem('bg_yk_id', id); } catch (e) {}
             toast(sealed && sealed.pending ? 'Платёж ещё обрабатывается. Откройте игру через минуту' : 'Оплата не подтвердилась. Если деньги списались, напишите в Telegram');
             return;
           }
-          try { localStorage.removeItem('bg_yk_id'); } catch (e) {}
-          try {
-            const remote = await C.pull();
-            if (remote && remote.state) {
-              if (window.BG_GUARD) BG_GUARD.accept(remote.state);
-              S.state = remote.state;
-              if (S.state.admin && !isOwner()) S.state.admin = false;
-              S.save();
-            }
-          } catch (e2) {}
-          toast(sealed.kind === 'module' ? 'Модуль открыт' : 'Super включена');
-          render();
-          return;
         }
         try { localStorage.removeItem('bg_yk_id'); } catch (e) {}
         if (res.kind === 'module' && res.unitId) grantModule(res.unitId);
