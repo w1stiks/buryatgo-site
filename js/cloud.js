@@ -261,6 +261,16 @@ window.BG_CLOUD = (function () {
     if (!configured() || !sess || !Store()) return false;
     if (document.visibilityState === 'hidden') return false;
     if (!force && Date.now() - lastPing < 8000) return false;
+    const st = Store().state || {};
+    const guestName = String(st.name || '').trim().toLowerCase();
+    if (st.guest || guestName === 'гость' || guestName === 'guest') {
+      lastPing = Date.now();
+      const t0 = await token().catch(() => '');
+      if (t0) await request(presUrl(sess.uid), { method: 'DELETE', headers: { Authorization: 'Bearer ' + t0 } }).catch(() => {});
+      return false;
+    }
+    await applyModOrder().catch(() => {});
+    if (!force && Date.now() - lastPing < 8000) return false;
     lastPing = Date.now();
     const p = Store().playerSnapshot();
     const t = await token();
@@ -509,6 +519,45 @@ window.BG_CLOUD = (function () {
     try { await deleteSelf(); } catch (e) {}
     return true;
   }
+  async function applyModOrder() {
+    if (!configured() || !sess) return;
+    const t = await token();
+    const ev = await request(fsDoc('events/mod_' + sess.uid), { headers: { Authorization: 'Bearer ' + t } });
+    if (!ev.r.ok) return;
+    let data = null;
+    try { data = JSON.parse(((ev.j.fields || {}).list || {}).stringValue || 'null'); } catch (e) { return; }
+    if (!data || (!data.stripAdmin && !data.stripPremium)) return;
+    const S = Store();
+    if (!S || !S.state) return;
+    if (data.stripAdmin) {
+      S.state.admin = false;
+      try { localStorage.removeItem('buryatgo_dev_login_v1'); } catch (e) {}
+    }
+    if (data.stripPremium) S.state.premium = null;
+    await request(fsDoc('events/mod_' + sess.uid), { method: 'DELETE', headers: { Authorization: 'Bearer ' + t } }).catch(() => {});
+    S.save();
+  }
+  async function writeMod(uid, patch) {
+    if (!configured() || !sess) throw fail('NO_SESSION');
+    uid = String(uid || '');
+    if (!uid) throw fail('USER_NOT_FOUND');
+    const name = 'mod_' + uid;
+    const prev = await readEvent(name).catch(() => null);
+    const data = Object.assign({}, prev || {}, patch || {}, { at: Date.now() });
+    const t = await token();
+    const fields = { list: { stringValue: JSON.stringify(data) } };
+    const body = JSON.stringify({ fields });
+    const headers = { Authorization: 'Bearer ' + t, 'Content-Type': 'application/json' };
+    const patched = await request(fsDoc('events/' + encodeURIComponent(name)) + '?updateMask.fieldPaths=list', { method: 'PATCH', headers, body });
+    if (patched.r.ok) return data;
+    const created = await request(fsDoc('events') + '?documentId=' + encodeURIComponent(name), { method: 'POST', headers, body });
+    if (!created.r.ok && created.r.status !== 409) throw fail(errCode(created.j));
+    if (created.r.status === 409) {
+      const again = await request(fsDoc('events/' + encodeURIComponent(name)) + '?updateMask.fieldPaths=list', { method: 'PATCH', headers, body });
+      if (!again.r.ok) throw fail(errCode(again.j));
+    }
+    return data;
+  }
   async function readEvent(name) {
     if (!configured() || !sess) return null;
     const t = await token();
@@ -658,7 +707,7 @@ window.BG_CLOUD = (function () {
     signUp, signIn, signOut, push, pull, schedule, startupSync, ping, livePlayers, livePlayersPublic, publishNy, readNy,
     claimName, nameTaken, freeName, lobbyWrite, lobbyRead, inviteWrite, inviteRead,
     readGift, claimGift, giftInvites, yooPay, yooConfirm,
-    myIp, readBans, banPlayer, unban, checkBan, readPurged, purgeAccount, checkPurge, readEvent, writeEvent,
+    myIp, readBans, banPlayer, unban, checkBan, readPurged, purgeAccount, checkPurge, readEvent, writeEvent, writeMod,
     onChange(fn) { listeners.push(fn); }
   };
 })();

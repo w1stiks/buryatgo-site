@@ -1,7 +1,7 @@
 /* BuryatGo — логика приложения: навигация, уроки, магазин, профиль, лиги, настройки, paywall */
 (function () {
   'use strict';
-  const APP_VERSION = 'BETA 1.12.21';
+  const APP_VERSION = 'BETA 1.12.22';
   window.BG_APP_VERSION = APP_VERSION;
 
   // Global lesson swipe-down lock
@@ -1717,11 +1717,12 @@
       sg.classList.toggle('coat', coat); sg.classList.toggle('iced', ice >= .85 || WX.mode === 'snow');
       sg.style.setProperty('--ice', ice.toFixed(3));
     });
-    const left = Math.max(0, Math.ceil((WX.until - now) / 1000)), m = WX_META[WX.mode], t = wxClock(left);
-    const small = WX.iceDir < 0 && ice > 0 ? `💧 лёд тает · ${Math.round(ice * 100)}%` : ice >= .85 ? '🧊 ручей замёрз' : '';
-    $$('.wx-badge').forEach(b => { b.innerHTML = `<span class="wx-e">${m[0]}</span><span class="wx-l">${m[1]}</span><b>${t}</b>${small ? `<small>${small}</small>` : ''}`; });
+    const m = WX_META[WX.mode] || WX_META.snow;
+    const label = WX.mode === 'snow' ? 'снегопад' : WX.mode === 'rain' ? 'дождь' : 'солнечно';
+    $$('.wx-badge').forEach(b => { b.innerHTML = `<span class="wx-e">${m[0]}</span><span class="wx-l">Погода · ${label}</span>`; });
     const ds = $('#wxDevSt');
-    if (ds) ds.textContent = `Сейчас: ${m[0]} ${m[1]} · до смены ${t} · лёд ${Math.round(ice * 100)}%${WX.iceDir > 0 ? ' (замерзает)' : WX.iceDir < 0 ? ' (тает)' : ''}`;
+    const left = Math.max(0, Math.ceil((WX.until - now) / 1000));
+    if (ds) ds.textContent = `Сейчас: ${m[0]} ${label} · до смены ${wxClock(left)} · лёд ${Math.round(ice * 100)}%${WX.iceDir > 0 ? ' (замерзает)' : WX.iceDir < 0 ? ' (тает)' : ''}`;
     $$('[data-wx]').forEach(b => b.classList.toggle('on', b.dataset.wx === WX.mode));
     const stage = $('#stage');
     if (stage && $('#mHold', stage)) wxSync(stage, false);
@@ -1954,12 +1955,13 @@
       const b = $('#liveBox'); if (!b) return;
       if (c.list) { ui.liveCache = c.list; drawBoard(); }
       if (!c.list) { b.innerHTML = `<div class="live-h"><i class="dot"></i>Полный список людей в онлайне на данный момент</div><div class="live-note">${liveNote(c.err)}</div>`; return; }
+      const people = c.list.filter(p => !isLeagueGuest(p));
       const q = (($('#liveFind') && $('#liveFind').value) || '').trim().toLowerCase();
-      const on = c.list.filter(isLive).filter(p => !q || String(p.name || '').toLowerCase().indexOf(q) >= 0).sort((a, x) => (x.weekXp || 0) - (a.weekXp || 0));
-      const day = c.list.filter(p => Date.now() - (p.lastSeen || 0) < 864e5).length;
-      b.innerHTML = `<div class="live-h"><i class="dot ${on.length ? 'on' : ''}"></i>Полный список людей в онлайне на данный момент: <b id="liveN">${on.length}</b><span>за сутки ${day} · всего ${c.list.length}</span></div>` +
-        (on.length ? `<div class="live-list">${on.slice(0, 30).map(p => `<div class="live-p ${p.me ? 'me' : ''}" data-uid="${esc(p.uid || '')}" data-name="${esc(p.name || '')}"><span class="lp-av">${M.svg(p.equip || {}, { cls: 'mini' })}</span>
-          <span class="lp-n">${esc(p.name || 'Ученик')}${p.me ? ' (вы)' : ''}${tagsFor({ admin: p.me && isAdmin(), premium: p.premium, age: p.age }, true, true)}<small>${esc((D.leagues[p.league] || D.leagues[0]).name)} лига · 🔥 ${p.streak || 0}</small></span><b>${fmt(p.weekXp || 0)} XP</b></div>`).join('')}</div>`
+      const on = people.filter(isLive).filter(p => !q || String(p.name || '').toLowerCase().indexOf(q) >= 0).sort((a, x) => (x.weekXp || 0) - (a.weekXp || 0));
+      const day = people.filter(p => Date.now() - (p.lastSeen || 0) < 864e5).length;
+      b.innerHTML = `<div class="live-h"><i class="dot ${on.length ? 'on' : ''}"></i>Полный список людей в онлайне на данный момент: <b id="liveN">${on.length}</b><span>за сутки ${day} · всего ${people.length}</span></div>` +
+        (on.length ? `<div class="live-list">${on.slice(0, 30).map(p => { p = paintPlayer(p); return `<div class="live-p ${p.me ? 'me' : ''}" data-uid="${esc(p.uid || '')}" data-name="${esc(p.name || '')}"><span class="lp-av">${M.svg(p.equip || {}, { cls: 'mini' })}</span>
+          <span class="lp-n">${esc(p.name || 'Ученик')}${p.me ? ' (вы)' : ''}${tagsFor({ admin: p.me && isAdmin(), premium: p.premium, age: p.age }, true, true)}<small>${esc((D.leagues[p.league] || D.leagues[0]).name)} лига · 🔥 ${p.streak || 0}</small></span><b>${fmt(p.weekXp || 0)} XP</b></div>`; }).join('')}</div>`
           : '<div class="live-note">' + (q ? 'Никого с таким ником нет в сети.' : 'Сейчас в сети никого нет. Удалённые аккаунты не появятся, пока не зайдут заново.') + '</div>');
       b.querySelectorAll('.live-p:not(.me)').forEach(row => row.onclick = () => lobbyMenu(row.dataset.uid, row.dataset.name));
     });
@@ -1986,6 +1988,8 @@
       <p style="color:#B8D4FF">${online ? 'Игрок в сети. Можно пригласить в лобби.' : 'Игрок не в сети. Пригласить нельзя.'}</p>
       <div class="stack" style="margin-top:12px">
         ${online ? '<button class="btn" id="invGo">Пригласить в лобби</button>' : ''}
+        ${owner ? '<button class="btn ghost" id="ownAdmin">Снять административные права</button>' : ''}
+        ${owner ? '<button class="btn ghost" id="ownSuper">Снять подписку Super</button>' : ''}
         ${owner ? '<button class="btn red" id="ownDel">Удалить аккаунт навсегда</button>' : ''}
         <button class="btn ghost" id="invNo">Закрыть</button>
       </div>
@@ -1993,6 +1997,10 @@
     $('#invNo').onclick = closeModal;
     const go = $('#invGo');
     if (go) go.onclick = () => { closeModal(); sendInvite(uid, name); };
+    const adm = $('#ownAdmin');
+    if (adm) adm.onclick = () => ownerStrip(uid, name, 'admin');
+    const sup = $('#ownSuper');
+    if (sup) sup.onclick = () => ownerStrip(uid, name, 'premium');
     const del = $('#ownDel');
     if (del) del.onclick = () => ownerDelete(uid, name);
   }
@@ -2014,6 +2022,26 @@
   }
   setTimeout(loadPurged, 1500);
   function isPurged(p) { return purgedUids.has(p.uid) || purgedNames.has(String(p.name || '').toLowerCase()); }
+  function ownerStrip(uid, name, kind) {
+    const title = kind === 'admin' ? 'Снять админ-права у ' + name + '?' : 'Снять Super у ' + name + '?';
+    const text = kind === 'admin' ? 'Бейдж ADMIN пропадёт. Если игрок в игре, права снимутся сразу.' : 'Подписка Super выключится. Если игрок в игре, это случится сразу.';
+    confirmBox({ emoji: '🛡️', title, text, ok: 'Снять', okClass: 'red', cancel: 'Отмена',
+      onOk: () => {
+        const C = window.BG_CLOUD;
+        if (!C || !C.writeMod) { toast('Облако недоступно'); return; }
+        const patch = kind === 'admin' ? { stripAdmin: true } : { stripPremium: true };
+        C.writeMod(uid, patch).then(() => {
+          const off = forceOffLoad();
+          off[uid] = off[uid] || {};
+          if (kind === 'admin') { off[uid].admin = false; off[uid].adminSeen = false; }
+          else { off[uid].premium = false; off[uid].premiumSeen = false; }
+          forceOffSave();
+          closeModal();
+          drawBoard();
+          toast(kind === 'admin' ? 'Админ-права сняты' : 'Super снята');
+        }).catch(() => toast('Не удалось. Попробуй ещё раз'));
+      } });
+  }
   function ownerDelete(uid, name) {
     confirmBox({ emoji: '⚠️', title: 'Удалить ' + name + '?', text: 'Аккаунт исчезнет из лиг навсегда, ник станет свободен.',
       ok: 'Удалить', okClass: 'red', cancel: 'Отмена',
@@ -2982,8 +3010,8 @@ function horseModal(id) {
       <button class="btn ghost" id="pTut" style="width:100%;margin-bottom:14px">🎓 ${st().tutorial && st().tutorial.done ? 'Пройти обучение ещё раз' : 'Пройти обучение'}</button>
       <h2 class="sub">Наши соцсети</h2>
       <div class="soc-box">
-        <a class="soc-link" href="https://t.me/buryatgotgk" target="_blank" rel="noopener">Telegram <small>t.me/buryatgotgk</small></a>
-        <a class="soc-link" href="https://max.ru/join/tVj-pG-1Dz7elqrIQWLTCENnxMl7d6deD14s0DZ0apU" target="_blank" rel="noopener">MAX <small>открыть</small></a>
+        <a class="soc-link" href="https://t.me/buryatgotgk" target="_blank" rel="noopener">Telegram <small>Клик</small></a>
+        <a class="soc-link" href="https://max.ru/join/tVj-pG-1Dz7elqrIQWLTCENnxMl7d6deD14s0DZ0apU" target="_blank" rel="noopener">MAX <small>Клик</small></a>
       </div>
     </div>`;
     $('#pSet').onclick = () => go('settings');
@@ -3123,6 +3151,33 @@ function horseModal(id) {
     if (p.owner) return true;
     return String(p.name || '').toLowerCase() === 'wistiks';
   }
+  function isLeagueGuest(p) {
+    if (!p) return true;
+    if (p.guest) return true;
+    const n = String(p.name || '').trim().toLowerCase();
+    return n === 'гость' || n === 'guest';
+  }
+  function forceOffLoad() {
+    if (ui.forceOff) return ui.forceOff;
+    try { ui.forceOff = JSON.parse(localStorage.getItem('buryatgo_forceoff') || '{}') || {}; } catch (e) { ui.forceOff = {}; }
+    return ui.forceOff;
+  }
+  function forceOffSave() { try { localStorage.setItem('buryatgo_forceoff', JSON.stringify(ui.forceOff || {})); } catch (e) {} }
+  function paintPlayer(p) {
+    const off = forceOffLoad()[p.uid];
+    if (!off) return p;
+    const next = Object.assign({}, p);
+    if (off.admin === false) {
+      if (!p.admin) off.adminSeen = true;
+      else if (!off.adminSeen) next.admin = false;
+    }
+    if (off.premium === false) {
+      if (!p.premium) off.premiumSeen = true;
+      else if (!off.premiumSeen) next.premium = false;
+    }
+    forceOffSave();
+    return next;
+  }
   function drawBoard() {
     const s = st(), box = $('#lbList');
     if (!box) return;
@@ -3133,7 +3188,8 @@ function horseModal(id) {
     const rows = [];
     const seen = new Set();
     cache.forEach(p => {
-      if (!p.name || p.me || isOwnerPlayer(p)) return;
+      if (!p.name || p.me || isOwnerPlayer(p) || isLeagueGuest(p)) return;
+      p = paintPlayer(p);
       if ((p.league || 0) !== myLeague) return;
       if (Date.now() - (p.lastSeen || 0) > 864e5 * 7) return;
       const key = String(p.name).toLowerCase();
@@ -3893,14 +3949,14 @@ function horseModal(id) {
   function grantSuperDays(days) {
     const s = st();
     if (isLifetime(s.premium)) { toast('Super уже навсегда'); return; }
-    const start = (s.premium && s.premium.until && s.premium.until >= S.today()) ? S.parseDay(s.premium.until) : S.parseDay(S.today());
-    start.setDate(start.getDate() + days);
-    const until = S.dayKey(start);
-    s.premium = { plan: 'promo', since: S.today(), until, autoRenew: false, via: 'promo' };
+    days = Math.max(1, days | 0);
+    const base = (s.premium && s.premium.until && s.premium.until >= S.today()) ? s.premium.until : S.today();
+    const until = S.addDays(base, days);
+    s.premium = { plan: 'promo', since: (s.premium && s.premium.since) || S.today(), until, autoRenew: false, via: 'promo' };
     s.promoOff = null;
     S.save(); renderTop();
     sfx('complete'); haptic('success'); confetti();
-    toast('Super до ' + humanDate(until));
+    toast('К сроку добавлено ' + days + ' дн. Super до ' + humanDate(until));
   }
   function grantSuper(via) {
     const s = st();
