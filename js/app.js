@@ -1,7 +1,7 @@
 /* BuryatGo — логика приложения: навигация, уроки, магазин, профиль, лиги, настройки, paywall */
 (function () {
   'use strict';
-  const APP_VERSION = 'BETA 1.12.20';
+  const APP_VERSION = 'BETA 1.12.21';
   window.BG_APP_VERSION = APP_VERSION;
 
   // Global lesson swipe-down lock
@@ -419,7 +419,7 @@
       <button class="stat-chip chip-streak ${active ? '' : 'off'}" id="tStreak"><span class="ic">🔥</span><span>${s.streak}</span></button>
       <button class="stat-chip chip-buzzy" id="tBuzzy"><span class="ic"><img class=bz-ic src=assets/images/buuza-icon.png alt=Буузы draggable=false></span><span>${fmt(s.buzzy)}</span></button>
       <button class="stat-chip chip-xp" id="tXp"><span class="ic">⚡</span><span>${fmt(s.xp)}</span></button>
-      <button class="stat-chip chip-super" id="tSuper">${prem ? 'SUPER ✓' : 'SUPER'}</button>
+      <button class="stat-chip chip-super" id="tSuper">${prem ? ('SUPER ✓' + (isLifetime(s.premium) ? '' : ' · ' + Math.max(0, S.diffDays(S.today(), s.premium.until)) + ' дн.')) : 'SUPER'}</button>
       ${isOwner() ? '<button class="stat-chip" id="tAdmin" style="background:#FFD700;color:#111;font-weight:900">⚙️</button>' : ''}`;
     $('#tStreak').onclick = () => streakModal();
     $('#tBuzzy').onclick = () => go('shop');
@@ -467,6 +467,8 @@
   }
   function moduleAllowedToday(unit) {
     if (S.isPremium()) return true;
+    const bought = Array.isArray(st().boughtModules) && st().boughtModules.indexOf(unit.id) >= 0;
+    if (bought) return true;
     const d = dayMods();
     if (d.ids.indexOf(unit.id) >= 0) return true;
     const done = unit.lessons.every(l => ((st().lessons || {})[l.id] || {}).done);
@@ -540,13 +542,13 @@
   function openLessonStart(gi) {
     const x = lessonState(gi);
     const unit = D.lessonIndex[gi].unit, lesson = D.lessonIndex[gi].lesson;
+    if (x.premiumLocked) { openModuleOffer(unit.id); return; }
     if (!x.open) {
       const prev = x.blockedAt >= 0 ? D.lessonIndex[x.blockedAt] : null;
       toast(prev && prev.unit !== unit ? '🔒 Сначала пройдите предыдущий модуль' : '🔒 Сначала пройдите предыдущий урок');
       haptic('error');
       return;
     }
-    if (x.premiumLocked) { openModuleOffer(unit.id); return; }
     if (!moduleAllowedToday(unit)) { dayLimitModal(); return; }
     const words = lesson.words.map(w => `<span style="display:inline-block;border:2px solid var(--line);border-radius:10px;padding:4px 9px;margin:3px;font-weight:800">${D.words[w].emoji} ${esc(D.words[w].bu)}</span>`).join('');
     const m = openModal(`<div class="big-emo">${unit.icon}</div><h2>${esc(lesson.title)}</h2>
@@ -3333,8 +3335,12 @@ function horseModal(id) {
     const pills = (name, vals, cur) => `<div class="pills">${vals.map(v => `<button data-${name}="${v[0]}" class="${String(v[0]) === String(cur) ? 'on' : ''}">${v[1]}</button>`).join('')}</div>`;
     let subRow;
     if (prem && isLifetime(s.premium)) subRow = row('👑 BuryatGo Super', 'Бессрочный тариф · навсегда', '<span class="tag-ok">✔ Навсегда</span>');
-    else if (prem) subRow = row('👑 BuryatGo Super', `${s.premium.plan === 'year' ? 'Годовой' : 'Месячный'} тариф · до ${humanDate(s.premium.until)}${s.premium.autoRenew === false ? ' · автопродление выкл.' : ''}`,
-      s.premium.autoRenew === false ? '<button class="btn small blue" id="subRenew">Возобновить</button>' : '<button class="btn small ghost dark" id="subCancel">Отменить</button>');
+    else if (prem) {
+      const left = Math.max(0, S.diffDays(S.today(), s.premium.until));
+      const via = s.premium.plan === 'promo' ? 'Промокод' : (s.premium.plan === 'year' ? 'Годовой' : 'Месячный');
+      const ctl = s.premium.plan === 'promo' ? '<span class="tag-ok">✔</span>' : (s.premium.autoRenew === false ? '<button class="btn small blue" id="subRenew">Возобновить</button>' : '<button class="btn small ghost dark" id="subCancel">Отменить</button>');
+      subRow = row('👑 BuryatGo Super', `${via} · осталось ${left} дн. · до ${humanDate(s.premium.until)}${s.premium.plan === 'promo' || s.premium.autoRenew === false ? '' : ''}`, ctl);
+    }
     else subRow = row('👑 BuryatGo Super', 'Не оформлена', '<button class="btn small purple" id="subBuy">Оформить</button>');
     scr.innerHTML = `<div class="view pad">
       <div class="back-head"><button class="icon-btn" id="setBack" aria-label="Назад">←</button><h1 class="title" style="margin:0">Настройки</h1></div>
@@ -3372,7 +3378,6 @@ function horseModal(id) {
         ${window.BG_PWA && BG_PWA.needsInstall() ? row('📲 На экран «Домой»', 'Игра откроется как приложение', '<button class="btn small blue" id="pwaHow">Как?</button>') : ''}
         ${row('👤 Имя', esc(s.name), '<button class="btn small ghost dark" id="setName">Изменить</button>')}
         ${subRow}
-        ${row('♻️ Восстановить покупки', '', '<button class="btn small ghost dark" id="restore">Восстановить</button>')}
         ${row('🗑️ Сбросить прогресс', 'Удалить все данные на устройстве', '<button class="btn small red" id="reset">Сброс</button>')}
       </div>
       <p class="disclaimer"><span id="verTap" class="ver-tap">BuryatGo 1.16.2</span> · ${window.BG_CLOUD && BG_CLOUD.user() ? 'Прогресс сохраняется в аккаунте.' : 'Данные хранятся на устройстве.'}<br>Баярлаа! — Спасибо, что учите бурятский язык ❤️</p>
@@ -3403,7 +3408,6 @@ function horseModal(id) {
     const cIn = $('#cloudIn'); if (cIn) cIn.onclick = () => cloudModal('in');
     const cOut = $('#cloudOut'); if (cOut) cOut.onclick = cloudLogout;
     const pwh = $('#pwaHow'); if (pwh) pwh.onclick = installHelp;
-    $('#restore').onclick = restorePurchases;
     const sb = $('#subBuy'); if (sb) sb.onclick = () => openPaywall();
     const sc = $('#subCancel');
     if (sc) sc.onclick = () => confirmBox({ emoji: '😿', title: 'Отменить подписку?', text: `Автопродление будет отключено. Super продолжит работать до ${humanDate(s.premium.until)}.`,

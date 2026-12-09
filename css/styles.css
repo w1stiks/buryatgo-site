@@ -3106,11 +3106,24 @@ body.fs-on .shop-super { display: none !important; }
   background: #0B1E42; color: #fff; padding: 10px 12px; font: inherit; font-weight: 800;
 }
 .profile-promo-row input::placeholder { color: #8FB4E8; }
-html body[data-view=profile] .profile-promo .t,
-html body[data-view=profile] .profile-promo .d,
-html body[data-view=profile] .profile-promo-row {
-  background: transparent !important;
+html body[data-view=profile] .view .profile-promo .profile-promo-row {
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  background: #fff !important;
   border: 0 !important;
+  border-radius: 16px !important;
+  padding: 5px 5px 7px !important;
   box-shadow: none !important;
+}
+html body[data-view=profile] .view .profile-promo .profile-promo-row .btn {
+  min-height: 36px !important;
+  height: 36px !important;
+  margin: 0 !important;
+  padding: 0 14px !important;
+  position: relative;
+  top: -4px;
+  box-shadow: 0 3px 0 #46A302 !important;
+  flex: none;
 }
 html body[data-view=profile] .profile-promo { background: #102A5C !important; }
