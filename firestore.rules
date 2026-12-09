@@ -1,0 +1,206 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isOwner() {
+      return request.auth != null && request.auth.uid == 'QvkUPLHoRPe7rXDQLdWGHCL3Ztn2';
+    }
+    function sameGuard() {
+      return request.resource.data.get('acBan', '') == resource.data.get('acBan', '')
+        && request.resource.data.get('acStrikes', 0) == resource.data.get('acStrikes', 0)
+        && request.resource.data.get('paySeal', '') == resource.data.get('paySeal', '')
+        && request.resource.data.get('acEcho', '') == resource.data.get('acEcho', '')
+        && request.resource.data.get('acGen', 0) == resource.data.get('acGen', 0)
+        && request.resource.data.get('acSeenAt', 0) == resource.data.get('acSeenAt', 0)
+        && request.resource.data.get('acUsed', '') == resource.data.get('acUsed', '')
+        && request.resource.data.get('acGiftB', 0) == resource.data.get('acGiftB', 0)
+        && request.resource.data.get('acGiftD', 0) == resource.data.get('acGiftD', 0)
+        && request.resource.data.get('acFree3', false) == resource.data.get('acFree3', false)
+        && request.resource.data.get('acAll15', false) == resource.data.get('acAll15', false);
+    }
+    function guardClean() {
+      return request.resource.data.get('acBan', '') == ''
+        && request.resource.data.get('acStrikes', 0) == 0
+        && request.resource.data.get('paySeal', '') == ''
+        && request.resource.data.get('acEcho', '') == ''
+        && request.resource.data.get('acGen', 0) == 0
+        && request.resource.data.get('acSeenAt', 0) == 0
+        && request.resource.data.get('acUsed', '') == ''
+        && request.resource.data.get('acGiftB', 0) == 0
+        && request.resource.data.get('acGiftD', 0) == 0
+        && request.resource.data.get('acFree3', false) == false
+        && request.resource.data.get('acAll15', false) == false;
+    }
+    function dayId() {
+      return request.time.year() * 10000 + request.time.month() * 100 + request.time.day();
+    }
+    function buzzy() { return int(request.resource.data.get('buzzy', 0)); }
+    function oldBuzzy() { return int(resource.data.get('buzzy', 0)); }
+    function xp() { return int(request.resource.data.get('xp', 0)); }
+    function oldXp() { return int(resource.data.get('xp', 0)); }
+    function lessonsN() { return int(request.resource.data.get('lessonsN', 0)); }
+    function oldLessons() { return int(resource.data.get('lessonsN', 0)); }
+    function buzzyGain() { return buzzy() > oldBuzzy() ? buzzy() - oldBuzzy() : 0; }
+    function xpGain() { return xp() > oldXp() ? xp() - oldXp() : 0; }
+    function lessonGain() { return lessonsN() > oldLessons() ? lessonsN() - oldLessons() : 0; }
+    function buzzyBonus() {
+      return (resource.data.get('free3', false) != true && request.resource.data.get('free3', false) == true && lessonsN() >= 3 ? 1000 : 0)
+        + (resource.data.get('all15', false) != true && request.resource.data.get('all15', false) == true && lessonsN() >= 15 ? 50000 : 0);
+    }
+    function buzzyRoom() {
+      return (resource.data.get('gainDay', 0) == dayId()
+          ? (int(resource.data.get('bzUsed', 0)) >= 12000 ? 0 : 12000 - int(resource.data.get('bzUsed', 0)))
+          : 12000) + buzzyBonus();
+    }
+    function xpRoom() {
+      return resource.data.get('gainDay', 0) == dayId()
+        ? (int(resource.data.get('xpUsed', 0)) >= 1500 ? 0 : 1500 - int(resource.data.get('xpUsed', 0)))
+        : 1500;
+    }
+    function lessonRoom() {
+      return resource.data.get('gainDay', 0) == dayId()
+        ? (int(resource.data.get('lsUsed', 0)) >= 60 ? 0 : 60 - int(resource.data.get('lsUsed', 0)))
+        : 60;
+    }
+    function flagsOk() {
+      return (resource.data.get('free3', false) != true || request.resource.data.get('free3', false) == true)
+        && (resource.data.get('all15', false) != true || request.resource.data.get('all15', false) == true);
+    }
+    function economyTracked() {
+      return request.resource.data.gainDay == dayId()
+        && buzzy() >= 0 && buzzy() <= 2000000
+        && xp() >= 0 && xp() <= 500000
+        && lessonsN() >= 0 && lessonsN() <= 500
+        && flagsOk()
+        && buzzyGain() <= buzzyRoom()
+        && xpGain() <= xpRoom()
+        && lessonGain() <= lessonRoom()
+        && int(request.resource.data.bzUsed) == (resource.data.get('gainDay', 0) == dayId()
+            ? int(resource.data.get('bzUsed', 0)) + buzzyGain() : buzzyGain())
+        && int(request.resource.data.xpUsed) == (resource.data.get('gainDay', 0) == dayId()
+            ? int(resource.data.get('xpUsed', 0)) + xpGain() : xpGain())
+        && int(request.resource.data.lsUsed) == (resource.data.get('gainDay', 0) == dayId()
+            ? int(resource.data.get('lsUsed', 0)) + lessonGain() : lessonGain());
+    }
+    function economySeed() {
+      return buzzy() >= 0 && buzzy() <= 500000
+        && xp() >= 0 && xp() <= 200000
+        && lessonsN() >= 0 && lessonsN() <= 400
+        && request.resource.data.gainDay == dayId()
+        && int(request.resource.data.bzUsed) == 0
+        && int(request.resource.data.xpUsed) == 0
+        && int(request.resource.data.lsUsed) == 0;
+    }
+    function economyOk() {
+      return resource.data.keys().hasAny(['buzzy']) ? economyTracked() : economySeed();
+    }
+    function pxGain() {
+      return int(request.resource.data.get('xp', 0)) > int(resource.data.get('xp', 0))
+        ? int(request.resource.data.get('xp', 0)) - int(resource.data.get('xp', 0)) : 0;
+    }
+    function wkGain() {
+      return int(request.resource.data.get('weekXp', 0)) > int(resource.data.get('weekXp', 0))
+        ? int(request.resource.data.get('weekXp', 0)) - int(resource.data.get('weekXp', 0)) : 0;
+    }
+    function presenceEconomy() {
+      return request.resource.data.pxDay == dayId()
+        && int(request.resource.data.get('xp', 0)) >= 0
+        && int(request.resource.data.get('weekXp', 0)) >= 0
+        && int(request.resource.data.get('xp', 0)) <= 500000
+        && int(request.resource.data.pxUsed) == (resource.data.get('pxDay', 0) == dayId()
+            ? int(resource.data.get('pxUsed', 0)) + pxGain() : pxGain())
+        && int(request.resource.data.pxUsed) <= 800
+        && int(request.resource.data.wkUsed) == (resource.data.get('pxDay', 0) == dayId()
+            ? int(resource.data.get('wkUsed', 0)) + wkGain() : wkGain())
+        && int(request.resource.data.wkUsed) <= 800;
+    }
+    function presenceCreateOk() {
+      return int(request.resource.data.get('xp', 0)) >= 0
+        && int(request.resource.data.get('xp', 0)) <= 100
+        && int(request.resource.data.get('weekXp', 0)) >= 0
+        && int(request.resource.data.get('weekXp', 0)) <= 100
+        && request.resource.data.pxDay == dayId()
+        && int(request.resource.data.pxUsed) == int(request.resource.data.get('xp', 0))
+        && int(request.resource.data.wkUsed) == int(request.resource.data.get('weekXp', 0));
+    }
+    function plainPlayer() {
+      return request.resource.data.get('admin', false) == false
+        && request.resource.data.get('owner', false) == false;
+    }
+    match /users/{uid} {
+      allow read: if request.auth != null && (request.auth.uid == uid || isOwner());
+      allow create: if request.auth != null && request.auth.uid == uid && guardClean() && economySeed();
+      allow update: if request.auth != null && request.auth.uid == uid && sameGuard()
+        && resource.data.get('acBan', '') == ''
+        && (isOwner() || economyOk());
+      allow delete: if request.auth != null && (request.auth.uid == uid || isOwner());
+    }
+    match /presence/{uid} {
+      allow read: if true;
+      allow create: if request.auth != null && request.auth.uid == uid
+        && (isOwner() || (plainPlayer() && presenceCreateOk()));
+      allow update: if request.auth != null && request.auth.uid == uid
+        && (isOwner() || (plainPlayer() && presenceEconomy()));
+      allow delete: if request.auth != null && (request.auth.uid == uid || isOwner());
+    }
+    match /names/{name} {
+      allow read: if true;
+      allow create, update, delete: if request.auth != null;
+    }
+    match /events/purged { allow read: if true; allow write: if isOwner(); }
+    match /events/{id} {
+      allow read: if request.auth != null || id == 'purged';
+      allow create, update: if isOwner();
+      allow delete: if isOwner() || (request.auth != null && id.matches('^mod_' + request.auth.uid + '$'));
+    }
+    match /invites/{uid} {
+      allow read, delete: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null;
+    }
+    match /gift_codes/{code} {
+      allow get: if true;
+      allow list: if false;
+      allow create: if code.matches('^BG[A-Z0-9]{5,16}$')
+        && request.resource.data.keys().hasOnly(['kind','amount','days','ref','tier','used'])
+        && request.resource.data.used == false
+        && request.resource.data.kind in ['buuza','super']
+        && request.resource.data.ref is string
+        && request.resource.data.tier in [3,5,10,20]
+        && (
+          (request.resource.data.tier == 3 && request.resource.data.kind == 'buuza' && request.resource.data.amount == 100)
+          || (request.resource.data.tier == 5 && request.resource.data.kind == 'buuza' && request.resource.data.amount == 500)
+          || (request.resource.data.tier == 10 && request.resource.data.kind == 'super' && request.resource.data.days == 7)
+          || (request.resource.data.tier == 20 && request.resource.data.kind == 'super' && request.resource.data.days == 21)
+        );
+      allow update: if request.auth != null
+        && resource.data.used == false
+        && request.resource.data.used == true
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['used']);
+      allow delete: if false;
+    }
+    match /refs/{code} {
+      allow get: if true;
+      allow list: if false;
+      allow create: if request.resource.data.keys().hasOnly(['name', 'created'])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.name.size() <= 20
+        && request.resource.data.created is int;
+      allow update, delete: if false;
+    }
+    match /refs/{code}/invites/{id} {
+      allow get, list: if true;
+      allow create: if id.matches('^[a-z0-9]{4,12}$')
+        && request.resource.data.keys().hasOnly(['name', 'at'])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.name.size() <= 20
+        && request.resource.data.at is int;
+      allow update: if false;
+      allow delete: if resource.data.name.matches('^Тест.*');
+    }
+    match /ref_checks/{code} {
+      allow get: if true;
+      allow list, create, update, delete: if false;
+    }
+  }
+}

@@ -106,11 +106,94 @@ window.BG_CLOUD = (function () {
     if (!r.ok) throw fail(errCode(j));
     const f = j.fields || {};
     try {
-      return { state: JSON.parse(f.data.stringValue), updatedAt: parseInt((f.updatedAt || {}).integerValue, 10) || 0 };
+      const n = k => (f[k] && f[k].integerValue != null) ? (parseInt(f[k].integerValue, 10) || 0) : null;
+      const bz = n('buzzy'), xp = n('xp'), ls = n('lessonsN');
+      const state = JSON.parse(f.data.stringValue);
+      if (bz != null && state.buzzy > bz) {
+        state.buzzy = bz;
+        if ((state.buzzyEarned || 0) > bz) state.buzzyEarned = bz;
+      }
+      if (xp != null && state.xp > xp) state.xp = xp;
+      if (ls != null && state.lessons) {
+        const keys = Object.keys(state.lessons).filter(k => state.lessons[k] && state.lessons[k].done);
+        keys.slice(ls).forEach(k => { state.lessons[k].done = false; });
+      }
+      return { state: state, updatedAt: parseInt((f.updatedAt || {}).integerValue, 10) || 0, acBan: (f.acBan || {}).stringValue || '' };
     } catch (e) { return null; }
   }
 
-  /* Отправка текущего прогресса в облако */
+  function utcDayId() {
+    const d = new Date();
+    return d.getUTCFullYear() * 10000 + (d.getUTCMonth() + 1) * 100 + d.getUTCDate();
+  }
+  function lessonsDone(st) {
+    const L = (st && st.lessons) || {};
+    let n = 0;
+    Object.keys(L).forEach(k => { if (L[k] && L[k].done) n++; });
+    return n;
+  }
+  async function readEco() {
+    const t = await token();
+    const mask = ['buzzy', 'xp', 'lessonsN', 'gainDay', 'bzUsed', 'xpUsed', 'lsUsed', 'free3', 'all15']
+      .map(f => 'mask.fieldPaths=' + f).join('&');
+    const { r, j } = await request(docUrl() + '?' + mask, { headers: { Authorization: 'Bearer ' + t } });
+    if (r.status === 404) return { seeded: false };
+    if (!r.ok) throw fail(errCode(j));
+    const f = j.fields || {};
+    const num = k => parseInt((f[k] || {}).integerValue || '0', 10) || 0;
+    return {
+      seeded: !!(f.buzzy && f.buzzy.integerValue != null),
+      buzzy: num('buzzy'), xp: num('xp'), lessonsN: num('lessonsN'),
+      gainDay: num('gainDay'), bzUsed: num('bzUsed'), xpUsed: num('xpUsed'), lsUsed: num('lsUsed'),
+      free3: !!(f.free3 && f.free3.booleanValue),
+      all15: !!(f.all15 && f.all15.booleanValue)
+    };
+  }
+  function ecoPatch(st, eco, owner) {
+    const day = utcDayId();
+    let buzzy = Math.max(0, Math.round(+st.buzzy || 0));
+    let xp = Math.max(0, Math.round(+st.xp || 0));
+    let lessonsN = lessonsDone(st);
+    const free3 = !!(st.modRewards && st.modRewards.free3 && lessonsN >= 3);
+    const all15 = !!(st.modRewards && st.modRewards.all15 && lessonsN >= 15);
+    let bzUsed = 0, xpUsed = 0, lsUsed = 0;
+    if (!owner && eco && eco.seeded) {
+      const same = eco.gainDay === day;
+      const bzRoom = (same ? Math.max(0, 12000 - eco.bzUsed) : 12000)
+        + (!eco.free3 && free3 ? 1000 : 0)
+        + (!eco.all15 && all15 ? 50000 : 0);
+      const xpRoom = same ? Math.max(0, 1500 - eco.xpUsed) : 1500;
+      const lsRoom = same ? Math.max(0, 60 - eco.lsUsed) : 60;
+      if (buzzy - eco.buzzy > bzRoom) {
+        st.buzzy = eco.buzzy + Math.max(0, bzRoom);
+        if ((st.buzzyEarned || 0) > st.buzzy) st.buzzyEarned = st.buzzy;
+        buzzy = st.buzzy;
+      }
+      if (xp - eco.xp > xpRoom) { st.xp = eco.xp + Math.max(0, xpRoom); xp = st.xp; }
+      if (lessonsN - eco.lessonsN > lsRoom) lessonsN = eco.lessonsN + Math.max(0, lsRoom);
+      bzUsed = (same ? eco.bzUsed : 0) + Math.max(0, buzzy - eco.buzzy);
+      xpUsed = (same ? eco.xpUsed : 0) + Math.max(0, xp - eco.xp);
+      lsUsed = (same ? eco.lsUsed : 0) + Math.max(0, lessonsN - eco.lessonsN);
+    } else if (!owner) {
+      if (buzzy > 500000) { st.buzzy = 500000; buzzy = 500000; }
+      if (xp > 200000) { st.xp = 200000; xp = 200000; }
+      if (lessonsN > 400) lessonsN = 400;
+    }
+    const I = v => ({ integerValue: String(Math.max(0, Math.round(+v || 0))) });
+    return {
+      buzzy: I(buzzy), xp: I(xp), lessonsN: I(lessonsN),
+      gainDay: I(day), bzUsed: I(bzUsed), xpUsed: I(xpUsed), lsUsed: I(lsUsed),
+      free3: { booleanValue: free3 }, all15: { booleanValue: all15 }
+    };
+  }
+  async function readGuard() {
+    if (!configured() || !sess) return null;
+    const t = await token();
+    const { r, j } = await request(docUrl() + '?mask.fieldPaths=acBan', { headers: { Authorization: 'Bearer ' + t } });
+    if (!r.ok) return null;
+    const ban = ((j.fields || {}).acBan || {}).stringValue || '';
+    return ban ? { ban: ban } : null;
+  }
   async function push(keepalive) {
     if (!configured() || !sess) return false;
     if (busy) { again = true; return false; }
@@ -120,14 +203,19 @@ window.BG_CLOUD = (function () {
       const t = await token();
       stripForeignAdmin();
       const st = Store().state;
+      const owner = String((sess && sess.login) || '').toLowerCase() === 'wistiks';
+      let eco = { seeded: false };
+      if (!owner) { try { eco = await readEco(); } catch (e) { eco = { seeded: false }; } }
+      const ecoFields = ecoPatch(st, eco, owner);
       const data = JSON.stringify(st), sentSig = sig(st);
-      const body = JSON.stringify({ fields: {
+      const fields = Object.assign({
         data: { stringValue: data },
         updatedAt: { integerValue: String(st._savedAt || Date.now()) },
         login: { stringValue: sess.login },
         name: { stringValue: String(st.name || '') }
-      } });
-      const mask = ['data', 'updatedAt', 'login', 'name'].map(f => 'updateMask.fieldPaths=' + f).join('&');
+      }, ecoFields);
+      const body = JSON.stringify({ fields });
+      const mask = Object.keys(fields).map(f => 'updateMask.fieldPaths=' + f).join('&');
       const { r, j } = await request(docUrl() + '?' + mask, {
         method: 'PATCH',
         keepalive: !!keepalive && body.length < 60000,
@@ -160,12 +248,12 @@ window.BG_CLOUD = (function () {
   function stripForeignAdmin() {
     const S = Store();
     if (!S || !S.state) return;
-    let who = '';
-    try { who = localStorage.getItem('buryatgo_dev_login_v1') || ''; } catch (e) {}
-    if (!sess || who !== sess.login) S.state.admin = false;
+    const login = String((sess && sess.login) || '').toLowerCase();
+    if (login !== 'wistiks') S.state.admin = false;
   }
   function applyRemote(state) {
     const S = Store();
+    if (window.BG_GUARD && BG_GUARD.accept) BG_GUARD.accept(state);
     if (sess) { sess.hash = sig(state); sess.dirty = false; writeSess(sess); }
     S.state = state;
     stripForeignAdmin();
@@ -275,9 +363,37 @@ window.BG_CLOUD = (function () {
     const p = Store().playerSnapshot();
     const t = await token();
     const I = v => ({ integerValue: String(Math.max(0, Math.round(+v || 0))) });
+    const owner = String((sess && sess.login) || '').toLowerCase() === 'wistiks';
+    let sendXp = Math.max(0, Math.round(+p.xp || 0));
+    let sendWk = Math.max(0, Math.round(+p.weekXp || 0));
+    const day = utcDayId();
+    let pxUsed = sendXp, wkUsed = sendWk;
+    if (!owner) {
+      const mask = ['xp', 'weekXp', 'pxDay', 'pxUsed', 'wkUsed'].map(f => 'mask.fieldPaths=' + f).join('&');
+      const cur = await request(presUrl(sess.uid) + '?' + mask, { headers: { Authorization: 'Bearer ' + t } });
+      const f = (cur.j && cur.j.fields) || {};
+      const num = k => parseInt((f[k] || {}).integerValue || '0', 10) || 0;
+      const exists = cur.r.ok && f.xp && f.xp.integerValue != null;
+      if (!exists) {
+        sendXp = Math.min(sendXp, 100);
+        sendWk = Math.min(sendWk, 100);
+        pxUsed = sendXp;
+        wkUsed = sendWk;
+      } else {
+        const ox = num('xp'), ow = num('weekXp');
+        const same = num('pxDay') === day;
+        const pxRoom = same ? Math.max(0, 800 - num('pxUsed')) : 800;
+        const wkRoom = same ? Math.max(0, 800 - num('wkUsed')) : 800;
+        sendXp = Math.min(sendXp, ox + pxRoom);
+        if (sendWk > ow) sendWk = Math.min(sendWk, ow + wkRoom);
+        pxUsed = (same ? num('pxUsed') : 0) + Math.max(0, sendXp - ox);
+        wkUsed = (same ? num('wkUsed') : 0) + Math.max(0, sendWk - ow);
+      }
+    }
     const body = { fields: {
       name: { stringValue: String(p.name || 'Ученик').slice(0, 24) },
-      xp: I(p.xp), weekXp: I(p.weekXp), league: I(p.league), streak: I(p.streak), lastSeen: I(Date.now()),
+      xp: I(sendXp), weekXp: I(sendWk), league: I(p.league), streak: I(p.streak), lastSeen: I(Date.now()),
+      pxDay: I(day), pxUsed: I(pxUsed), wkUsed: I(wkUsed),
       snap: { stringValue: JSON.stringify(p) },
       ip: { stringValue: String(await myIp() || '') },
       app: { stringValue: String(p.app || window.BG_APP_VERSION || '').slice(0, 24) },
@@ -291,7 +407,7 @@ window.BG_CLOUD = (function () {
       chatOpen: { booleanValue: Store() && Store().state && Store().state.chatOpen !== false },
       kickUid: { stringValue: String((Store() && Store().state && Store().state.kickUid) || '') },
       owner: { booleanValue: String((sess && sess.login) || '').toLowerCase() === 'wistiks' },
-      admin: { booleanValue: !!p.admin },
+      admin: { booleanValue: String((sess && sess.login) || '').toLowerCase() === 'wistiks' && !!p.admin },
       premium: { booleanValue: !!p.premium },
       age: { stringValue: String(p.age || '') }
     } };
@@ -671,6 +787,30 @@ window.BG_CLOUD = (function () {
     return r.ok;
   }
   const PAY_URL = 'https://buryatgo-site.matials345.workers.dev';
+  const FN_URL = 'https://us-central1-buryatgo.cloudfunctions.net';
+  async function sealPay(id) {
+    if (!configured() || !sess) throw fail('NO_SESSION');
+    const t = await token();
+    const { r, j } = await request(FN_URL + '/sealPay', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + t, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id: id })
+    });
+    if (r.status === 401) throw fail('NO_SESSION');
+    if (!r.ok) throw new Error('Оплата не подтвердилась');
+    return j || { ok: false };
+  }
+  async function pardon(uid) {
+    if (!configured() || !sess) throw fail('NO_SESSION');
+    const t = await token();
+    const { r, j } = await request(FN_URL + '/acPardon', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + t, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ uid: uid })
+    });
+    if (!r.ok) throw fail('PERMISSION_DENIED');
+    return j || { ok: false };
+  }
   async function yooCall(path, data) {
     const t = await token();
     const { r, j } = await request(PAY_URL + path, {
@@ -706,8 +846,8 @@ window.BG_CLOUD = (function () {
     pending: () => !!(sess && (sess.dirty || timer)),
     signUp, signIn, signOut, push, pull, schedule, startupSync, ping, livePlayers, livePlayersPublic, publishNy, readNy,
     claimName, nameTaken, freeName, lobbyWrite, lobbyRead, inviteWrite, inviteRead,
-    readGift, claimGift, giftInvites, yooPay, yooConfirm,
-    myIp, readBans, banPlayer, unban, checkBan, readPurged, purgeAccount, checkPurge, readEvent, writeEvent, writeMod,
+    readGift, claimGift, giftInvites, yooPay, yooConfirm, sealPay, pardon,
+    myIp, readBans, banPlayer, unban, checkBan, readPurged, purgeAccount, checkPurge, readEvent, writeEvent, writeMod, readGuard,
     onChange(fn) { listeners.push(fn); }
   };
 })();

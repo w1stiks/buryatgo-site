@@ -1,7 +1,7 @@
 /* BuryatGo — логика приложения: навигация, уроки, магазин, профиль, лиги, настройки, paywall */
 (function () {
   'use strict';
-  const APP_VERSION = 'BETA 1.12.22';
+  const APP_VERSION = 'BETA 1.12.24';
   window.BG_APP_VERSION = APP_VERSION;
 
   // Global lesson swipe-down lock
@@ -599,10 +599,10 @@
     if (!moduleAllowedToday(unit)) { dayLimitModal(); return; }
     markModuleToday(unit);
     if (resume && resume.queue && resume.queue.length) {
-      ui.lesson = { age: ageOf(), gi, unit, lesson, queue: resume.queue, done: resume.done || 0, mistakes: resume.mistakes || 0, combo: 0, maxCombo: resume.maxCombo || 0, answered: resume.answered || 0, correct: resume.correct || 0,
+      ui.lesson = { age: ageOf(), gi, unit, lesson, queue: resume.queue, done: resume.done || 0, mistakes: resume.mistakes || 0, combo: 0, maxCombo: resume.maxCombo || 0, answered: resume.answered || 0, correct: resume.correct || 0, startedAt: Date.now(),
         cur: null, ready: false, answer: null, checked: false, evaluate: null, finished: false, onContinue: null };
     } else {
-      ui.lesson = { age: ageOf(), gi, unit, lesson, queue: buildQueue(unit, lesson), done: 0, mistakes: 0, combo: 0, maxCombo: 0, answered: 0, correct: 0,
+      ui.lesson = { age: ageOf(), gi, unit, lesson, queue: buildQueue(unit, lesson), done: 0, mistakes: 0, combo: 0, maxCombo: 0, answered: 0, correct: 0, startedAt: Date.now(),
         cur: null, ready: false, answer: null, checked: false, evaluate: null, finished: false, onContinue: null };
     }
     saveLesson();
@@ -919,6 +919,10 @@
   function finishLesson() {
     const L = ui.lesson, s = st();
     if (!L || L.finished) return;
+    if (L.startedAt && Date.now() - L.startedAt < 4000) {
+      toast('Слишком быстро. Античит не засчитал урок');
+      return;
+    }
     clearLesson();
     const rec = s.lessons[L.lesson.id] || { done: false, times: 0, best: 0 };
     const first = !rec.done;
@@ -1163,7 +1167,7 @@
   ];
   const ageOf = () => { const a = st().age; return a === 'kids' || a === 'big' ? a : 'big'; };
   const ageInfo = id => AGES.find(a => a.id === id) || AGES[2];
-  const isAdmin = () => devRemembered();
+  const isAdmin = () => isOwner() && devRemembered();
   const TAGS = { admin: ['ADMIN', 'tg-admin'], super: ['SUPER', 'tg-super'], kids: ['ДЕТСКИЙ', 'tg-kids'], std: ['Стандарт', 'tg-std'], big: ['ВЗРОСЛЫЙ', 'tg-big'], owner: ['OWNER', 'tg-owner'] };
   function tagHtml(kind, upper) {
     const t = TAGS[kind]; if (!t) return '';
@@ -1865,6 +1869,7 @@
     if (devTaps >= 5) { devTaps = 0; openDeveloper(); }
   }, true);
   function openDeveloper() {
+    if (!isOwner()) { toast('Недоступно'); return; }
     if (devRemembered()) { ui.devAuth = true; sfx('coin'); haptic('success'); go('developer'); return; }
     const m = openModal(`<div class="dev-lock"><div class="dl-ic">🔐</div><h2>Панель разработчика</h2><p>Введите секретный пароль</p>
       <input type="password" id="devPass" class="dev-pass" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Secret-Password">
@@ -3584,8 +3589,8 @@ function horseModal(id) {
   }
 
   function renderDeveloper(scr) {
-    if (isOwner()) ui.devAuth = true;
-    if (!ui.devAuth && devRemembered()) ui.devAuth = true;
+    if (!isOwner()) { setTimeout(() => go('settings'), 0); return; }
+    if (devRemembered()) ui.devAuth = true;
     if (!ui.devAuth) { setTimeout(() => go('settings'), 0); return; }
     const s = st();
     const head = `<div class="back-head"><button class="icon-btn" id="devBack" aria-label="Назад">←</button><h1 class="title" style="margin:0">Для разработчика</h1></div>`;
@@ -3796,6 +3801,10 @@ function horseModal(id) {
       try { window.BG_STORE.reset(); } catch (e) {}
       location.reload();
     }).catch(() => {});
+    if (C.readGuard && !isOwner() && Date.now() - (ui.acAt || 0) > 60000) {
+      ui.acAt = Date.now();
+      C.readGuard().then(g => { if (g && g.ban) showBan({ reason: g.ban }); }).catch(() => {});
+    }
   }
   function loadBanBox() {
     const box = $('#banBox'); if (!box || !window.BG_CLOUD || !BG_CLOUD.readBans) return;
@@ -3811,6 +3820,7 @@ function horseModal(id) {
     if (!C || !C.user()) { toast('Сначала войдите в аккаунт'); return; }
     try {
       await C.unban([p.id, p.uid, p.ip].filter(Boolean));
+      if (p.uid && C.pardon) await C.pardon(p.uid).catch(() => {});
       const wall = document.getElementById('banWall'); if (wall) wall.remove();
       toast('Бан снят');
       if (modalOpen()) closeModal();
@@ -3960,6 +3970,7 @@ function horseModal(id) {
   }
   function grantSuper(via) {
     const s = st();
+    if (window.BG_GUARD && via !== 'yookassa') window.BG_GUARD.trustPremium();
     const bonus = via === 'promo' ? 0 : 1000;
     s.premium = { plan: 'lifetime', since: S.today(), until: LIFETIME_UNTIL, autoRenew: false, via: via || 'pay' };
     s.promoOff = null;
@@ -3991,6 +4002,7 @@ function horseModal(id) {
   function grantModule(unitId) {
     const unit = D.units.find(u => u.id === unitId);
     const s = st();
+    if (window.BG_GUARD) window.BG_GUARD.trustModules();
     if (!Array.isArray(s.boughtModules)) s.boughtModules = [];
     if (s.boughtModules.indexOf(unitId) < 0) s.boughtModules.push(unitId);
     S.save();
@@ -4013,6 +4025,27 @@ function horseModal(id) {
         if (!res || !res.ok) {
           if (!res || !res.pending) { try { localStorage.removeItem('bg_yk_id'); } catch (e) {} }
           toast('Оплата не подтвердилась. Если деньги списались, напишите в Telegram');
+          return;
+        }
+        if (C.sealPay) {
+          const sealed = await C.sealPay(id);
+          if (!sealed || !sealed.ok) {
+            try { localStorage.setItem('bg_yk_id', id); } catch (e) {}
+            toast(sealed && sealed.pending ? 'Платёж ещё обрабатывается. Откройте игру через минуту' : 'Оплата не подтвердилась. Если деньги списались, напишите в Telegram');
+            return;
+          }
+          try { localStorage.removeItem('bg_yk_id'); } catch (e) {}
+          try {
+            const remote = await C.pull();
+            if (remote && remote.state) {
+              if (window.BG_GUARD) BG_GUARD.accept(remote.state);
+              S.state = remote.state;
+              if (S.state.admin && !isOwner()) S.state.admin = false;
+              S.save();
+            }
+          } catch (e2) {}
+          toast(sealed.kind === 'module' ? 'Модуль открыт' : 'Super включена');
+          render();
           return;
         }
         try { localStorage.removeItem('bg_yk_id'); } catch (e) {}
@@ -4062,9 +4095,15 @@ function horseModal(id) {
       if (!claimed) { toast('Не удалось активировать. Попробуйте ещё раз'); return; }
       if (gift.kind === 'super') {
         closeModal();
+        if (!Array.isArray(s.giftLog)) s.giftLog = [];
+        if (s.giftLog.indexOf(code) < 0) s.giftLog.push(code);
+        if (window.BG_GUARD) window.BG_GUARD.trustPremium();
         grantSuperDays(gift.days || 7);
       } else {
         const a = gift.amount || 0;
+        if (!Array.isArray(s.giftLog)) s.giftLog = [];
+        if (s.giftLog.indexOf(code) < 0) s.giftLog.push(code);
+        if (window.BG_GUARD) window.BG_GUARD.trustGrant(a);
         s.buzzy += a; s.buzzyEarned += a; S.save(); renderTop();
         sfx('coin'); haptic('success'); confetti();
         toast('Промокод активирован: +' + a + ' бууз');
@@ -4089,12 +4128,18 @@ function horseModal(id) {
       const days = p.days | 0;
       S.save();
       closeModal();
-      if (days > 0) grantSuperDays(days);
-      else grantSuper('promo');
+      if (days > 0) {
+      if (window.BG_GUARD) window.BG_GUARD.trustPremium();
+      grantSuperDays(days);
+    } else {
+      if (window.BG_GUARD) window.BG_GUARD.trustPremium();
+      grantSuper('promo');
+    }
       return;
     }
       const a = Math.max(0, p.amount | 0);
       if (!a) { s.usedPromos.pop(); toast('❌ Промокод не найден'); return; }
+      if (window.BG_GUARD) window.BG_GUARD.trustGrant(a);
       s.buzzy += a; s.buzzyEarned += a; S.save(); renderTop();
       sfx('coin'); haptic('success'); confetti();
       toast('🎁 Промокод активирован: +' + a + ' ' + BZI);
@@ -4732,7 +4777,7 @@ function horseModal(id) {
 
     processWeek();
     if (st().hero === 'narana') { st().hero = 'bato'; S.save(); }
-    if (st().admin && !devRemembered()) { st().admin = false; S.save(); }
+    if (st().admin && !isOwner()) { st().admin = false; S.save(); }
     if (st().pendingInvite || st().lobby) { st().pendingInvite = null; st().lobby = null; S.save(); }
     const leaveLobby = () => { if (!st().lobby && !st().pendingInvite) return; st().lobby = null; st().pendingInvite = null; S.save(); const C = window.BG_CLOUD; if (C && C.ping) C.ping(true).catch(() => {}); };
     window.addEventListener('pagehide', leaveLobby);
@@ -4757,6 +4802,14 @@ function horseModal(id) {
     setInterval(() => { if (!document.hidden) nyPoll(); }, 15000);
     setTimeout(enforceBan, 1600);
     setInterval(() => { if (!document.hidden) enforceBan(); }, 3000);
+    setTimeout(() => {
+      if (!window.BG_GUARD || isOwner()) return;
+      const hit = BG_GUARD.screen(st());
+      if (!hit) return;
+      S.save();
+      if (hit.ban) showBan({ reason: hit.ban });
+      else toast('Античит откатил невозможные значения');
+    }, 500);
 
     setTimeout(() => {
       const sp = $('#splash');

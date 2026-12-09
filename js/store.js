@@ -100,6 +100,7 @@ window.BG_STORE = (function () {
     dayKey, addDays, diffDays, weekStart, weekKey, parseDay,
     save() {
       try {
+        if (window.BG_GUARD) window.BG_GUARD.screen(api.state);
         api.state._savedAt = Date.now();
         const json = JSON.stringify(api.state);
         const prev = localStorage.getItem(KEY);
