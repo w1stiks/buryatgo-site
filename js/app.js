@@ -1,7 +1,7 @@
 /* BuryatGo — логика приложения: навигация, уроки, магазин, профиль, лиги, настройки, paywall */
 (function () {
   'use strict';
-  const APP_VERSION = 'BETA 1.12.19';
+  const APP_VERSION = 'BETA 1.12.20';
   window.BG_APP_VERSION = APP_VERSION;
 
   // Global lesson swipe-down lock
@@ -1112,6 +1112,9 @@
         <div><span class="big"><img class=bz-ic src=assets/images/buuza-icon.png alt=Буузы draggable=false></span><div><div class="big" id="wBuzzy">${fmt(s.buzzy)}</div><div class="muted" style="font-size:12px;font-weight:800">Буузы</div></div></div>
         <div><span class="big">🧊</span><div><div class="big">${s.freezes}</div><div class="muted" style="font-size:12px;font-weight:800">Заморозки</div></div></div>
       </div>
+      ${S.isPremium()
+        ? `<div class="shop-super on"><b>👑 Super уже ваша</b><span>${esc(premUntil(s.premium))}</span></div>`
+        : `<button class="shop-super" id="shopSuper" type="button"><b>👑 BuryatGo Super</b><span>Все модули без лимита · <s>${fmt(D.prices.lifetime)} ₽</s> ${fmt(D.prices.sale)} ₽</span></button>`}
       <div class="seg">${D.slots.filter(sl => sl.id !== 'datsan').map(sl => `<button data-slot="${sl.id}" class="${ui.shopSlot === sl.id ? 'on' : ''}">${sl.icon} ${esc(sl.name)}</button>`).join('')}<button data-slot="pets" class="${ui.shopSlot === 'pets' ? 'on' : ''}">🐾 Питомцы</button></div>
       <div class="shop-grid">${ui.shopSlot === 'pets' ? petsGrid() : (ui.shopSlot === 'outfit' ? (function(){
         const cats = { degel: 'Дэгэлы', pants: 'Штаны', vest: 'Жилеты', other: 'Другое' };
@@ -1136,6 +1139,8 @@
       }).join(''))}</div>
       <p class="disclaimer">Нажмите на Бато — он скажет что-нибудь по-бурятски! Буузы зарабатываются за уроки, серии и достижения.</p></div></div>`;
     $$('.seg button', scr).forEach(b => { b.onclick = () => { ui.shopSlot = b.dataset.slot; renderShop(scr); }; });
+    const shopSuper = $('#shopSuper', scr);
+    if (shopSuper) shopSuper.onclick = () => openPaywall();
     const fold = $('#shopFold', scr);
     if (fold) fold.onclick = () => { ui.shopFold = !ui.shopFold; applyShopFold(true); renderShop(scr); };
     $$('.item-card', scr).forEach(b => { b.onclick = () => b.dataset.refill ? (refillCup(D.itemsById[b.dataset.id]) && refreshShop(true)) : b.dataset.lucky ? luckyModal() : b.dataset.pet ? sheepModal() : b.dataset.horse ? horseModal(b.dataset.horse) : itemModal(b.dataset.id); });
@@ -2952,8 +2957,14 @@ function horseModal(id) {
       <div class="profile-head"><span class="corner-flag">${flagSvg()}</span><div class="avatar">${M.svg(s.equip, { cls: 'static', mood: 'happy' })}</div>
         <div style="flex:1;min-width:0"><div class="nm" id="pName">${esc(s.name || 'Ученик')} ✏️</div><div class="p-tags" style="justify-content:flex-start">${tagsFor({ admin: isAdmin(), premium: prem }, false, true)}<button class="utag-btn" id="pAge" data-silent>${st().age ? tagHtml(st().age) : '<span class="utag tg-std">?</span> Возраст'} ✎</button></div><div class="since">С нами с ${humanDate(s.createdAt)}${prem ? ' · 👑 Super' : ''}</div></div>
         <button class="icon-btn" id="pSet" aria-label="Настройки">⚙️</button></div>
-      ${prem ? `<div class="super-banner" id="pSuper"><div class="t">👑 BuryatGo Super активна</div><div class="d">Действует ${premUntil(s.premium)}${isLifetime(s.premium) ? '' : ' · управление в настройках'}</div></div>`
-        : `<div class="super-banner" id="pSuper"><div class="t">👑 Попробуйте BuryatGo Super</div><div class="d">Все модули, двойные Буузы и праздничный дэгэл</div></div>`}
+      <div class="profile-promo">
+        <div class="t">Промокод</div>
+        <div class="profile-promo-row">
+          <input id="pPromo" maxlength="24" autocomplete="off" autocapitalize="characters" placeholder="Введите промокод" aria-label="Промокод">
+          <button class="btn small" id="pPromoGo" type="button">Применить</button>
+        </div>
+        <div class="d">${prem ? 'Super уже есть. Сюда можно ввести код на буузы или подарок.' : 'Код друга, скидка или буузы. Купить Super можно в магазине.'}</div>
+      </div>
 
       <h2 class="sub fold-h" id="foldStats">Статистика <button type="button" class="fold-caret" data-silent aria-label="Свернуть">▾</button></h2>
       <div class="fold-body" id="statsBody"><div class="stats-grid fold-in">${stats.map(x => `<div class="stat-box"><div class="i">${x[0]}</div><div class="v">${x[1]}</div><div class="l">${x[2]}</div></div>`).join('')}</div></div>
@@ -2976,7 +2987,10 @@ function horseModal(id) {
     $('#pSet').onclick = () => go('settings');
     $('#pTut').onclick = () => startTutorial();
     $('#pName').onclick = editName;
-    $('#pSuper').onclick = () => (prem ? go('settings') : openPaywall());
+    const pPromo = $('#pPromo');
+    const applyP = () => applyPromo(pPromo.value);
+    $('#pPromoGo').onclick = applyP;
+    pPromo.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); applyP(); } };
     const bindFold = (id, body, key) => {
       const h = document.getElementById(id), b = document.getElementById(body);
       if (!h || !b) return;
@@ -4000,6 +4014,7 @@ function horseModal(id) {
     if (s.usedPromos.indexOf(code) >= 0 && p.type !== 'discount') { haptic('error'); toast('Этот промокод уже использован'); return; }
     if (s.usedPromos.indexOf(code) < 0) s.usedPromos.push(code);
     if (p.type === 'discount') {
+      if (S.isPremium()) { toast('Super уже есть. Этот код только снижает цену'); return; }
       const fixed = Math.max(1, p.price | 0);
       if (!fixed) { toast('❌ Промокод не найден'); return; }
       payPromo = { code, price: fixed };
