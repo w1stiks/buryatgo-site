@@ -66,10 +66,39 @@ body {
 .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: #193F85; color: #fff; padding: 10px 16px; border-radius: 12px; font-size: 14px; z-index: 10; display: none; }
 .toast.show { display: block; }
 #checkMsg { margin-top: 10px; font-size: 13px; color: #B8D4FF; min-height: 1.2em; }
+.gift-code { margin-top: 8px; padding: 8px 10px; border-radius: 10px; background: #0B1E42; color: #fff; font-weight: 800; letter-spacing: .04em; }
+.gift-code small { display: block; color: #B8D4FF; font-weight: 700; letter-spacing: 0; }
+.adm-btn {
+  position: fixed; top: 10px; left: 10px; z-index: 20;
+  border: 1px solid rgba(255,255,255,.25); background: #102A5C; color: #fff;
+  border-radius: 999px; padding: 8px 12px; font-weight: 800; font-size: 13px; cursor: pointer;
+}
+.adm {
+  position: fixed; top: 48px; left: 10px; z-index: 20; width: min(280px, calc(100vw - 20px));
+  background: #102A5C; border: 1px solid rgba(255,255,255,.2); border-radius: 16px; padding: 12px;
+  box-shadow: 0 12px 32px rgba(0,0,0,.35);
+}
+.adm b { display: block; margin-bottom: 4px; }
+.adm p { color: #B8D4FF; font-size: 12px; line-height: 1.4; margin-bottom: 8px; }
+.adm-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.adm-grid .btn { width: 100%; }
+.adm-grid .wide { grid-column: 1 / -1; }
 </style>
 </head>
 <body>
 <div class="bg"></div>
+<button class="adm-btn" id="admBtn" type="button">Тест</button>
+<div class="adm" id="adm" hidden>
+  <b>Тест приглашений</b>
+  <p>Кнопки добавляют фейковых друзей только на твой код. Промокоды появятся ниже, когда счётчик дойдёт до 3, 5, 10 и 20.</p>
+  <div class="adm-grid">
+    <button class="btn" type="button" data-add="1">+1 себе</button>
+    <button class="btn" type="button" data-add="3">+3</button>
+    <button class="btn ghost" type="button" data-add="5">+5</button>
+    <button class="btn ghost" type="button" data-add="10">+10</button>
+    <button class="btn ghost wide" id="admReset" type="button">Убрать тестовых</button>
+  </div>
+</div>
 <div class="wrap">
   <div class="header">
     <h1>BuryatGo</h1>
@@ -257,6 +286,61 @@ async function createInvite(refCode) {
   });
   return r.ok || r.status === 409;
 }
+
+async function ensureTester() {
+  if (!state.code) state.code = uid();
+  if (!state.name) state.name = 'Тест';
+  state.maxOk = true;
+  state.link = location.origin + location.pathname + '?ref=' + state.code;
+  save();
+  try { await createRef(); } catch (e) {}
+}
+
+async function addTestInvites(n) {
+  await ensureTester();
+  let added = 0;
+  for (let i = 0; i < n; i++) {
+    const id = 'test' + Date.now().toString(36) + i + Math.random().toString(36).slice(2, 5);
+    const r = await fetch(FS + '/refs/' + encodeURIComponent(state.code) + '/invites?documentId=' + encodeURIComponent(id) + '&' + KEYQ, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ fields: {
+        name: { stringValue: 'Тест ' + (i + 1) },
+        at: { integerValue: String(Date.now()) },
+        test: { booleanValue: true }
+      } })
+    });
+    if (r.ok || r.status === 409) added++;
+  }
+  await loadCount();
+  toast(added ? ('Себе +' + added + '. Сейчас ' + (state.count || 0)) : 'База не приняла приглашение');
+}
+
+async function resetTestInvites() {
+  if (!state.code) { toast('Сначала открой свою ссылку'); return; }
+  const r = await fetch(FS + '/refs/' + encodeURIComponent(state.code) + '/invites?' + KEYQ);
+  if (!r.ok) { toast('Список не загрузился'); return; }
+  const docs = ((await r.json()).documents) || [];
+  let gone = 0;
+  for (const d of docs) {
+    const id = decodeURIComponent(String(d.name || '').split('/').pop() || '');
+    const test = d.fields && d.fields.test && d.fields.test.booleanValue;
+    if (id.indexOf('test') !== 0 && !test) continue;
+    const del = await fetch(FS + '/refs/' + encodeURIComponent(state.code) + '/invites/' + encodeURIComponent(id) + '?' + KEYQ, { method: 'DELETE' });
+    if (del.ok) gone++;
+  }
+  await loadCount();
+  toast(gone ? ('Убрано тестовых: ' + gone) : 'Тестовых записей нет');
+}
+
+document.getElementById('admBtn').onclick = () => {
+  const box = document.getElementById('adm');
+  box.hidden = !box.hidden;
+};
+document.querySelectorAll('[data-add]').forEach(btn => {
+  btn.onclick = () => addTestInvites(parseInt(btn.getAttribute('data-add'), 10) || 1);
+});
+document.getElementById('admReset').onclick = () => resetTestInvites();
 
 async function loadCount() {
   if (!state.code) return;
