@@ -72,8 +72,7 @@ window.BG_ART = (function () {
   }
 
   /* Пасущаяся овца, смотрит влево, начало координат — центр туловища */
-  function sheep(x, y, s, flip, delay, fest) {
-    const hat = fest ? `<path d="M-20 0 L-13.5 -12 L-7 0Z" fill="#E03131"/><circle cx="-13.5" cy="-13" r="2.3" fill="#fff"/><path d="M-18.5 0.4H-8.5" stroke="#fff" stroke-width="1.4"/><path d="M-8 3 Q-2 8 3 2.5" stroke="#E03131" stroke-width="2.6" fill="none" stroke-linecap="round"/><path d="M-6 4.2 Q-1 8 2 3.2" stroke="#fff" stroke-width="1.1" fill="none"/>` : '';
+  function sheep(x, y, s, flip, delay) {
     return `<g transform="translate(${x} ${y}) scale(${flip ? -s : s} ${s})"><g class="sheep" style="animation-delay:${delay}s">
       <ellipse cx="0" cy="14.5" rx="15" ry="2.6" fill="rgba(0,0,0,.13)"/>
       ${[-8, -3.5, 4, 8.5].map(lx => `<rect x="${lx}" y="4" width="2.6" height="10.5" rx="1.2" fill="#3B3B44"/>`).join('')}
@@ -86,7 +85,7 @@ window.BG_ART = (function () {
         <g class="sh-ear" style="animation-delay:${delay * .7}s"><ellipse cx="-11.5" cy="1.2" rx="3.4" ry="1.5" transform="rotate(-20 -11.5 1.2)" fill="#2E2E36"/></g>
         <circle cx="-12.5" cy="2" r="3" fill="#FBFBF7" stroke="#D9D6CC" stroke-width=".6"/>
         <circle cx="-16.4" cy="6.4" r=".9" fill="#fff"/>
-      </g>${hat}</g></g>`;
+      </g></g></g>`;
   }
 
   /* Солнце нового стиля: мягкое сияние, лучи-лепестки, мерцание */
@@ -263,7 +262,7 @@ window.BG_ART = (function () {
         <rect x="-9" y="-80" width="18" height="4.5" rx="2" fill="#E03131"/>
         <circle cx="7" cy="-86" r="1.6" fill="#F2B705"/>
       </g>
-      ${shown.map(p => sheep(p[0], p[1], p[2], p[3], p[4], opts.ny && opts.ny.sheep)).join('')}
+      ${shown.map(p => sheep(p[0], p[1], p[2], p[3], p[4])).join('')}
     </svg>`;
   }
 
@@ -504,5 +503,22 @@ window.BG_ART = (function () {
     </svg>`;
   }
 
-  return { yurt, yurtSvg, serge, sheep, sun, range, scene, steppe, meander, horse, horseSvg, sheepSvg, dogSvg, kennel, city, leninHead, forest };
+  /* Примерка магазина: только небо, горы и поле. Без юрты, ручья, овец и коновязи. */
+  function meadow() {
+    const k = 'md' + (++uid);
+    return `<svg class="scene-svg" viewBox="0 0 400 300" preserveAspectRatio="xMidYMax slice" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <defs><linearGradient id="${k}s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6FA8EC"/><stop offset=".55" stop-color="#B9D6FA"/><stop offset="1" stop-color="#E7F3FF"/></linearGradient>
+      <linearGradient id="${k}g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#A6DC6E"/><stop offset="1" stop-color="#5FA83A"/></linearGradient></defs>
+      <rect width="400" height="300" fill="url(#${k}s)"/>
+      ${sun(328, 58, .92)}
+      ${range([[-10, 188], [28, 132], [70, 164], [118, 96], [168, 158], [214, 118], [258, 170], [304, 92], [348, 150], [410, 168]], 300, '#A9BCE6', '#94A9D8', '#DCE6F6')}
+      ${range([[-10, 228], [36, 176], [88, 214], [140, 156], [196, 210], [248, 172], [300, 214], [352, 168], [410, 200]], 300, '#7F97CF', '#6C84BE', '#D6E2F5')}
+      <path d="M0 228Q80 210 160 224T320 218T400 226V300H0Z" fill="url(#${k}g)"/>
+      <path d="M0 252Q120 238 220 250T400 246V300H0Z" fill="#7CC24C"/>
+      <path d="M0 276Q100 266 200 274T400 270V300H0Z" fill="#8ED45A"/>
+      <g class="tufts">${tufts([[24, 286, 1.1], [70, 278, .85], [128, 290, 1], [190, 282, .9], [250, 292, 1.05], [310, 280, .8], [360, 288, 1], [18, 268, .7, '#5A9E36']])}</g>
+    </svg>`;
+  }
+
+  return { yurt, yurtSvg, serge, sheep, sun, range, scene, meadow, steppe, meander, horse, horseSvg, sheepSvg, dogSvg, kennel, city, leninHead, forest };
 })();

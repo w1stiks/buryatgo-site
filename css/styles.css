@@ -3156,3 +3156,35 @@ html body[data-view=profile] .view .profile-promo .profile-promo-row .btn {
   flex: none;
 }
 html body[data-view=profile] .profile-promo { background: #102A5C !important; }
+
+/* BETA 1.12.26 — примерка в магазине, двор в профиле */
+.shop-meadow { height: 252px; background: #B9D6FA !important; }
+html body[data-view=shop] .mascot-stage.shop-meadow {
+  background: #B9D6FA !important;
+  border-radius: 20px !important;
+}
+.shop-meadow .scene, .shop-meadow .scene svg { pointer-events: none; }
+.shop-meadow .mascot-hold { width: 148px; margin-left: -74px; bottom: 2px; z-index: 4; }
+.shop-meadow.has-horse .mascot-hold { width: 132px; margin-left: -24px; }
+.shop-meadow.has-dog .mascot-hold { margin-left: -96px; }
+.shop-meadow.has-horse.has-dog .mascot-hold { width: 118px; margin-left: -36px; }
+.shop-meadow .shop-horse { position: absolute; z-index: 3; left: 4px; bottom: 6px; width: 96px; pointer-events: none; }
+.shop-meadow .shop-horse svg { width: 100%; height: auto; display: block; overflow: visible; filter: drop-shadow(0 3px 2px rgba(0,0,0,.18)); }
+.shop-meadow .shop-horse.h1 { left: 62px; width: 74px; bottom: 16px; z-index: 2; }
+.shop-meadow .shop-horse.h2 { left: 28px; width: 62px; bottom: 30px; z-index: 1; }
+.shop-meadow.has-herd .shop-horse.h0 { width: 78px; }
+.shop-meadow .dog-wrap.shopd {
+  left: auto; right: 8px; bottom: 10px; width: 62px; z-index: 5; pointer-events: none;
+}
+.shop-meadow .dog-name { font-size: 10px; }
+html body[data-view=profile] .profile-yard {
+  margin: 12px 0 8px; padding: 0 !important; background: transparent !important;
+  border: 0 !important; box-shadow: none !important; border-radius: 22px; overflow: hidden;
+}
+html body[data-view=profile] .profile-yard > .mascot-stage.v4 {
+  margin: 0 !important; width: 100%; height: 300px; border-radius: 22px !important;
+  background: #B9D6FA !important; border: 0 !important; box-shadow: none !important; color: #102A5C !important;
+}
+body.shop-fold .profile-yard, body.fs-on .profile-yard { overflow: visible !important; margin: 0 !important; background: transparent !important; }
+body.shop-fold .profile-yard > .mascot-stage.v4,
+body.fs-on .profile-yard > .mascot-stage.v4 { height: 100dvh !important; border-radius: 0 !important; }

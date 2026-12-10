@@ -1,7 +1,7 @@
 /* BuryatGo — логика приложения: навигация, уроки, магазин, профиль, лиги, настройки, paywall */
 (function () {
   'use strict';
-  const APP_VERSION = 'BETA 1.12.25';
+  const APP_VERSION = 'BETA 1.12.26';
   window.BG_APP_VERSION = APP_VERSION;
 
   // Global lesson swipe-down lock
@@ -132,7 +132,6 @@
       garland: !!s.nyInstalled.ny_garland,
       tree: !!s.nyInstalled.ny_tree,
       treeIndoor: !!s.nyInstalled.ny_tree_indoor,
-      sheep: !!s.nyInstalled.ny_sheep,
       horse: !!s.nyInstalled.ny_horse,
       dog: !!s.nyInstalled.ny_dog
     };
@@ -363,11 +362,11 @@
   }
   function syncFs() {
     const phone = window.matchMedia('(hover: none), (pointer: coarse), (max-width: 900px)').matches;
-    const on = !!document.fullscreenElement || (!!ui.shopFold && ui.view === 'shop' && phone);
+    const on = !!document.fullscreenElement || (!!ui.shopFold && ui.view === 'profile' && phone);
     document.body.classList.toggle('fs-on', on);
   }
   function applyShopFold(askTurn) {
-    const on = ui.view === 'shop' && !!ui.shopFold;
+    const on = ui.view === 'profile' && !!ui.shopFold;
     document.body.classList.toggle('shop-fold', on);
     syncFs();
     const o = screen.orientation;
@@ -1073,13 +1072,11 @@
     ny_garland: `<svg viewBox="0 0 64 64" width="64" height="64"><path d="M8 20 Q32 8 56 20" stroke="#FFD43B" stroke-width="2" fill="none"/><circle cx="16" cy="22" r="4" fill="#FF4B4B"/><circle cx="28" cy="16" r="4" fill="#FFD43B"/><circle cx="40" cy="18" r="4" fill="#1CB0F6"/><circle cx="52" cy="22" r="4" fill="#58CC02"/><circle cx="16" cy="22" r="6" fill="#FF4B4B" opacity=".3"/><circle cx="28" cy="16" r="6" fill="#FFD43B" opacity=".3"/><circle cx="40" cy="18" r="6" fill="#1CB0F6" opacity=".3"/><circle cx="52" cy="22" r="6" fill="#58CC02" opacity=".3"/></svg>`,
     ny_tree: `<svg viewBox="0 0 64 64" width="64" height="64"><polygon points="32,8 48,28 40,28 52,44 12,44 24,28 16,28" fill="#2F8F5B"/><rect x="28" y="44" width="8" height="10" fill="#8B4513"/><polygon points="32,4 34,10 28,10" fill="#FF4B4B"/><circle cx="24" cy="32" r="3" fill="#FF4B4B"/><circle cx="40" cy="36" r="3" fill="#FFD43B"/><circle cx="32" cy="40" r="3" fill="#1CB0F6"/><ellipse cx="32" cy="56" rx="14" ry="4" fill="#fff" opacity=".6"/></svg>`,
     ny_garland2: `<svg viewBox="0 0 64 64" width="64" height="64"><path d="M6 32 Q20 20 32 32 Q44 44 58 32" stroke="#FFD43B" stroke-width="3" fill="none"/><circle cx="14" cy="26" r="5" fill="#FF4B4B"/><circle cx="28" cy="38" r="5" fill="#FFD43B"/><circle cx="42" cy="26" r="5" fill="#1CB0F6"/><circle cx="56" cy="34" r="5" fill="#58CC02"/><circle cx="14" cy="26" r="7" fill="#FF4B4B" opacity=".3"/><circle cx="28" cy="38" r="7" fill="#FFD43B" opacity=".3"/></svg>`,
-    ny_sheep: `<svg viewBox="0 0 64 64" width="64" height="64"><ellipse cx="32" cy="40" rx="16" ry="12" fill="#f5f5f5"/><circle cx="32" cy="28" r="8" fill="#f5f5f5"/><circle cx="28" cy="26" r="2" fill="#333"/><circle cx="36" cy="26" r="2" fill="#333"/><polygon points="32,14 28,22 36,22" fill="#FF4B4B"/><circle cx="32" cy="12" r="3" fill="#fff"/><path d="M20 42 Q16 50 20 52" stroke="#FF4B4B" stroke-width="3" fill="none"/><path d="M44 42 Q48 50 44 52" stroke="#FF4B4B" stroke-width="3" fill="none"/></svg>`,
     ny_horse: `<svg viewBox="0 0 64 64" width="64" height="64"><ellipse cx="32" cy="36" rx="18" ry="10" fill="#8B4513"/><circle cx="48" cy="28" r="7" fill="#8B4513"/><rect x="28" y="32" width="20" height="8" fill="#C92A2A"/><path d="M28 32 L32 28 L36 32" fill="#FFD43B"/><circle cx="46" cy="26" r="2" fill="#333"/><path d="M50 22 L52 16 L48 18" stroke="#FFD43B" stroke-width="2" fill="none"/><circle cx="52" cy="15" r="2" fill="#FFD43B"/></svg>`,
     ny_dog: `<svg viewBox="0 0 64 64" width="64" height="64"><ellipse cx="32" cy="40" rx="14" ry="10" fill="#D4A574"/><circle cx="32" cy="26" r="9" fill="#D4A574"/><ellipse cx="24" cy="20" rx="4" ry="6" fill="#D4A574"/><ellipse cx="40" cy="20" rx="4" ry="6" fill="#D4A574"/><circle cx="28" cy="24" r="2" fill="#333"/><circle cx="36" cy="24" r="2" fill="#333"/><ellipse cx="32" cy="30" rx="3" ry="2" fill="#333"/><polygon points="32,10 28,20 36,20" fill="#FF4B4B"/><circle cx="32" cy="8" r="3" fill="#fff"/><rect x="22" y="36" width="20" height="10" rx="3" fill="#C92A2A"/><path d="M26 40 L32 44 L38 40" stroke="#fff" stroke-width="1" fill="none"/></svg>`,
     ny_tree_indoor: `<svg viewBox="0 0 64 64" width="64" height="64"><polygon points="32,6 46,24 40,24 50,40 14,40 24,24 18,24" fill="#2F8F5B"/><rect x="28" y="40" width="8" height="8" fill="#8B4513"/><rect x="24" y="48" width="16" height="6" rx="2" fill="#C92A2A"/><polygon points="32,2 34,8 30,8" fill="#FFD43B"/><circle cx="24" cy="30" r="2" fill="#FFD43B"/><circle cx="40" cy="34" r="2" fill="#FFD43B"/><circle cx="32" cy="36" r="2" fill="#FF4B4B"/><rect x="26" y="52" width="4" height="6" fill="#1CB0F6"/><rect x="34" y="52" width="4" height="6" fill="#FF4B4B"/></svg>`
   };
   function itemPreview(it) {
-    if (it.id === 'ny_sheep') return window.BG_ART.sheepSvg('', true);
     if (it.id === 'ny_horse') return window.BG_ART.horseSvg(null, 'horse-svg', true);
     if (it.id === 'ny_dog') return window.BG_ART.dogSvg('dog-svg', null, { ny: true });
     if (HAND_ICONS[it.id]) return HAND_ICONS[it.id];
@@ -1092,7 +1089,7 @@
   function renderItem(it) {
     const s = st();
     const owned = s.owned.indexOf(it.id) >= 0, eq = it.slot === 'ny' ? !!(s.nyInstalled && s.nyInstalled[it.id]) : s.equip[it.slot] === it.id;
-    const wear = it.wear || it.id === 'ny_sheep' || it.id === 'ny_horse' || it.id === 'ny_dog' || /^Костюм/.test(it.name || '');
+    const wear = it.wear || it.id === 'ny_horse' || it.id === 'ny_dog' || /^Костюм/.test(it.name || '');
     let tag = '';
     if (eq) tag = `<span class="tag">${it.slot === 'ny' ? (wear ? 'Надето' : 'Установлено') : 'Надето'}</span>`;
     else if (owned && !it.consumable) tag = '<span class="tag" style="background:var(--blue)">Есть</span>';
@@ -1102,17 +1099,24 @@
     const price = it.consumable ? `<img class=bz-ic src=assets/images/buuza-icon.png alt=Буузы draggable=false> ${it.price}` : owned ? (eq ? onLabel : offLabel) : `<img class=bz-ic src=assets/images/buuza-icon.png alt=Буузы draggable=false> ${it.price}`;
     return `<button class="item-card ${eq ? 'equipped' : ''}" data-id="${it.id}">${tag}<div class="pv">${itemPreview(it)}</div><div class="nm">${esc(it.name)}</div><div class="price">${price}</div></button>`;
   }
+  function shopMeadowHtml() {
+    const s = st();
+    const horses = stageHorses();
+    const fest = !!(s.nyInstalled && s.nyInstalled.ny_horse);
+    const coat = s.horseCoat ? ' coat-on' : '';
+    const hs = horses.map((h, i) => `<div class="shop-horse h${i}">${window.BG_ART.horseSvg(h, 'horse-svg' + coat, fest)}</div>`).join('');
+    const d = dogState();
+    const dog = d ? `<div class="dog-wrap shopd" aria-hidden="true"><div class="dog-turn">${window.BG_ART.dogSvg('dog-svg', null, dogWearOf())}</div><div class="dog-name">${esc(d.name)}</div></div>` : '';
+    const cls = 'mascot-stage v4 shop-meadow' + (horses.length ? ' has-horse' : '') + (d ? ' has-dog' : '') + (horses.length > 1 ? ' has-herd' : '');
+    return `<div class="${cls}" id="shopStage"><div class="scene" aria-hidden="true">${window.BG_ART.meadow()}</div>${STAGE_SKY}<div class="say" id="say"></div>${hs}<div class="mascot-hold" id="mHold">${M.svg(s.equip, { mood: 'happy', cls: 'wave' })}</div>${dog}</div>`;
+  }
   function renderShop(scr) {
     const s = st();
     const park = document.getElementById('app');
     if (snowFx && park && snowFx.parentElement !== park) park.appendChild(snowFx);
     const items = D.items.filter(i => (i.cat || i.slot) === ui.shopSlot && i.slot !== 'datsan' && !(i.quest && s.owned.indexOf(i.id) < 0));
     scr.innerHTML = `<div class="view">
-      <div class="mascot-stage v4" id="stage">${stageScene()}${STAGE_SKY}
-        <div class="say" id="say"></div>
-        <button type="button" class="scene-fold" id="shopFold">${ui.shopFold ? 'Магазин' : 'На весь экран'}</button>
-        <div class="fold-hint">Если картинка не легла горизонтально — поверните телефон</div>
-        <div class="mascot-hold" id="mHold">${M.svg(s.equip, { mood: 'happy', cls: 'wave' })}</div></div>
+      ${shopMeadowHtml()}
       <div class="shop-rest">
       <div class="wallet">
         <div><span class="big"><img class=bz-ic src=assets/images/buuza-icon.png alt=Буузы draggable=false></span><div><div class="big" id="wBuzzy">${fmt(s.buzzy)}</div><div class="muted" style="font-size:12px;font-weight:800">Буузы</div></div></div>
@@ -1131,7 +1135,7 @@
         return html;
       })() : items.map(it => {
         const owned = s.owned.indexOf(it.id) >= 0, eq = it.slot === 'ny' ? !!(s.nyInstalled && s.nyInstalled[it.id]) : s.equip[it.slot] === it.id;
-        const wear = it.wear || it.id === 'ny_sheep' || it.id === 'ny_horse' || it.id === 'ny_dog';
+        const wear = it.wear || it.id === 'ny_horse' || it.id === 'ny_dog';
         let tag = '';
         if (eq) tag = `<span class="tag">${it.slot === 'ny' ? (wear ? 'Надето' : 'Установлено') : 'Надето'}</span>`;
         else if (owned && !it.consumable) tag = '<span class="tag" style="background:var(--blue)">Есть</span>';
@@ -1143,18 +1147,15 @@
         if (refill) tag = '<span class="tag" style="background:#868E96">Пустая</span>';
         return `<button class="item-card ${eq ? 'equipped' : ''} ${refill ? 'refill' : ''}" data-id="${it.id}" ${refill ? 'data-refill="1"' : ''}>${tag}<div class="pv">${itemPreview(it)}</div><div class="nm">${esc(it.name)}${it.id === 'buuza_plate' && owned ? ' · 🥟' + (s.buuz || 0) : ''}${it.offer ? ' · ' + ((s.offerInv || {})[it.offer] || 0) + ' шт.' : ''}</div><div class="price">${refill ? `🔄 Наполнить ${BZI} ${D.cupRefill}` : price}</div></button>`;
       }).join(''))}</div>
-      <p class="disclaimer">Нажмите на Бато — он скажет что-нибудь по-бурятски! Буузы зарабатываются за уроки, серии и достижения.</p></div></div>`;
+      <p class="disclaimer">Купленное сразу видно здесь: одежда на Бато, наряд на собаке, конь рядом. Двор с юртой — в профиле. Нажмите на Бато — он скажет фразу.</p></div></div>`;
     $$('.seg button', scr).forEach(b => { b.onclick = () => { ui.shopSlot = b.dataset.slot; renderShop(scr); }; });
     const shopSuper = $('#shopSuper', scr);
     if (shopSuper) shopSuper.onclick = () => openPaywall();
-    const fold = $('#shopFold', scr);
-    if (fold) fold.onclick = () => { ui.shopFold = !ui.shopFold; applyShopFold(true); renderShop(scr); };
     $$('.item-card', scr).forEach(b => { b.onclick = () => b.dataset.refill ? (refillCup(D.itemsById[b.dataset.id]) && refreshShop(true)) : b.dataset.lucky ? luckyModal() : b.dataset.pet ? sheepModal() : b.dataset.horse ? horseModal(b.dataset.horse) : itemModal(b.dataset.id); });
     const hold = $('#mHold', scr);
-    hold.onclick = () => { if (ui.skating || ui.sheltered === 'yurt') return; mascotTap(hold, $('#stage', scr), mascotTalk); };
+    if (hold) hold.onclick = () => { if (ui.skating || ui.sheltered === 'yurt') return; mascotTap(hold, $('#shopStage', scr), mascotTalk); };
     $$('[data-dog]', scr).forEach(b => { b.onclick = () => (b.dataset.dog === 'house' ? kennelModal() : dogModal()); });
     $$('[data-coat]', scr).forEach(b => { b.onclick = coatModal; });
-    bindStageExtras(scr);
   }
 
   /* ───────── v1.11: обряд брызганья (сэржэм) ─────────
@@ -1717,6 +1718,10 @@
     if ((WX.iceDir < 0 && ice <= 0) || (WX.iceDir > 0 && ice >= 1)) { wxSetIce(ice, 0); wxSave(); }
     const coat = !!st().horseCoat;
     $$('.mascot-stage.v4').forEach(sg => {
+      if (sg.classList.contains('shop-meadow')) {
+        sg.classList.remove('wx-rain', 'wx-snow', 'iced');
+        return;
+      }
       sg.classList.toggle('wx-rain', WX.mode === 'rain'); sg.classList.toggle('wx-snow', WX.mode === 'snow');
       sg.classList.toggle('coat', coat); sg.classList.toggle('iced', ice >= .85 || WX.mode === 'snow');
       sg.style.setProperty('--ice', ice.toFixed(3));
@@ -2349,10 +2354,10 @@
     hold.classList.remove('away');
     stage.insertAdjacentHTML('beforeend', dogHtml('stage'));
     const dw = $('.dog-wrap', stage); if (dw) dw.onclick = e => { e.stopPropagation(); dogTap(dw, stage); };
-    if (ui.loc === 'yurt') { if (ui.view === 'shop') { hold.classList.add('away'); mountYurt(stage, true); return; } ui.loc = 'home'; }
+    if (ui.loc === 'yurt') { if (ui.view === 'profile') { hold.classList.add('away'); mountYurt(stage, true); return; } ui.loc = 'home'; }
     requestAnimationFrame(() => {
       const sr = stage.getBoundingClientRect();
-      if (ui.view === 'shop') yurtHit(stage, scr);
+      if (ui.view === 'profile') yurtHit(stage, scr);
       $$('.scene-svg .horse', stage).forEach((g, i) => {
         const r = g.getBoundingClientRect(); if (!r.width) return;
         const b = document.createElement('button'); b.className = 'horse-hit'; b.setAttribute('aria-label', 'Сесть на коня');
@@ -2660,10 +2665,9 @@
     const s = st(), it = D.itemsById[id];
     if (!it) return;
     const owned = s.owned.indexOf(id) >= 0, nyOn = it.slot === 'ny' && !!(s.nyInstalled && s.nyInstalled[id]), eq = it.slot === 'ny' ? nyOn : s.equip[it.slot] === id;
-    const nyWear = it.wear || it.id === 'ny_sheep' || it.id === 'ny_horse' || it.id === 'ny_dog' || /^Костюм/.test(it.name || '');
+    const nyWear = it.wear || it.id === 'ny_horse' || it.id === 'ny_dog' || /^Костюм/.test(it.name || '');
     let preview;
-    if (it.id === 'ny_sheep') preview = window.BG_ART.sheepSvg('sheep-pv', true);
-    else if (it.id === 'ny_horse') preview = window.BG_ART.horseSvg(null, 'horse-svg big', true);
+    if (it.id === 'ny_horse') preview = window.BG_ART.horseSvg(null, 'horse-svg big', true);
     else if (it.id === 'ny_dog') preview = '<div class="dog-try">' + window.BG_ART.dogSvg('dog-svg', null, { ny: true }) + '</div>';
     else if (it.slot === 'bonus' || it.offer) preview = `<div class="bonus-icon" style="font-size:84px">${it.icon || '🧊'}</div>`;
     else { const tryOn = Object.assign({}, s.equip); tryOn[it.slot] = it.food ? 'buuza_plate' : id; if (it.style === 'pants' || it.style === 'vest') tryOn.degel = null; preview = it.dog ? '<div class="dog-try">' + window.BG_ART.dogSvg('dog-svg', null, Object.assign(dogWearOf(), { [it.slot]: id })) + '</div>' : M.svg(tryOn, { mood: 'happy', cls: 'wave' }); }
@@ -2686,7 +2690,7 @@
       btn = '<button class="btn" disabled>Сначала заведите коня в разделе «Питомцы»</button>';
     } else btn = `<button class="btn blue" data-act="equip">${it.slot === 'ny' ? (nyWear ? 'Надеть' : 'Поставить') : 'Надеть'}</button>`;
     if (it.cup && owned && isCupEmpty(id)) btn = `<button class="btn gold" data-act="refill">🔄 Наполнить за ${BZI} ${D.cupRefill}</button>` + btn;
-    const m = openModal(`<div class="mascot-stage v4 wx-snow iced" style="height:190px;margin:0 0 14px">${stageScene(true)}${STAGE_SKY}<div class="mascot-hold">${preview}</div></div>
+    const m = openModal(`<div class="mascot-stage v4 shop-meadow" style="height:190px;margin:0 0 14px"><div class="scene" aria-hidden="true">${window.BG_ART.meadow()}</div>${STAGE_SKY}<div class="mascot-hold">${preview}</div></div>
       <h2>${esc(it.name)}</h2><p>${esc(it.desc || (it.slot === 'outfit' ? 'Одежда для Бато' : 'Аксессуар для Бато'))}</p>
       ${it.revive ? `<p style="margin-top:-6px">${s.lostStreak && s.lostStreak.n ? '💔 Потухшая серия: ' + s.lostStreak.n + ' ' + plural(s.lostStreak.n, ['день', 'дня', 'дней']) : '🔥 Сейчас серия: ' + s.streak}</p>` : it.consumable ? `<p style="margin-top:-6px">У вас: ${s.freezes} из 2</p>` : ''}
       ${it.cup && owned ? `<p style="margin-top:-6px">${isCupEmpty(id) ? '🫗 Пиала пустая — наполните, чтобы снова совершить обряд' : '✨ Пиала полная — наденьте и нажмите на Бато'}</p>` : ''}
@@ -2769,7 +2773,7 @@
   function sheepModal() {
     const s = st(), p = petsState(), n = p.sheep, max = D.sheepMax;
     const m = openModal(`<div class="horse-pv">${window.BG_ART.sheepSvg('big')}</div>
-      <h2>Хонин — овца</h2><p>Барашки пасутся на лугу справа от Бато. Каждая купленная овца сразу появляется в стаде, проданная — исчезает.</p>
+      <h2>Хонин — овца</h2><p>Овцы пасутся у юрты в профиле. Купленная сразу встаёт в стадо, проданная — уходит.</p>
       <p class="muted" style="margin-top:-6px">В стаде: <b id="shCount">${n} из ${max}</b></p>
       <div class="stack">${n < max ? `<button class="btn gold" data-act="buy">Купить овцу за ${BZI} ${D.sheepPrice}</button>` : `<button class="btn" disabled>Стадо полное: ${max} из ${max}</button>`}
       ${n > 0 ? `<button class="btn red" data-act="sell">Продать овцу за ${BZI} ${D.sheepSell}</button>` : ''}
@@ -2886,7 +2890,7 @@ function horseModal(id) {
   /* Выбор коня сразу после покупки Super */
   function horsePicker(after) {
     const m = openModal(`<h2>Выберите своего коня 🐎</h2>
-      <p>Подарок Super: конь встанет у коновязи-сэргэ возле юрты. Поменять, продать или докупить коней можно в магазине, во вкладке «Питомцы».</p>
+      <p>Подарок Super: конь встанет у коновязи-сэргэ возле юрты в профиле. Поменять, продать или докупить коней можно в магазине, во вкладке «Питомцы».</p>
       <div class="horse-pick">${D.horses.map(h => `<button class="horse-opt" data-h="${h.id}"><div class="pv">${window.BG_ART.horseSvg(h)}</div><b>${esc(h.name)}</b><span>${esc(h.ru)}</span></button>`).join('')}</div>`,
       { center: true, locked: true, onClose: after });
     $$('.horse-opt', m).forEach(b => {
@@ -2895,7 +2899,7 @@ function horseModal(id) {
         hs.owned = [h.id]; hs.main = h.id; hs.freeUsed = true; S.save();
         sfx('coin'); haptic('success'); confetti();
         closeModal();
-        toast(`🐎 ${esc(h.name)} ждёт вас у сэргэ в магазине!`);
+        toast(`🐎 ${esc(h.name)} ждёт вас у сэргэ в профиле!`);
       };
     });
   }
@@ -2992,6 +2996,11 @@ function horseModal(id) {
       <div class="profile-head"><span class="corner-flag">${flagSvg()}</span><div class="avatar">${M.svg(s.equip, { cls: 'static', mood: 'happy' })}</div>
         <div style="flex:1;min-width:0"><div class="nm" id="pName">${esc(s.name || 'Ученик')} ✏️</div><div class="p-tags" style="justify-content:flex-start">${tagsFor({ admin: isAdmin(), premium: prem }, false, true)}<button class="utag-btn" id="pAge" data-silent>${st().age ? tagHtml(st().age) : '<span class="utag tg-std">?</span> Возраст'} ✎</button></div><div class="since">С нами с ${humanDate(s.createdAt)}${prem ? ' · 👑 Super' : ''}</div></div>
         <button class="icon-btn" id="pSet" aria-label="Настройки">⚙️</button></div>
+      <div class="profile-yard"><div class="mascot-stage v4" id="stage">${stageScene()}${STAGE_SKY}
+        <div class="say" id="say"></div>
+        <button type="button" class="scene-fold" id="shopFold">${ui.shopFold ? 'Свернуть' : 'На весь экран'}</button>
+        <div class="fold-hint">Если картинка не легла горизонтально — поверните телефон</div>
+        <div class="mascot-hold" id="mHold">${M.svg(s.equip, { mood: 'happy', cls: 'wave' })}</div></div></div>
       <div class="profile-promo">
         <div class="t">Промокод</div>
         <div class="profile-promo-row">
@@ -3040,7 +3049,11 @@ function horseModal(id) {
     bindFold('foldStats', 'statsBody', 'profStats');
     bindFold('foldWeek', 'weekBody', 'profWeek');
     bindFold('foldAch', 'achBody', 'profAch');
-
+    const fold = $('#shopFold', scr);
+    if (fold) fold.onclick = () => { ui.shopFold = !ui.shopFold; render(true); };
+    const hold = $('#mHold', scr);
+    if (hold) hold.onclick = () => { if (ui.skating || ui.sheltered === 'yurt') return; mascotTap(hold, $('#stage', scr), mascotTalk); };
+    bindStageExtras(scr);
   }
 
   function editName() {
@@ -3616,7 +3629,7 @@ function horseModal(id) {
           <button class="btn small" id="devNyReset">Подарок заново</button>
           <button class="btn small" id="devItems">Выдать вещи</button>
         </div>
-        <div class="muted dock-note">Овцы, собака и конь появляются на сцене у юрты. «Подарок заново» даёт снова поймать подарок этого ивента. «Выдать вещи» кладёт одежду и предметы магазина в инвентарь.</div>
+        <div class="muted dock-note">Овцы, собака и конь появляются у юрты в профиле. «Подарок заново» даёт снова поймать подарок этого ивента. «Выдать вещи» кладёт одежду и предметы магазина в инвентарь.</div>
       </div>
       <h2 class="sub">Серия и заморозки</h2>
       <div class="set-group dev-pad">
@@ -4371,7 +4384,7 @@ function horseModal(id) {
       const r = S.checkStreak();
       if (r === 'lost') toast('💔 Огонёк потух. Верните серию предметом «Возрождение Огонька» в магазине → Заморозки');
       if (st().pendingLeagueResult && !modalOpen()) leagueResultModal();
-      if (ui.view === 'shop' && ui.loc && ui.loc !== 'home') return;
+      if (ui.view === 'profile' && ui.loc && ui.loc !== 'home') return;
       nyPoll();
       if (ui.view !== 'lesson' && !modalOpen()) render();
     },
@@ -4530,7 +4543,7 @@ function horseModal(id) {
     if (box) { box.classList.remove('charging'); box.classList.add('open'); }
     setTimeout(() => { if (box) box.remove(); }, 720);
     const m = openModal(`<div class="ny-reward"><div class="big-emo">🎁</div><div class="ny-buuz">${BZI}${BZI}${BZI}</div><h2>С Новым годом!</h2><p>Вы нашли в подарке <b>+${n}</b> бууз!</p><div class="stack"><button class="btn gold" id="nyOk">Забрать</button></div></div>`, { center: true });
-    $('#nyOk', m).onclick = () => { closeModal(); renderTop(); if (ui.view === 'shop') render(); };
+    $('#nyOk', m).onclick = () => { closeModal(); renderTop(); if (ui.view === 'profile') render(); };
     ui.nyOpening = false;
   }
   function nyGiftSpot() {
@@ -4543,8 +4556,8 @@ function horseModal(id) {
     const s = st();
     s.nyGift = { id, x: spot.x, y: spot.y, open: false };
     nyMark(id); S.save();
-    if (ui.view === 'shop' && ui.loc === 'home') mountNyGift($('#stage'));
-    else toast('🎁 Подарок ждёт у юрты в магазине');
+    if (ui.view === 'profile' && ui.loc === 'home') mountNyGift($('#stage'));
+    else toast('🎁 Подарок ждёт у юрты в профиле');
   }
   function throwNyGift(id) {
     const fold = document.body.classList.contains('fs-on') || document.body.classList.contains('shop-fold');
@@ -4556,8 +4569,8 @@ function horseModal(id) {
     nyMark(id); S.save();
     const stage = $('#stage');
     const santa = document.querySelector('.ny-santa');
-    if (!stage || !santa || ui.view !== 'shop' || ui.loc !== 'home') {
-      if (!(ui.view === 'shop' && ui.loc === 'home')) toast('🎁 Подарок ждёт у юрты в магазине');
+    if (!stage || !santa || ui.view !== 'profile' || ui.loc !== 'home') {
+      if (!(ui.view === 'profile' && ui.loc === 'home')) toast('🎁 Подарок ждёт у юрты в профиле');
       else mountNyGift(stage);
       return;
     }
@@ -4662,7 +4675,7 @@ function horseModal(id) {
     if (!ev || !ev.id || ui.nyPlaying) return;
     if (ev.startAt && ev.startAt > Date.now() + 800) { scheduleNy(ev); return; }
     if (nySeen() === ev.id || st().nySeen === ev.id) {
-      if (st().nyGift && ui.view === 'shop') mountNyGift($('#stage'));
+      if (st().nyGift && ui.view === 'profile') mountNyGift($('#stage'));
       return;
     }
     ui.nyPlaying = true;
@@ -4671,7 +4684,7 @@ function horseModal(id) {
     nyConfetti();
     if (st().settings.sfxCorrect !== false && A.playJingle) A.playJingle();
     if (modalOpen()) closeModal();
-    if (ui.view !== 'shop' || ui.loc !== 'home') { ui.loc = 'home'; ui.riding = false; go('shop'); }
+    if (ui.view !== 'profile' || ui.loc !== 'home') { ui.loc = 'home'; ui.riding = false; go('profile'); }
     const stage = $('#stage');
     const layer = document.createElement('div');
     layer.className = 'ny-night in-stage';
