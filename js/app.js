@@ -1,7 +1,7 @@
 /* BuryatGo — логика приложения: навигация, уроки, магазин, профиль, лиги, настройки, paywall */
 (function () {
   'use strict';
-  const APP_VERSION = 'BETA 1.12.26';
+  const APP_VERSION = 'BETA 1.12.27';
   window.BG_APP_VERSION = APP_VERSION;
 
   // Global lesson swipe-down lock
@@ -28,7 +28,12 @@
   const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
   const st = () => S.state;
   const NAME_MAX = 10;
-  if (S.state && S.state.name && Array.from(S.state.name).length > NAME_MAX) { S.state.name = Array.from(S.state.name).slice(0, NAME_MAX).join('').trim(); S.save(); }
+  function clipName(v) { return Array.from(String(v || '').trim()).slice(0, NAME_MAX).join('').trim(); }
+  function isHiddenName(v) {
+    const n = String(v || '').trim().toLowerCase();
+    return n === 'гость' || n === 'guest';
+  }
+  if (S.state && S.state.name && Array.from(S.state.name).length > NAME_MAX) { S.state.name = clipName(S.state.name); S.save(); }
   const isGuest = () => {
     const s = st();
     if (s.guest) return true;
@@ -3058,27 +3063,52 @@ function horseModal(id) {
 
   function editName() {
     if (isGuest()) { toast('Смена ника доступна после регистрации'); return; }
-    const m = openModal(`<h2>Сменить ник</h2><p>Ник виден в профиле и в лигах. Занятый взять нельзя.</p>
-      <input type="text" id="nmIn" maxlength="10" value="${esc(st().name)}" style="width:100%;margin-bottom:14px">
+    const m = openModal(`<h2>Сменить ник</h2><p>Ник виден в профиле и в лигах. «Гость» нельзя — такое имя скрыто.</p>
+      <input type="text" id="nmIn" maxlength="10" value="${esc(isHiddenName(st().name) ? '' : st().name)}" style="width:100%;margin-bottom:14px">
       <div class="stack"><button class="btn" id="nmOk">Сохранить</button><button class="btn ghost" data-close>Отмена</button></div>`);
     const inp = $('#nmIn', m);
     const save = async () => {
-      const v = Array.from(inp.value.trim()).slice(0, 10).join('').trim();
-      if (!v) { toast('Введите ник'); return; }
-      if (v.toLowerCase() === String(st().name || '').toLowerCase()) { closeModal(); return; }
-      const C = window.BG_CLOUD;
-      if (C && C.nameTaken) {
-        const taken = await C.nameTaken(v).catch(() => false);
-        if (taken) { toast('Этот ник уже занят'); return; }
-      }
-      st().name = v; S.save();
-      if (C && C.claimName) C.claimName(v).catch(() => {});
-      if (C && C.ping) C.ping(true).catch(() => {});
-      closeModal(); render(); toast('Ник изменён на ' + v);
+      const msg = await applyVisibleName(inp.value);
+      if (msg === 'SAME') { closeModal(); return; }
+      if (msg) { toast(msg); return; }
+      closeModal(); render(); toast('Ник изменён на ' + st().name);
     };
     $('#nmOk', m).onclick = save;
     $('[data-close]', m).onclick = closeModal;
     inp.addEventListener('keydown', e => { if (e.key === 'Enter') save(); });
+  }
+  async function applyVisibleName(raw) {
+    const v = clipName(raw);
+    if (!v) return 'Введите имя';
+    if (isHiddenName(v)) return 'Имя «Гость» в лигах не показывается';
+    if (v.toLowerCase() === String(st().name || '').trim().toLowerCase()) return 'SAME';
+    const C = window.BG_CLOUD;
+    if (C && C.nameTaken) {
+      const taken = await C.nameTaken(v).catch(() => false);
+      if (taken) return 'Это имя уже занято';
+    }
+    st().name = v;
+    S.save();
+    if (C && C.claimName) C.claimName(v).catch(() => {});
+    if (C && C.ping) C.ping(true).catch(() => {});
+    return '';
+  }
+  function askVisibleName() {
+    const m = openModal(`<div class="big-emo">🏆</div><h2>Вас не видно в лигах</h2>
+      <p>Имя «Гость» скрыто. Напишите имя, которое будут видеть другие. До 10 букв.</p>
+      <input class="cloud-in" id="nmIn" maxlength="10" placeholder="Имя в лиге" autocomplete="nickname">
+      <p class="cloud-err" id="nmErr"></p>
+      <div class="stack"><button class="btn" id="nmOk">Сохранить</button><button class="btn ghost" data-close>Позже</button></div>`, { center: true });
+    const inp = $('#nmIn', m);
+    const save = async () => {
+      const msg = await applyVisibleName(inp.value);
+      if (msg) { $('#nmErr', m).textContent = msg === 'SAME' ? 'Введите другое имя' : msg; return; }
+      closeModal(); render(); toast('Теперь в лиге вы — ' + st().name);
+    };
+    $('#nmOk', m).onclick = save;
+    $('[data-close]', m).onclick = closeModal;
+    inp.addEventListener('keydown', e => { if (e.key === 'Enter') save(); });
+    setTimeout(() => inp.focus(), 60);
   }
 
   /* ───────────────── Лиги и лидерборд ───────────────── */
@@ -3157,6 +3187,10 @@ function horseModal(id) {
     if (find) find.oninput = () => drawLive();
     const regBtn = $('#lgReg');
     if (regBtn) regBtn.onclick = () => cloudModal('up');
+    if (!guest && isHiddenName(s.name) && !ui.nameFix) {
+      ui.nameFix = true;
+      setTimeout(askVisibleName, 400);
+    }
     ui.lbTimer = setInterval(() => {
       if (ui.view !== 'leagues') return;
       if (isGuest()) liveFetch().then(() => { if ($('#lbList')) drawBoard(); });
@@ -3319,10 +3353,11 @@ function horseModal(id) {
     const label = isIn ? 'Войти' : 'Создать аккаунт';
     const m = openModal(`<div class="big-emo">${isIn ? '🔐' : '✨'}</div>
       <h2>${isIn ? 'Вход в аккаунт' : 'Новый аккаунт'}</h2>
-      <p>${isIn ? 'Ваш прогресс загрузится на этом устройстве.' : 'Текущий прогресс сохранится в аккаунт. Запомните логин и пароль!'}</p>
+      <p>${isIn ? 'Ваш прогресс загрузится на этом устройстве.' : 'Логин и пароль — для входа. Имя увидят в лигах. «Гость» нельзя.'}</p>
       <form class="cloud-form" id="cForm" autocomplete="on">
         <input class="cloud-in" id="cLogin" name="username" placeholder="Логин (латиница, 3–20)" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="20">
         <input class="cloud-in" id="cPass" name="password" type="password" placeholder="Пароль (от 6 символов)" autocomplete="${isIn ? 'current-password' : 'new-password'}" maxlength="64">
+        ${isIn ? '' : '<input class="cloud-in" id="cName" name="nickname" placeholder="Имя в лиге (до 10 букв)" autocomplete="nickname" maxlength="10">'}
         <p class="cloud-err" id="cErr"></p>
         <div class="stack"><button class="btn" id="cGo" type="submit">${label}</button>
         <button class="btn ghost dark" id="cSwitch" type="button">${isIn ? 'Нет аккаунта? Регистрация' : 'Уже есть аккаунт? Войти'}</button>
@@ -3352,13 +3387,35 @@ function horseModal(id) {
       ev.preventDefault();
       if (btn.disabled) return;
       const login = $('#cLogin', m).value, pass = $('#cPass', m).value;
+      let leagueName = '';
+      if (!isIn) {
+        leagueName = clipName($('#cName', m).value);
+        if (!leagueName) { err('Введите имя — его увидят в лигах'); haptic('error'); return; }
+        if (isHiddenName(leagueName)) { err('Имя «Гость» скрыто в лигах. Придумайте другое'); haptic('error'); return; }
+      }
       err(''); btn.disabled = true; btn.textContent = '⏳ Подождите…';
       try {
         if (!isIn) {
-          await C.signUp(login, pass);
-          st().guest = false; S.save();
+          if (C.nameTaken) {
+            const taken = await C.nameTaken(leagueName).catch(() => false);
+            if (taken) { err('Это имя уже занято'); btn.disabled = false; btn.textContent = label; return; }
+          }
+          const s = st();
+          const prevName = s.name;
+          const prevGuest = !!s.guest;
+          s.name = leagueName;
+          s.guest = false;
+          S.save();
+          try {
+            await C.signUp(login, pass);
+          } catch (e2) {
+            if (!C.user()) { s.name = prevName; s.guest = prevGuest; S.save(); }
+            throw e2;
+          }
+          if (C.claimName) C.claimName(leagueName).catch(() => {});
+          if (C.ping) C.ping(true).catch(() => {});
           closeModal(); haptic('success');
-          toast('☁️ Аккаунт создан! Прогресс сохраняется', 2600);
+          toast('☁️ Аккаунт создан. В лиге вы — ' + leagueName, 2800);
           render();
         } else {
           const r = await C.signIn(login, pass);
@@ -4257,8 +4314,10 @@ function horseModal(id) {
   function onbNext() {
     if (ui.onbStep === 0) { onbRegister(); return; }
     if (ui.onbStep === 1) {
-      const v = (ui.onbName || '').trim();
+      const v = clipName(ui.onbName || '');
       if (!v) { toast('Введите имя'); haptic('error'); return; }
+      if (isHiddenName(v)) { toast('Имя «Гость» в лигах не показывается'); haptic('error'); return; }
+      ui.onbName = v;
       ui.onbStep = 2; render(); return;
     }
     if (ui.onbStep === 2) {
@@ -4266,7 +4325,8 @@ function horseModal(id) {
       ui.onbStep = 3; render(); return;
     }
     const s = st();
-    s.name = Array.from((ui.onbName || '').trim()).slice(0, NAME_MAX).join('').trim() || 'Ученик';
+    s.name = clipName(ui.onbName) || 'Ученик';
+    if (isHiddenName(s.name)) s.name = 'Ученик';
     s.settings.dailyGoal = ui.onbGoal;
     s.age = ui.onbAge || 'big';
     s.onboarded = true;
