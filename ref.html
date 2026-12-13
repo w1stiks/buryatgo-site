@@ -90,27 +90,15 @@ body {
 </head>
 <body>
 <div class="bg"></div>
-<button class="adm-btn" id="admBtn" type="button">Тест</button>
-<div class="adm" id="adm" hidden>
-  <b>Тест приглашений</b>
-  <p>Кнопки добавляют фейковых друзей только на твой код. Промокоды появятся ниже, когда счётчик дойдёт до 3, 5, 10 и 20.</p>
-  <div class="adm-grid">
-    <button class="btn" type="button" data-add="1">+1 себе</button>
-    <button class="btn" type="button" data-add="3">+3</button>
-    <button class="btn ghost" type="button" data-add="5">+5</button>
-    <button class="btn ghost" type="button" data-add="10">+10</button>
-    <button class="btn ghost wide" id="admReset" type="button">Убрать тестовых</button>
-  </div>
-</div>
 <div class="wrap">
   <div class="header">
     <h1>BuryatGo</h1>
-    <p>Пригласи друзей — получи бонусы к релизу</p>
+    <p>Приглашай друзей в MAX — забирай награды в игре</p>
   </div>
 
   <div class="card" id="nameCard">
     <h3 id="nameTitle">Как тебя зовут?</h3>
-    <p style="margin-bottom:8px" id="nameHint">Дальше нужна подписка на канал в MAX. Telegram не обязателен.</p>
+    <p style="margin-bottom:8px" id="nameHint">Имя нужно один раз. Дальше бот MAX проверит, что ты в канале.</p>
     <div class="form">
       <input id="nameIn" type="text" placeholder="Твоё имя" maxlength="20" autofocus>
       <button class="btn" id="goBtn" type="button">Дальше</button>
@@ -120,13 +108,12 @@ body {
   </div>
 
   <div class="card" id="subCard" style="display:none">
-    <h3>Подпишись на MAX</h3>
-    <p>Если ты уже в канале, подписываться заново не нужно. Нажми «Проверить» — бот смотрит текущую подписку.</p>
+    <h3>Подпишись на канал в MAX</h3>
+    <p>Если ты уже в канале, подписываться заново не нужно. Нажми «Проверить» — бот сам смотрит подписку. Писать ему ничего не надо.</p>
     <a class="btn" href="https://max.ru/join/tVj-pG-1Dz7elqrIQWLTCENnxMl7d6deD14s0DZ0apU" target="_blank" rel="noopener">Открыть канал MAX</a>
     <a class="btn ghost" id="maxCheck" href="https://max.ru/se15294721_bot" target="_blank" rel="noopener" style="margin-top:8px">Я подписался — проверить</a>
     <p id="checkMsg"></p>
     <p id="homeHint" style="margin-top:8px;font-size:12px;color:#7A9BC8"></p>
-    <p style="margin-top:8px;font-size:12px;color:#7A9BC8">Проверка идёт через бота MAX: он смотрит, есть ли ты в канале. Telegram — по желанию: <a href="https://t.me/buryatgotgk" target="_blank" rel="noopener" style="color:#B8D4FF">t.me/buryatgotgk</a></p>
   </div>
 
   <div class="card" id="statsCard" style="display:none">
@@ -148,29 +135,35 @@ body {
   </div>
 
   <div class="card">
-    <h3>Как это работает</h3>
+    <h3>Что такое BuryatGo</h3>
+    <p>BuryatGo — игра, в которой учат бурятский язык. С тобой Бато: он живёт у юрты, пасёт овец, ездит на коне и гуляет с собакой. Уроки идут от простых слов к фразам. За занятия дают опыт и буузы — игровую валюту. На буузы покупают одежду, коня, собаку и вещи для них.</p>
+    <p style="margin-top:8px">В игре есть лиги, магазин и BuryatGo Super. Super открывает следующие модули и даёт больше бууз за уроки. Эта страница только для MAX: здесь зовут друзей в канал и получают за это промокоды в игру.</p>
+  </div>
+
+  <div class="card">
+    <h3>Как пригласить друга</h3>
     <ul>
-      <li>Вводишь имя и подтверждаешь подписку на MAX</li>
-      <li>Кидаешь ссылку другу</li>
-      <li>Друг тоже подписывается на MAX и вводит имя — тебе +1</li>
-      <li>Telegram не обязателен</li>
-      <li>За 3, 5, 10 и 20 друзей — свой одноразовый промокод</li>
+      <li>Пишешь имя и подтверждаешь подписку на канал в MAX</li>
+      <li>Копируешь свою ссылку и отправляешь её другу в MAX</li>
+      <li>Друг открывает ссылку, подписывается на тот же канал и пишет имя</li>
+      <li>Бот проверяет подписку. Если друг уже в канале, подписываться заново не нужно</li>
+      <li>После проверки тебе +1. Повторно тот же друг не считается</li>
     </ul>
   </div>
 
   <div class="card">
     <h3>Что даётся за друзей</h3>
     <ul>
-      <li><b>3 друга</b> — 100 бууз. Это игровая валюта.</li>
-      <li><b>5 друзей</b> — 500 бууз. Тоже игровая валюта.</li>
-      <li><b>10 друзей</b> — Super на 7 дней.</li>
-      <li><b>20 друзей</b> — Super на 3 недели.</li>
+      <li><b>3 друга</b> — 100 бууз, игровая валюта</li>
+      <li><b>5 друзей</b> — 500 бууз</li>
+      <li><b>10 друзей</b> — Super на 7 дней</li>
+      <li><b>20 друзей</b> — Super на 3 недели</li>
     </ul>
     <div id="giftBox"></div>
-    <p style="margin-top:8px">Код свой и одноразовый. В игре: оплата Super → поле «Промокод». Подписка на Telegram не обязательна.</p>
+    <p style="margin-top:8px">Промокод секретный и одноразовый. Нажми «Скопировать» и вставь его в игре: окно Super, поле «Промокод». Чужой код и код без нужного числа друзей не сработают.</p>
   </div>
 
-  <a class="btn" href="https://t.me/buryatgotgk" target="_blank" rel="noopener">Подписаться на Telegram</a>
+  <a class="btn" href="https://max.ru/join/tVj-pG-1Dz7elqrIQWLTCENnxMl7d6deD14s0DZ0apU" target="_blank" rel="noopener">Канал BuryatGo в MAX</a>
   <div class="note">© 2026 BuryatGo. Все права защищены.</div>
 </div>
 <div class="toast" id="toast"></div>
@@ -377,62 +370,6 @@ async function createInvite(refCode) {
   return r.ok || r.status === 409;
 }
 
-async function ensureTester() {
-  if (!state.code) state.code = uid();
-  if (!state.name) state.name = 'Тест';
-  state.maxOk = true;
-  state.link = location.origin + location.pathname + '?ref=' + state.code;
-  save();
-  try { await createRef(); } catch (e) {}
-}
-
-async function addTestInvites(n) {
-  await ensureTester();
-  let added = 0;
-  let lastErr = '';
-  for (let i = 0; i < n; i++) {
-    const id = ('t' + Math.random().toString(36).slice(2, 10)).replace(/[^a-z0-9]/g, '').slice(0, 12);
-    const r = await fetch(FS + '/refs/' + encodeURIComponent(state.code) + '/invites?documentId=' + encodeURIComponent(id) + '&' + KEYQ, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ fields: {
-        name: { stringValue: 'Тест' },
-        at: { integerValue: String(Date.now()) }
-      } })
-    });
-    if (r.ok || r.status === 409) added++;
-    else lastErr = String(r.status);
-  }
-  await loadCount();
-  toast(added ? ('Себе +' + added + '. Сейчас ' + (state.count || 0)) : ('База не приняла приглашение ' + lastErr));
-}
-
-async function resetTestInvites() {
-  if (!state.code) { toast('Сначала открой свою ссылку'); return; }
-  const r = await fetch(FS + '/refs/' + encodeURIComponent(state.code) + '/invites?' + KEYQ);
-  if (!r.ok) { toast('Список не загрузился'); return; }
-  const docs = ((await r.json()).documents) || [];
-  let gone = 0;
-  for (const d of docs) {
-    const id = decodeURIComponent(String(d.name || '').split('/').pop() || '');
-    const test = d.fields && d.fields.name && String(d.fields.name.stringValue || '').indexOf('Тест') === 0;
-    if (!test) continue;
-    const del = await fetch(FS + '/refs/' + encodeURIComponent(state.code) + '/invites/' + encodeURIComponent(id) + '?' + KEYQ, { method: 'DELETE' });
-    if (del.ok) gone++;
-  }
-  await loadCount();
-  toast(gone ? ('Убрано тестовых: ' + gone) : 'Тестовых записей нет');
-}
-
-document.getElementById('admBtn').onclick = () => {
-  const box = document.getElementById('adm');
-  box.hidden = !box.hidden;
-};
-document.querySelectorAll('[data-add]').forEach(btn => {
-  btn.onclick = () => addTestInvites(parseInt(btn.getAttribute('data-add'), 10) || 1);
-});
-document.getElementById('admReset').onclick = () => resetTestInvites();
-
 async function loadCount() {
   if (!state.code) return;
   try {
@@ -518,7 +455,7 @@ document.getElementById('maxCheck').addEventListener('click', () => {
 
 if (incoming && !state.name) {
   document.getElementById('nameTitle').textContent = 'Тебя пригласили';
-  document.getElementById('nameHint').textContent = 'Введи имя и подтверди подписку на MAX. Telegram не нужен.';
+  document.getElementById('nameHint').textContent = 'Тебя пригласили. Введи имя и подтверди подписку на канал в MAX.';
 }
 
 (async () => {

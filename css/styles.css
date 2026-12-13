@@ -3177,6 +3177,29 @@ html body[data-view=shop] .mascot-stage.shop-meadow {
   left: auto; right: 8px; bottom: 10px; width: 62px; z-index: 5; pointer-events: none;
 }
 .shop-meadow .dog-name { font-size: 10px; }
+
+/* BETA 1.12.29 — Бато в магазине не сдвигается, питомцы стоят рядом */
+.shop-meadow.has-horse .mascot-hold,
+.shop-meadow.has-dog .mascot-hold,
+.shop-meadow.has-horse.has-dog .mascot-hold {
+  width: 148px;
+  margin-left: -74px;
+}
+.shop-meadow .shop-horse,
+.shop-meadow.has-herd .shop-horse.h0 {
+  left: calc(50% - 158px);
+  right: auto;
+  width: 88px;
+  bottom: 4px;
+}
+.shop-meadow .shop-horse.h1 { left: calc(50% - 126px); width: 70px; bottom: 18px; }
+.shop-meadow .shop-horse.h2 { left: calc(50% - 186px); width: 58px; bottom: 30px; }
+.shop-meadow .dog-wrap.shopd {
+  left: calc(50% + 72px);
+  right: auto;
+  bottom: 6px;
+  width: 68px;
+}
 html body[data-view=profile] .profile-yard {
   margin: 12px 0 8px; padding: 0 !important; background: transparent !important;
   border: 0 !important; box-shadow: none !important; border-radius: 22px; overflow: hidden;
