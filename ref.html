@@ -67,7 +67,10 @@ body {
 .toast.show { display: block; }
 #checkMsg { margin-top: 10px; font-size: 13px; color: #B8D4FF; min-height: 1.2em; }
 .gift-code { margin-top: 8px; padding: 8px 10px; border-radius: 10px; background: #0B1E42; color: #fff; font-weight: 800; letter-spacing: .04em; }
-.gift-code small { display: block; color: #B8D4FF; font-weight: 700; letter-spacing: 0; }
+.gift-code small { display: block; color: #B8D4FF; font-weight: 700; letter-spacing: 0; margin-bottom: 6px; }
+.gift-row { display: flex; align-items: center; gap: 8px; }
+.gift-val { flex: 1; min-width: 0; word-break: break-all; font-size: 14px; cursor: pointer; }
+.gift-code .copy { display: inline-block; width: auto; flex: none; padding: 8px 12px; font-size: 12px; }
 .adm-btn {
   position: fixed; top: 10px; left: 10px; z-index: 20;
   border: 1px solid rgba(255,255,255,.25); background: #102A5C; color: #fff;
@@ -211,14 +214,55 @@ const GIFTS = [
   { n: 10, kind: 'super', amount: 0, days: 7, text: 'Super на 7 дней' },
   { n: 20, kind: 'super', amount: 0, days: 21, text: 'Super на 3 недели' }
 ];
-function giftCode(n) { return ('BG' + state.code + n).toUpperCase().replace(/[^A-Z0-9]/g, ''); }
+function secretCode() {
+  const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const buf = new Uint8Array(16);
+  if (window.crypto && crypto.getRandomValues) crypto.getRandomValues(buf);
+  else for (let i = 0; i < buf.length; i++) buf[i] = Math.floor(Math.random() * 256);
+  let s = 'BG';
+  for (let i = 0; i < buf.length; i++) s += alphabet[buf[i] % alphabet.length];
+  return s;
+}
+function giftCode(n) {
+  const key = String(n);
+  if (!state.gifts || typeof state.gifts !== 'object') state.gifts = {};
+  const cur = String(state.gifts[key] || '');
+  if (!/^BG[A-Z0-9]{16}$/.test(cur)) {
+    state.gifts[key] = secretCode();
+    save();
+  }
+  return state.gifts[key];
+}
+function copyCode(code) {
+  const done = () => toast('Промокод скопирован');
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(code).then(done).catch(() => fallbackCopy(code));
+    return;
+  }
+  fallbackCopy(code);
+}
+function fallbackCopy(code) {
+  const t = document.createElement('textarea');
+  t.value = code;
+  t.setAttribute('readonly', '');
+  t.style.position = 'fixed';
+  t.style.left = '-999px';
+  document.body.appendChild(t);
+  t.select();
+  try { document.execCommand('copy'); toast('Промокод скопирован'); }
+  catch (e) { toast(code); }
+  t.remove();
+}
 async function issueGifts() {
   const box = document.getElementById('giftBox');
   if (!box) return;
   const n = state.count || 0;
   const ready = GIFTS.filter(g => n >= g.n);
   if (!ready.length) { box.innerHTML = ''; return; }
-  box.innerHTML = ready.map(g => '<div class="gift-code"><small>' + g.text + '</small>' + giftCode(g.n) + '</div>').join('');
+  box.innerHTML = ready.map(g => {
+    const id = giftCode(g.n);
+    return '<div class="gift-code"><small>' + g.text + '</small><div class="gift-row"><span class="gift-val" data-copy="' + id + '">' + id + '</span><button class="btn copy" type="button" data-copy="' + id + '">Скопировать</button></div></div>';
+  }).join('');
   for (const g of ready) {
     const id = giftCode(g.n);
     await fetch(FS + '/gift_codes?documentId=' + encodeURIComponent(id) + '&' + KEYQ, {
@@ -419,6 +463,11 @@ document.getElementById('backBtn').onclick = () => {
   location.href = 'https://max.ru/se15294721_bot?start=restore';
 };
 
+document.getElementById('giftBox').addEventListener('click', (e) => {
+  const el = e.target.closest && e.target.closest('[data-copy]');
+  if (!el) return;
+  copyCode(el.getAttribute('data-copy') || '');
+});
 document.getElementById('copyBtn').onclick = () => {
   navigator.clipboard.writeText(state.link).then(() => toast('Скопировано'));
 };
