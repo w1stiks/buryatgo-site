@@ -1,7 +1,7 @@
 /* BuryatGo — логика приложения: навигация, уроки, магазин, профиль, лиги, настройки, paywall */
 (function () {
   'use strict';
-  const APP_VERSION = 'BETA 1.12.27';
+  const APP_VERSION = 'BETA 1.12.28';
   window.BG_APP_VERSION = APP_VERSION;
 
   // Global lesson swipe-down lock
@@ -3093,22 +3093,20 @@ function horseModal(id) {
     if (C && C.ping) C.ping(true).catch(() => {});
     return '';
   }
-  function askVisibleName() {
-    const m = openModal(`<div class="big-emo">🏆</div><h2>Вас не видно в лигах</h2>
-      <p>Имя «Гость» скрыто. Напишите имя, которое будут видеть другие. До 10 букв.</p>
-      <input class="cloud-in" id="nmIn" maxlength="10" placeholder="Имя в лиге" autocomplete="nickname">
-      <p class="cloud-err" id="nmErr"></p>
-      <div class="stack"><button class="btn" id="nmOk">Сохранить</button><button class="btn ghost" data-close>Позже</button></div>`, { center: true });
-    const inp = $('#nmIn', m);
-    const save = async () => {
-      const msg = await applyVisibleName(inp.value);
-      if (msg) { $('#nmErr', m).textContent = msg === 'SAME' ? 'Введите другое имя' : msg; return; }
-      closeModal(); render(); toast('Теперь в лиге вы — ' + st().name);
-    };
-    $('#nmOk', m).onclick = save;
-    $('[data-close]', m).onclick = closeModal;
-    inp.addEventListener('keydown', e => { if (e.key === 'Enter') save(); });
-    setTimeout(() => inp.focus(), 60);
+  async function healHiddenName() {
+    const s = st();
+    if (!s || s.guest || isGuest() || !isHiddenName(s.name)) return;
+    const C = window.BG_CLOUD;
+    const name = clipName(C && C.user ? C.user() : '');
+    if (!name || isHiddenName(name)) return;
+    if (C && C.nameTaken) {
+      const taken = await C.nameTaken(name).catch(() => false);
+      if (taken) return;
+    }
+    s.name = name;
+    S.save();
+    if (C && C.claimName) C.claimName(name).catch(() => {});
+    if (C && C.ping) C.ping(true).catch(() => {});
   }
 
   /* ───────────────── Лиги и лидерборд ───────────────── */
@@ -3187,10 +3185,6 @@ function horseModal(id) {
     if (find) find.oninput = () => drawLive();
     const regBtn = $('#lgReg');
     if (regBtn) regBtn.onclick = () => cloudModal('up');
-    if (!guest && isHiddenName(s.name) && !ui.nameFix) {
-      ui.nameFix = true;
-      setTimeout(askVisibleName, 400);
-    }
     ui.lbTimer = setInterval(() => {
       if (ui.view !== 'leagues') return;
       if (isGuest()) liveFetch().then(() => { if ($('#lbList')) drawBoard(); });
@@ -4867,6 +4861,7 @@ function horseModal(id) {
     setTimeout(() => { if (st().onboarded && !st().age && !modalOpen()) ageModal(() => render(), true); }, 1900);
     ui.tab = 'home';
     render();
+    healHiddenName();
     setTimeout(consumePayReturn, 900);
     setTimeout(resumeLesson, 1200);
     document.addEventListener('fullscreenchange', syncFs);

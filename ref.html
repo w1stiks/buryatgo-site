@@ -112,6 +112,8 @@ body {
       <input id="nameIn" type="text" placeholder="Твоё имя" maxlength="20" autofocus>
       <button class="btn" id="goBtn" type="button">Дальше</button>
     </div>
+    <button class="btn ghost" id="backBtn" type="button" style="margin-top:8px">Уже есть аккаунт — вернуть</button>
+    <p style="margin-top:8px;font-size:12px;color:#7A9BC8">Имя спрашиваем один раз. Если страница снова пустая, нажми «Вернуть» — бот пришлёт твою ссылку, заново вводить ничего не нужно.</p>
   </div>
 
   <div class="card" id="subCard" style="display:none">
@@ -120,6 +122,7 @@ body {
     <a class="btn" href="https://max.ru/join/tVj-pG-1Dz7elqrIQWLTCENnxMl7d6deD14s0DZ0apU" target="_blank" rel="noopener">Открыть канал MAX</a>
     <a class="btn ghost" id="maxCheck" href="https://max.ru/se15294721_bot" target="_blank" rel="noopener" style="margin-top:8px">Я подписался — проверить</a>
     <p id="checkMsg"></p>
+    <p id="homeHint" style="margin-top:8px;font-size:12px;color:#7A9BC8"></p>
     <p style="margin-top:8px;font-size:12px;color:#7A9BC8">Проверка идёт через бота MAX: он смотрит, есть ли ты в канале. Telegram — по желанию: <a href="https://t.me/buryatgotgk" target="_blank" rel="noopener" style="color:#B8D4FF">t.me/buryatgotgk</a></p>
   </div>
 
@@ -178,8 +181,27 @@ const FS = 'https://firestore.googleapis.com/v1/projects/' + (CFG.projectId || '
 const KEYQ = 'key=' + encodeURIComponent(CFG.apiKey || '');
 const params = new URLSearchParams(location.search);
 const incoming = (params.get('ref') || '').toLowerCase();
+const meParam = (params.get('me') || '').toLowerCase();
 
-function save() { localStorage.setItem(KEY, JSON.stringify(state)); }
+function validCode(v) { return /^[a-z0-9]{4,12}$/.test(v || ''); }
+function cookieCode() {
+  const m = document.cookie.match(/(?:^|; )bg_ref=([^;]*)/);
+  if (!m) return '';
+  try { return decodeURIComponent(m[1]).toLowerCase(); } catch (e) { return ''; }
+}
+function save() {
+  localStorage.setItem(KEY, JSON.stringify(state));
+  if (!validCode(state.code)) return;
+  const path = location.pathname.replace(/[^/]*$/, '') || '/';
+  document.cookie = 'bg_ref=' + encodeURIComponent(state.code) + '; max-age=31536000; path=' + path + '; samesite=lax';
+  try {
+    const u = new URL(location.href);
+    if ((u.searchParams.get('me') || '') !== state.code) {
+      u.searchParams.set('me', state.code);
+      history.replaceState(null, '', u.pathname + u.search);
+    }
+  } catch (e) {}
+}
 function toast(t) { const el = document.getElementById('toast'); el.textContent = t; el.classList.add('show'); setTimeout(() => el.classList.remove('show'), 2200); }
 function uid() { return Math.random().toString(36).slice(2, 8); }
 
@@ -221,6 +243,8 @@ function render() {
   document.querySelectorAll('.reward').forEach(el => {
     el.classList.toggle('on', n >= parseInt(el.dataset.n, 10));
   });
+  const hint = document.getElementById('homeHint');
+  if (hint && state.code) hint.textContent = 'Ссылка, чтобы не потерять аккаунт: ' + location.origin + location.pathname + '?me=' + state.code;
   const check = document.getElementById('maxCheck');
   if (state.code) check.href = 'https://max.ru/se15294721_bot?start=v' + state.code;
   if (state.maxOk && state.name) {
@@ -232,18 +256,40 @@ function render() {
     document.getElementById('nameCard').style.display = 'none';
     document.getElementById('subCard').style.display = 'block';
     document.getElementById('statsCard').style.display = 'none';
+  } else {
+    document.getElementById('nameCard').style.display = 'block';
+    document.getElementById('subCard').style.display = 'none';
+    document.getElementById('statsCard').style.display = 'none';
   }
 }
 
+async function fetchRefName(code) {
+  const r = await fetch(FS + '/refs/' + encodeURIComponent(code) + '?' + KEYQ);
+  if (!r.ok) return '';
+  const j = await r.json();
+  return (j.fields && j.fields.name && j.fields.name.stringValue) || '';
+}
+async function adoptKeep(keep) {
+  if (!validCode(keep) || keep === state.code) return false;
+  const name = await fetchRefName(keep).catch(() => '');
+  state.code = keep;
+  state.link = location.origin + location.pathname + '?ref=' + state.code;
+  if (name) state.name = name;
+  save();
+  return true;
+}
 async function readCheck() {
   const r = await fetch(FS + '/ref_checks/' + encodeURIComponent(state.code) + '?' + KEYQ);
-  if (r.status === 404) return 'wait';
-  if (!r.ok) return 'error';
+  if (r.status === 404) return { status: 'wait', keep: '' };
+  if (!r.ok) return { status: 'error', keep: '' };
   const j = await r.json();
-  const v = j.fields && j.fields.verified;
-  if (v && v.booleanValue === true) return 'ok';
-  if (v && v.booleanValue === false) return 'no';
-  return 'wait';
+  const f = j.fields || {};
+  const v = f.verified;
+  const keep = String((f.keep && f.keep.stringValue) || '').toLowerCase();
+  let status = 'wait';
+  if (v && v.booleanValue === true) status = 'ok';
+  else if (v && v.booleanValue === false) status = 'no';
+  return { status, keep: validCode(keep) ? keep : '' };
 }
 
 async function afterVerified() {
@@ -360,14 +406,17 @@ async function loadCount() {
 document.getElementById('goBtn').onclick = async () => {
   const name = document.getElementById('nameIn').value.trim();
   if (!name) { toast('Введи имя'); return; }
-  if (!state.code) state.code = uid();
+  if (!validCode(state.code)) state.code = uid();
   state.name = name;
   state.link = location.origin + location.pathname + '?ref=' + state.code;
-  state.maxOk = false;
+  if (!state.maxOk) state.maxOk = false;
   save();
   try { await createRef(); } catch (e) {}
   render();
   document.getElementById('checkMsg').textContent = 'Открой канал MAX и подпишись, потом нажми «Я подписался — проверить».';
+};
+document.getElementById('backBtn').onclick = () => {
+  location.href = 'https://max.ru/se15294721_bot?start=restore';
 };
 
 document.getElementById('copyBtn').onclick = () => {
@@ -391,7 +440,16 @@ document.getElementById('maxCheck').addEventListener('click', () => {
   const timer = setInterval(async () => {
     tries++;
     let status = 'error';
-    try { status = await readCheck(); } catch (e) {}
+    let keep = '';
+    try {
+      const res = await readCheck();
+      status = res.status;
+      keep = res.keep;
+    } catch (e) {}
+    if (keep) {
+      const moved = await adoptKeep(keep);
+      if (moved) render();
+    }
     if (status === 'ok') {
       clearInterval(timer);
       window.__maxPoll = false;
@@ -415,9 +473,27 @@ if (incoming && !state.name) {
 }
 
 (async () => {
-  if (state.code && state.name) {
+  if (validCode(meParam) && meParam !== state.code) {
+    state.code = meParam;
+    state.name = '';
+    state.maxOk = false;
+    state.credited = '';
+  } else if (!validCode(state.code)) {
+    const saved = cookieCode();
+    if (validCode(saved)) state.code = saved;
+  }
+  if (validCode(state.code) && !state.name) {
     try {
-      if (await readCheck() === 'ok') state.maxOk = true;
+      const name = await fetchRefName(state.code);
+      if (name) state.name = name;
+    } catch (e) {}
+  }
+  if (validCode(state.code)) state.link = location.origin + location.pathname + '?ref=' + state.code;
+  if (validCode(state.code) && state.name) {
+    try {
+      let res = await readCheck();
+      if (res.keep && await adoptKeep(res.keep)) res = await readCheck();
+      if (res.status === 'ok') state.maxOk = true;
     } catch (e) {}
     if (state.maxOk && incoming && incoming !== state.code && state.credited !== incoming) {
       try {
@@ -426,7 +502,7 @@ if (incoming && !state.name) {
     }
     save();
     if (state.maxOk) await loadCount();
-  }
+  } else if (validCode(state.code)) save();
   render();
   if (state.maxOk) setInterval(loadCount, 15000);
 })();
