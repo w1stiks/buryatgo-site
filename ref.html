@@ -13,13 +13,21 @@ body {
   font-family: 'Nunito', -apple-system, sans-serif;
   color: #fff;
   min-height: 100vh;
-  background: #0B1E42;
+  background: #0B1D3A;
+}
+.ny-hero {
+  display: block;
+  width: min(100%, 380px);
+  margin: 0 auto 16px;
+  border-radius: 22px;
+  border: 1px solid rgba(255,255,255,.14);
+  box-shadow: 0 16px 40px rgba(0,0,0,.35);
 }
 .bg {
   position: fixed; inset: -20px;
   background: url('assets/images/bg-buryat.jpg') center/cover no-repeat;
   filter: blur(6px);
-  opacity: 0.45;
+  opacity: 0.16;
   z-index: 0;
   pointer-events: none;
 }
@@ -95,6 +103,7 @@ body {
     <h1>BuryatGo</h1>
     <p>Приглашай друзей в MAX — забирай награды в игре</p>
   </div>
+  <img class="ny-hero" src="assets/images/ny-tree.jpg" alt="Бато наряжает новогоднюю ёлку">
 
   <div class="card" id="nameCard">
     <h3 id="nameTitle">Как тебя зовут?</h3>
