@@ -6,28 +6,20 @@
 <title>BuryatGo — Пригласи друзей</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&family=Comfortaa:wght@500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html, body { height: 100%; }
 body {
-  font-family: 'Nunito', -apple-system, sans-serif;
-  color: #fff;
+  font-family: 'Nunito', sans-serif;
+  font-weight: 500;
+  color: #F2F6FC;
   min-height: 100dvh;
-  background: #0B1D3A;
+  background: linear-gradient(180deg, #071429 0%, #0C1F3E 62%, #0B1A33 100%);
   overflow: hidden;
 }
-.sky {
-  position: fixed; inset: -8%;
-  background: #0B1D3A url('assets/images/ny-tree.jpg?v=2') center 40% / cover no-repeat;
-  filter: blur(26px) brightness(.62);
-  transform: scale(1.12);
-  z-index: 0;
-}
-.vignette {
-  position: fixed; inset: 0; z-index: 1; pointer-events: none;
-  background: radial-gradient(ellipse at center, transparent 42%, rgba(6, 14, 32, .62) 100%);
-}
+.sky { display: none; }
+.vignette { display: none; }
 .fit {
   position: fixed; z-index: 2;
   left: 50%; top: 42%;
@@ -37,11 +29,15 @@ body {
 }
 .scene-img { width: 100%; height: 100%; object-fit: cover; object-position: center 42%; display: block; }
 .scene-img.hop { animation: hop .45s ease; }
-.scene-img.sway { animation: sway .72s ease; transform-origin: 39% 80%; }
 @keyframes hop { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(-8px); } }
-@keyframes sway { 0%, 100% { transform: rotate(0); } 32% { transform: rotate(-1.4deg); } 68% { transform: rotate(1.15deg); } }
 @media (min-width: 860px) {
-  .fit { height: min(100dvh, calc(100vw * 1792 / 1008)); top: 50%; left: 50%; transform: translate(-50%, -50%); }
+  .fit {
+    height: min(100dvh, calc(100vw * 1792 / 1008));
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    -webkit-mask-image: linear-gradient(to right, transparent 0%, black 16%, black 84%, transparent 100%);
+    mask-image: linear-gradient(to right, transparent 0%, black 16%, black 84%, transparent 100%);
+  }
 }
 .tier {
   position: absolute; width: 30%; height: 7.6%;
@@ -52,7 +48,7 @@ body {
 .tier.dim i { background: rgba(6, 16, 36, .34); }
 .tier.now i { animation: glow 2.4s ease-in-out infinite; }
 .tier.got i { background: rgba(255, 198, 84, .16); box-shadow: 0 0 16px 4px rgba(255, 190, 70, .5); }
-.tier.press { animation: spring .28s ease; }
+.tier.press { animation: plaque .55s ease; }
 .tier.flash i { animation: flash .48s ease; }
 .tier .cap {
   position: absolute; left: 50%; top: 108%; transform: translateX(-50%);
@@ -61,10 +57,11 @@ body {
   background: #F6D27A; border-radius: 999px; padding: 2px 7px;
 }
 .tier.got .cap { display: block; }
-@keyframes spring {
-  0% { transform: translate(-50%, -50%) scale(1); }
-  45% { transform: translate(-50%, -50%) scale(.95); }
-  100% { transform: translate(-50%, -50%) scale(1); }
+@keyframes plaque {
+  0% { transform: translate(-50%, -50%) rotate(0deg) scale(1); }
+  35% { transform: translate(-50%, -50%) rotate(-2deg) scale(.95); }
+  70% { transform: translate(-50%, -50%) rotate(2deg) scale(1); }
+  100% { transform: translate(-50%, -50%) rotate(0deg) scale(1); }
 }
 @keyframes glow {
   0%, 100% { box-shadow: 0 0 0 0 rgba(255, 196, 80, 0); }
@@ -117,26 +114,31 @@ body {
   text-align: center; padding: 10px 16px 0; pointer-events: none;
   text-shadow: 0 2px 10px rgba(0,0,0,.45);
 }
-.top h1 { font-family: 'Comfortaa', sans-serif; font-size: 20px; font-weight: 700; }
-.top p { color: #E4EEFF; font-size: 12px; font-weight: 700; }
+.top h1 { font-family: 'Nunito', sans-serif; font-size: 20px; font-weight: 700; color: #F2F6FC; }
+.top p { color: #A8BBD6; font-size: 13px; font-weight: 600; }
 .dock {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 8;
-  padding: 36px 14px calc(10px + env(safe-area-inset-bottom));
-  background: linear-gradient(180deg, rgba(8,18,40,0) 0%, rgba(8,18,40,.55) 26%, rgba(8,18,40,.82) 100%);
+  padding: 72px 20px calc(14px + env(safe-area-inset-bottom));
+  background: linear-gradient(180deg, rgba(6,15,31,0) 0%, rgba(6,15,31,.92) 36%, rgba(6,15,31,.92) 100%);
 }
-.dock-in { max-width: 460px; margin: 0 auto; }
-.count-row { display: flex; align-items: baseline; gap: 10px; }
-.count-row b { font-size: 42px; line-height: .9; font-weight: 800; color: #FFE08A; }
-.count-row span { font-weight: 800; font-size: 15px; }
-.goal { margin: 2px 0 8px; font-size: 13px; color: #F3E2B8; font-weight: 700; }
+.dock-in { max-width: 880px; margin: 0 auto; }
+.count-plaque {
+  display: inline-flex; align-items: baseline; gap: 10px;
+  background: rgba(255,255,255,.06);
+  border: 1px solid rgba(255,255,255,.1);
+  border-radius: 14px; padding: 8px 14px 10px; margin-bottom: 8px;
+}
+.count-plaque b { font-size: 36px; line-height: 1; font-weight: 700; color: #F2F6FC; }
+.count-plaque span { font-weight: 600; font-size: 14px; color: #A8BBD6; }
+.goal { margin: 0 0 12px; font-size: 15px; font-weight: 600; color: #F2F6FC; }
 .card {
   background: rgba(10, 26, 58, .42);
   border: 1px solid rgba(255,255,255,.14);
   border-radius: 16px; padding: 12px; margin-bottom: 8px;
   backdrop-filter: blur(8px);
 }
-.card h3 { font-size: 15px; font-weight: 800; margin-bottom: 4px; }
-.card p { color: #D0E4FF; font-size: 13px; line-height: 1.4; }
+.card h3 { font-size: 15px; font-weight: 700; margin-bottom: 4px; color: #F2F6FC; }
+.card p { color: #A8BBD6; font-size: 13px; line-height: 1.4; font-weight: 500; }
 .form { display: flex; gap: 8px; margin-top: 8px; }
 .form input {
   flex: 1; min-width: 0; padding: 10px 12px; border-radius: 12px;
@@ -145,28 +147,52 @@ body {
 }
 .form input::placeholder { color: #7A9BC8; }
 .btn {
-  display: block; padding: 10px 12px; border-radius: 12px; border: none; background: #0088FF; color: #fff;
-  font-weight: 800; font-size: 13px; cursor: pointer; text-align: center; text-decoration: none;
+  display: block; padding: 10px 12px; border-radius: 12px; border: none; background: #2E4E78; color: #F2F6FC;
+  font-family: inherit; font-weight: 700; font-size: 14px; cursor: pointer; text-align: center; text-decoration: none;
 }
 .btn:active { transform: scale(.97); }
-.btn.ghost { background: rgba(25, 63, 133, .85); }
-.link-box {
-  margin-top: 8px; font-size: 12px; color: #D5E4FF;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-}
-.share-btns { display: flex; gap: 8px; }
+.btn.ghost { background: rgba(255,255,255,.08); color: #F2F6FC; border: 1px solid rgba(255,255,255,.16); }
+.link-box { display: none; }
+.share-btns { display: flex; gap: 8px; max-width: 420px; }
 .share-btns .btn { flex: 1; }
-.fine { margin-top: 8px; font-size: 10px; line-height: 1.35; color: rgba(214, 226, 245, .8); }
+.fine { margin-top: 12px; font-size: 12px; font-weight: 500; line-height: 1.45; color: #8FA4C4; }
 .toast {
   position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%);
   background: #193F85; color: #fff; padding: 10px 16px; border-radius: 12px;
   font-size: 14px; z-index: 12; display: none;
 }
 .toast.show { display: block; }
-#checkMsg { margin-top: 8px; font-size: 12px; color: #B8D4FF; min-height: 1.2em; }
+#checkMsg { margin-top: 8px; font-size: 12px; color: #A8BBD6; min-height: 1.2em; }
+.adm-btn {
+  position: fixed; top: 10px; left: 10px; z-index: 20;
+  border: 1px solid rgba(255,255,255,.22); background: rgba(16, 32, 64, .82); color: #F2F6FC;
+  border-radius: 999px; padding: 8px 12px; font-family: inherit; font-weight: 700; font-size: 13px; cursor: pointer;
+}
+.adm {
+  position: fixed; top: 48px; left: 10px; z-index: 20; width: min(280px, calc(100vw - 20px));
+  background: rgba(12, 28, 58, .96); border: 1px solid rgba(255,255,255,.16); border-radius: 16px; padding: 12px;
+  box-shadow: 0 12px 32px rgba(0,0,0,.35);
+}
+.adm b { display: block; margin-bottom: 4px; font-weight: 700; }
+.adm p { color: #A8BBD6; font-size: 12px; line-height: 1.4; margin-bottom: 8px; }
+.adm-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.adm-grid .btn { width: 100%; }
+.adm-grid .wide { grid-column: 1 / -1; }
 </style>
 </head>
 <body>
+<button class="adm-btn" id="admBtn" type="button">Тест</button>
+<div class="adm" id="adm" hidden>
+  <b>Тест приглашений</b>
+  <p>Кнопки добавляют фейковых друзей только на твой код. Ярусы на ёлке откроются на 3, 5, 10 и 20.</p>
+  <div class="adm-grid">
+    <button class="btn" type="button" data-add="1">+1 себе</button>
+    <button class="btn" type="button" data-add="3">+3</button>
+    <button class="btn ghost" type="button" data-add="5">+5</button>
+    <button class="btn ghost" type="button" data-add="10">+10</button>
+    <button class="btn ghost wide" id="admReset" type="button">Убрать тестовых</button>
+  </div>
+</div>
 <div class="sky"></div>
 <div class="vignette"></div>
 <div class="fit" id="fit">
@@ -212,15 +238,15 @@ body {
       <p id="homeHint" style="margin-top:6px;font-size:11px;color:#7A9BC8"></p>
     </div>
     <div id="statsCard" style="display:none">
-      <div class="count-row"><b id="count">0</b><span>Твои приглашения</span></div>
+      <div class="count-plaque"><b id="count">0</b><span>Приглашено друзей</span></div>
       <p class="goal" id="goalLine">Зажигаем нижний ярус · скидка 100 ₽ на Super</p>
       <div class="link-box" id="linkBox"></div>
       <div class="share-btns">
-        <button class="btn" id="copyBtn" type="button">Копировать</button>
-        <button class="btn ghost" id="shareBtn" type="button">Поделиться</button>
+        <button class="btn ghost" id="copyBtn" type="button">Копировать</button>
+        <button class="btn" id="shareBtn" type="button">Поделиться</button>
       </div>
     </div>
-    <p class="fine">Сбор до 25 декабря · Одноразовые промокоды. Все награды виртуальные и активируются в BuryatGo после релиза 1 января.</p>
+    <p class="fine">Сбор до 25 декабря · Одноразовые промокоды · Виртуальные награды для BuryatGo (релиз 1 января)</p>
   </div>
 </div>
 <div class="toast" id="toast"></div>
@@ -529,7 +555,6 @@ function openTier(btn) {
     const left = need - have;
     document.getElementById('popNeed').textContent = 'Ещё ' + left + ' ' + friendsWord(left);
     codeBox.hidden = true;
-    kick(document.getElementById('sceneImg'), 'sway');
   }
   pop.hidden = false;
 }
@@ -574,6 +599,59 @@ document.getElementById('shareBtn').onclick = () => {
     document.getElementById('copyBtn').click();
   }
 };
+
+async function ensureTester() {
+  if (!state.code) state.code = uid();
+  if (!state.name) state.name = 'Тест';
+  state.maxOk = true;
+  state.link = location.origin + location.pathname + '?ref=' + state.code;
+  save();
+  try { await createRef(); } catch (e) {}
+}
+async function addTestInvites(n) {
+  await ensureTester();
+  let added = 0;
+  let lastErr = '';
+  for (let i = 0; i < n; i++) {
+    const id = ('t' + Math.random().toString(36).slice(2, 10)).replace(/[^a-z0-9]/g, '').slice(0, 12);
+    const r = await fetch(FS + '/refs/' + encodeURIComponent(state.code) + '/invites?documentId=' + encodeURIComponent(id) + '&' + KEYQ, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ fields: {
+        name: { stringValue: 'Тест' },
+        at: { integerValue: String(Date.now()) }
+      } })
+    });
+    if (r.ok || r.status === 409) added++;
+    else lastErr = String(r.status);
+  }
+  await loadCount();
+  toast(added ? ('Себе +' + added + '. Сейчас ' + (state.count || 0)) : ('База не приняла приглашение ' + lastErr));
+}
+async function resetTestInvites() {
+  if (!state.code) { toast('Сначала открой свою ссылку'); return; }
+  const r = await fetch(FS + '/refs/' + encodeURIComponent(state.code) + '/invites?' + KEYQ);
+  if (!r.ok) { toast('Список не загрузился'); return; }
+  const docs = ((await r.json()).documents) || [];
+  let gone = 0;
+  for (const d of docs) {
+    const id = decodeURIComponent(String(d.name || '').split('/').pop() || '');
+    const test = d.fields && d.fields.name && String(d.fields.name.stringValue || '').indexOf('Тест') === 0;
+    if (!test) continue;
+    const del = await fetch(FS + '/refs/' + encodeURIComponent(state.code) + '/invites/' + encodeURIComponent(id) + '?' + KEYQ, { method: 'DELETE' });
+    if (del.ok) gone++;
+  }
+  await loadCount();
+  toast(gone ? ('Убрано тестовых: ' + gone) : 'Тестовых записей нет');
+}
+document.getElementById('admBtn').onclick = () => {
+  const box = document.getElementById('adm');
+  box.hidden = !box.hidden;
+};
+document.querySelectorAll('[data-add]').forEach(btn => {
+  btn.onclick = () => addTestInvites(parseInt(btn.getAttribute('data-add'), 10) || 1);
+});
+document.getElementById('admReset').onclick = () => resetTestInvites();
 
 document.getElementById('maxCheck').addEventListener('click', () => {
   const msg = document.getElementById('checkMsg');
