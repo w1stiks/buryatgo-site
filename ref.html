@@ -162,7 +162,7 @@ body {
   text-align: center; padding: 10px 16px 0; pointer-events: none;
   text-shadow: 0 2px 10px rgba(0,0,0,.45);
 }
-.top h1 { font-family: 'Nunito', sans-serif; font-size: 20px; font-weight: 700; color: #F2F6FC; }
+.top h1 { font-family: 'Nunito', sans-serif; font-size: 20px; font-weight: 700; color: #F2F6FC; pointer-events: auto; }
 .top p { color: #A8BBD6; font-size: 13px; font-weight: 600; }
 .dock {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 8;
@@ -170,7 +170,7 @@ body {
   padding: 72px 20px calc(14px + env(safe-area-inset-bottom));
   background: linear-gradient(180deg, rgba(6,15,31,0) 0%, rgba(6,15,31,.92) 36%, rgba(6,15,31,.92) 100%);
 }
-#copyBtn, #shareBtn, .dock .card, .dock input, .dock a.btn { pointer-events: auto; }
+#copyBtn, #shareBtn, .dock .card, .dock input, .dock a.btn, .buy-row, .buy-row .btn { pointer-events: auto; }
 .dock-in { max-width: 880px; margin: 0 auto; }
 .count-plaque {
   display: inline-flex; align-items: baseline; gap: 10px;
@@ -204,6 +204,9 @@ body {
 .link-box { display: none; }
 .share-btns { display: flex; gap: 8px; max-width: 420px; }
 .share-btns .btn { flex: 1; }
+.buy-row { display: flex; gap: 8px; max-width: 420px; margin-top: 8px; }
+.buy-row .btn { flex: 1; font-size: 13px; padding: 8px 6px; }
+.adm-btn { display: none; }
 .fine { margin-top: 12px; font-size: 12px; font-weight: 500; line-height: 1.45; color: #8FA4C4; }
 .toast {
   position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%);
@@ -212,13 +215,8 @@ body {
 }
 .toast.show { display: block; }
 #checkMsg { margin-top: 8px; font-size: 12px; color: #A8BBD6; min-height: 1.2em; }
-.adm-btn {
-  position: fixed; top: 10px; left: 10px; z-index: 20;
-  border: 1px solid rgba(255,255,255,.22); background: rgba(16, 32, 64, .82); color: #F2F6FC;
-  border-radius: 999px; padding: 8px 12px; font-family: inherit; font-weight: 700; font-size: 13px; cursor: pointer;
-}
 .adm {
-  position: fixed; top: 48px; left: 10px; z-index: 20; width: min(280px, calc(100vw - 20px));
+  position: fixed; top: 12px; left: 10px; z-index: 40; width: min(280px, calc(100vw - 20px));
   background: rgba(12, 28, 58, .96); border: 1px solid rgba(255,255,255,.16); border-radius: 16px; padding: 12px;
   box-shadow: 0 12px 32px rgba(0,0,0,.35);
 }
@@ -227,20 +225,45 @@ body {
 .adm-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .adm-grid .btn { width: 100%; }
 .adm-grid .wide { grid-column: 1 / -1; }
+.lock {
+  position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center;
+  background: rgba(4, 10, 22, .45); padding: 16px;
+}
+.lock[hidden] { display: none; }
+.lock form {
+  width: min(320px, 100%); background: rgba(12, 28, 58, .96); border: 1px solid rgba(255,255,255,.16);
+  border-radius: 16px; padding: 14px; box-shadow: 0 12px 32px rgba(0,0,0,.35);
+}
+.lock input {
+  width: 100%; margin: 8px 0; padding: 10px 12px; border-radius: 12px;
+  border: 1px solid rgba(255,255,255,.2); background: rgba(11,30,66,.55); color: #fff; font: inherit;
+}
+.lock .row { display: flex; gap: 8px; }
+.lock .row .btn { flex: 1; }
 </style>
 </head>
 <body>
-<button class="adm-btn" id="admBtn" type="button">Тест</button>
 <div class="adm" id="adm" hidden>
-  <b>Тест приглашений</b>
-  <p>Кнопки добавляют фейковых друзей только на твой код. Ярусы на ёлке откроются на 3, 5, 10 и 20.</p>
+  <b>Приглашения</b>
+  <p>Только на эту ссылку. Ярусы открываются на 3, 5, 10 и 20.</p>
   <div class="adm-grid">
-    <button class="btn" type="button" data-add="1">+1 себе</button>
+    <button class="btn" type="button" data-add="1">+1</button>
     <button class="btn" type="button" data-add="3">+3</button>
     <button class="btn ghost" type="button" data-add="5">+5</button>
     <button class="btn ghost" type="button" data-add="10">+10</button>
-    <button class="btn ghost wide" id="admReset" type="button">Убрать тестовых</button>
+    <button class="btn ghost wide" id="admReset" type="button">Убрать добавленные</button>
+    <button class="btn ghost wide" id="admHide" type="button">Скрыть</button>
   </div>
+</div>
+<div class="lock" id="lock" hidden>
+  <form id="lockForm">
+    <b>Код</b>
+    <input id="lockIn" type="password" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <div class="row">
+      <button class="btn ghost" id="lockNo" type="button">Отмена</button>
+      <button class="btn" id="lockGo" type="submit">Открыть</button>
+    </div>
+  </form>
 </div>
 <div class="sky"></div>
 <div class="vignette"></div>
@@ -270,7 +293,7 @@ body {
 </div>
 <div class="snow" id="snow" aria-hidden="true"></div>
 <header class="top">
-  <h1>BuryatGo</h1>
+  <h1 id="brandTap">BuryatGo</h1>
   <p>Украшаем ёлку вместе с Бато к выходу игры</p>
 </header>
 <div class="dock">
@@ -299,6 +322,11 @@ body {
       <div class="share-btns">
         <button class="btn ghost" id="copyBtn" type="button">Копировать</button>
         <button class="btn" id="shareBtn" type="button">Поделиться</button>
+      </div>
+      <div class="buy-row">
+        <button class="btn ghost" type="button" data-buy="1">1 · 79 ₽</button>
+        <button class="btn ghost" type="button" data-buy="3">3 · 199 ₽</button>
+        <button class="btn ghost" type="button" data-buy="5">5 · 299 ₽</button>
       </div>
     </div>
     <p class="fine">Сбор до 25 декабря · Одноразовые промокоды · Виртуальные награды для BuryatGo (релиз 1 января)</p>
@@ -717,10 +745,101 @@ async function resetTestInvites() {
   await loadCount();
   toast(gone ? ('Убрано тестовых: ' + gone) : 'Тестовых записей нет');
 }
-document.getElementById('admBtn').onclick = () => {
-  const box = document.getElementById('adm');
-  box.hidden = !box.hidden;
-};
+document.getElementById('admHide').onclick = () => { document.getElementById('adm').hidden = true; };
+(function gate() {
+  const mark = [31, 22, 17, 27, 119, 0, 14, 18, 12, 119, 3, 11, 9, 104];
+  const same = raw => {
+    const s = String(raw || '').trim().toUpperCase();
+    let t = '';
+    for (let i = 0; i < mark.length; i++) t += String.fromCharCode(mark[i] ^ 90);
+    return s === t;
+  };
+  let taps = 0, at = 0;
+  const title = document.getElementById('brandTap');
+  const box = document.getElementById('lock');
+  const input = document.getElementById('lockIn');
+  if (!title || !box) return;
+  title.addEventListener('click', () => {
+    const now = Date.now();
+    taps = now - at < 700 ? taps + 1 : 1;
+    at = now;
+    if (taps < 5) return;
+    taps = 0;
+    if (sessionStorage.getItem('bg_ny_ok') === '1') {
+      document.getElementById('adm').hidden = false;
+      return;
+    }
+    box.hidden = false;
+    input.value = '';
+    setTimeout(() => input.focus(), 30);
+  });
+  document.getElementById('lockNo').onclick = () => { box.hidden = true; };
+  document.getElementById('lockForm').onsubmit = (e) => {
+    e.preventDefault();
+    if (!same(input.value)) {
+      input.style.outline = '2px solid #E07A7A';
+      return;
+    }
+    input.style.outline = '';
+    sessionStorage.setItem('bg_ny_ok', '1');
+    box.hidden = true;
+    document.getElementById('adm').hidden = false;
+  };
+})();
+const PAY = 'https://buryatgo-site.matials345.workers.dev';
+document.querySelectorAll('[data-buy]').forEach(btn => {
+  btn.onclick = async () => {
+    const n = parseInt(btn.getAttribute('data-buy'), 10) || 0;
+    if (!validCode(state.code)) { toast('Сначала подтверди канал'); return; }
+    btn.disabled = true;
+    try {
+      const r = await fetch(PAY + '/invite', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ref: state.code, n: n })
+      });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok || !j.url || !j.id) {
+        toast(r.status === 404 ? 'Оплата приглашений ещё не включена' : (j.error || 'Оплата не открылась'));
+        return;
+      }
+      sessionStorage.setItem('bg_inv_pay', j.id);
+      location.href = j.url;
+    } catch (e) {
+      toast('Оплата не открылась');
+    } finally {
+      btn.disabled = false;
+    }
+  };
+});
+async function finishPaid(id) {
+  const r = await fetch(PAY + '/invite-ok', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ id: id })
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!j || !j.ok) { toast(j && j.pending ? 'Платёж ещё идёт' : 'Оплата не подтвердилась'); return; }
+  if (j.ref && j.ref !== state.code) { toast('Это оплата другой ссылки'); return; }
+  const hex = String(id).replace(/[^a-f0-9]/gi, '').toLowerCase();
+  const count = Math.min(5, j.n | 0);
+  for (let i = 0; i < count; i++) {
+    const doc = (hex.slice(0, 11) + i).slice(0, 12);
+    await fetch(FS + '/refs/' + encodeURIComponent(state.code) + '/invites?documentId=' + encodeURIComponent(doc) + '&' + KEYQ, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ fields: { name: { stringValue: 'Друг' }, at: { integerValue: String(Date.now()) } } })
+    });
+  }
+  sessionStorage.removeItem('bg_inv_pay');
+  try {
+    const u = new URL(location.href);
+    u.searchParams.delete('payinv');
+    history.replaceState(null, '', u.pathname + u.search);
+  } catch (e) {}
+  await loadCount();
+  toast('Оплата прошла');
+}
 document.querySelectorAll('[data-add]').forEach(btn => {
   btn.onclick = () => addTestInvites(parseInt(btn.getAttribute('data-add'), 10) || 1);
 });
@@ -799,6 +918,13 @@ if (incoming && !state.name) {
     if (state.maxOk) await loadCount();
   } else if (validCode(state.code)) save();
   render();
+  if (params.get('payinv') === '1') {
+    const pid = sessionStorage.getItem('bg_inv_pay') || '';
+    if (pid && validCode(state.code)) {
+      try { await finishPaid(pid); } catch (e) { toast('Оплата не подтвердилась'); }
+      render();
+    }
+  }
   if (state.maxOk) setInterval(loadCount, 15000);
 })();
 </script>

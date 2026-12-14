@@ -3,7 +3,9 @@
    YOOKASSA_SHOP_ID, YOOKASSA_SECRET */
 const FB_KEY = 'AIzaSyCmla6_LD-O3igLzJKnbH6--PE1Boj6EKc';
 const SITE = 'https://w1stiks.github.io/buryatgo-site/?paysuper=yk';
+const REF_PAGE = 'https://w1stiks.github.io/buryatgo-site/ref.html';
 const ALLOW = 'https://w1stiks.github.io';
+const INVITE_PRICE = { 1: 79, 3: 199, 5: 299 };
 
 function priceOf(kind, promo) {
   if (kind === 'module') return 99;
@@ -67,6 +69,8 @@ export default {
     try {
       if (path === '/pay' && req.method === 'POST') return cors(await createPay(req, env));
       if (path === '/confirm' && req.method === 'POST') return cors(await confirmPay(req, env));
+      if (path === '/invite' && req.method === 'POST') return cors(await createInvitePay(req, env));
+      if (path === '/invite-ok' && req.method === 'POST') return cors(await confirmInvitePay(req, env));
       return cors(json({ error: 'Нет такого адреса' }, 404));
     } catch (e) {
       return cors(json({ error: 'Оплата не открылась' }, 500));
@@ -111,9 +115,49 @@ async function confirmPay(req, env) {
   const meta = j.metadata || {};
   if (j.status !== 'succeeded') return json({ ok: false, pending: j.status !== 'canceled' });
   if (meta.uid !== uid) return json({ ok: false });
+  if (meta.kind === 'invites') return json({ ok: false });
   const kind = meta.kind === 'module' ? 'module' : 'super';
   const want = priceOf(kind, meta.promo);
   const paid = Math.round(parseFloat(j.amount && j.amount.value) || 0);
   if (paid !== want) return json({ ok: false });
   return json({ ok: true, kind, unitId: meta.unitId || '' });
+}
+
+async function createInvitePay(req, env) {
+  const body = await req.json().catch(() => ({}));
+  const ref = String(body.ref || '').toLowerCase();
+  const n = Number(body.n);
+  const sum = INVITE_PRICE[n];
+  if (!/^[a-z0-9]{4,12}$/.test(ref) || !sum) return json({ error: 'Нельзя открыть этот пакет' }, 400);
+  const { ok, json: j } = await yk(env, '/payments', {
+    method: 'POST',
+    key: crypto.randomUUID(),
+    body: JSON.stringify({
+      amount: { value: sum.toFixed(2), currency: 'RUB' },
+      capture: true,
+      confirmation: { type: 'redirect', return_url: REF_PAGE + '?me=' + ref + '&payinv=1' },
+      description: 'Приглашения BuryatGo',
+      metadata: { kind: 'invites', ref, n: String(n) }
+    })
+  });
+  if (!ok || !j.confirmation || !j.confirmation.confirmation_url) {
+    return json({ error: (j && j.description) || 'ЮKassa не открыла оплату' }, 502);
+  }
+  return json({ url: j.confirmation.confirmation_url, id: j.id });
+}
+
+async function confirmInvitePay(req, env) {
+  const body = await req.json().catch(() => ({}));
+  const id = String(body.id || '');
+  if (!/^[a-zA-Z0-9-]{8,64}$/.test(id)) return json({ error: 'Нет платежа' }, 400);
+  const { ok, json: j } = await yk(env, '/payments/' + id);
+  if (!ok) return json({ error: 'ЮKassa не ответила' }, 502);
+  const meta = j.metadata || {};
+  const n = Number(meta.n);
+  const sum = INVITE_PRICE[n];
+  if (meta.kind !== 'invites' || !sum) return json({ ok: false });
+  if (j.status !== 'succeeded') return json({ ok: false, pending: j.status !== 'canceled' });
+  const paid = Math.round(parseFloat(j.amount && j.amount.value) || 0);
+  if (paid !== sum) return json({ ok: false });
+  return json({ ok: true, n, ref: String(meta.ref || '') });
 }
