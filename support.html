@@ -40,8 +40,11 @@ a.back { color: #FFD98A; font-weight: 700; text-decoration: none; }
 <div class="wrap">
   <p><a class="back" id="back" href="ref.html">← К ёлке</a></p>
   <h1>Поддержка</h1>
-  <p class="lead">Напиши, что случилось, оставь контакт и приложи снимок, где видно, что оплата прошла. Заявка придёт в Telegram, ответ будет на контакт, который ты укажешь.</p>
+  <p class="lead">Напиши свой код со страницы ёлки, что случилось, контакт и приложи снимок оплаты. По коду приглашения выдают вручную. Ответ придёт на контакт, который ты оставишь.</p>
   <form id="form">
+    <label for="code">Твой код</label>
+    <input id="code" name="code" required maxlength="12" placeholder="например q6ape8" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <p class="hint">Он написан на странице ёлки под счётчиком: «Твой код».</p>
     <label for="contact">Как с тобой связаться</label>
     <input id="contact" name="contact" required maxlength="160" placeholder="Telegram, MAX или телефон">
     <p class="hint">Без контакта заявку не отправляем: ответить больше некуда.</p>
@@ -55,16 +58,25 @@ a.back { color: #FFD98A; font-weight: 700; text-decoration: none; }
   </form>
 </div>
 <script>
-const me = (new URLSearchParams(location.search).get('me') || '').replace(/[^a-z0-9]/gi, '').slice(0, 12);
-if (me) document.getElementById('back').href = 'ref.html?me=' + me;
+const params = new URLSearchParams(location.search);
+const me = (params.get('me') || '').replace(/[^a-z0-9]/gi, '').slice(0, 12).toLowerCase();
+let saved = '';
+try { saved = (JSON.parse(localStorage.getItem('bg_ref_v1') || '{}').code || '').toLowerCase(); } catch (e) {}
+const code = me || saved;
+if (code) {
+  document.getElementById('code').value = code;
+  document.getElementById('back').href = 'ref.html?me=' + code;
+}
 const form = document.getElementById('form');
 const msg = document.getElementById('msg');
 const send = document.getElementById('send');
 form.onsubmit = async (e) => {
   e.preventDefault();
+  const who = document.getElementById('code').value.toLowerCase().replace(/[^a-z0-9]/g, '');
   const contact = document.getElementById('contact').value.trim();
   const text = document.getElementById('text').value.trim();
   const photo = document.getElementById('photo').files[0];
+  if (!/^[a-z0-9]{4,12}$/.test(who)) { msg.textContent = 'Впиши свой код со страницы ёлки.'; return; }
   if (contact.length < 3) { msg.textContent = 'Напиши, как с тобой связаться.'; return; }
   if (text.length < 5) { msg.textContent = 'Напиши, что случилось.'; return; }
   if (!photo) { msg.textContent = 'Приложи снимок, что оплата прошла.'; return; }
@@ -72,7 +84,7 @@ form.onsubmit = async (e) => {
   const body = new FormData();
   body.set('contact', contact);
   body.set('text', text);
-  body.set('code', me);
+  body.set('code', who);
   body.set('photo', photo);
   send.disabled = true;
   msg.textContent = 'Отправляем…';

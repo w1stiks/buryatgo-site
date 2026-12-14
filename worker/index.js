@@ -72,6 +72,7 @@ export default {
       if (path === '/invite' && req.method === 'POST') return cors(await createInvitePay(req, env));
       if (path === '/invite-ok' && req.method === 'POST') return cors(await confirmInvitePay(req, env));
       if (path === '/support' && req.method === 'POST') return cors(await supportTicket(req, env));
+      if (path === '/tg' && req.method === 'POST') return botUpdate(req, env);
       return cors(json({ error: 'Нет такого адреса' }, 404));
     } catch (e) {
       return cors(json({ error: 'Оплата не открылась' }, 500));
@@ -163,16 +164,9 @@ async function confirmInvitePay(req, env) {
   return json({ ok: true, n, ref: String(meta.ref || '') });
 }
 
-async function supportChat(env, token) {
+async function supportChat(env) {
   if (env.TG_ADMIN_CHAT) return String(env.TG_ADMIN_CHAT);
-  const r = await fetch('https://api.telegram.org/bot' + token + '/getUpdates?limit=20');
-  const j = await r.json().catch(() => ({}));
-  let chat = '';
-  for (const u of j.result || []) {
-    const m = u.message || u.edited_message;
-    if (m && m.chat && m.chat.type === 'private') chat = String(m.chat.id);
-  }
-  return chat;
+  return '8458843237';
 }
 
 async function supportTicket(req, env) {
@@ -189,7 +183,7 @@ async function supportTicket(req, env) {
     return json({ error: 'Нужен снимок, что оплата прошла' }, 400);
   }
   if (!/^image\//.test(photo.type || '')) return json({ error: 'Нужна фотография' }, 400);
-  const chat = await supportChat(env, token);
+  const chat = await supportChat(env);
   if (!chat) return json({ error: 'Поддержка ещё подключается. Напиши чуть позже.' }, 503);
   const caption = 'Заявка с ёлки\nКонтакт: ' + contact + (code ? '\nКод: ' + code : '') + '\n\n' + text;
   const out = new FormData();
@@ -199,4 +193,21 @@ async function supportTicket(req, env) {
   const sent = await fetch('https://api.telegram.org/bot' + token + '/sendPhoto', { method: 'POST', body: out });
   if (!sent.ok) return json({ error: 'Не удалось отправить заявку' }, 502);
   return json({ ok: true });
+}
+
+async function botUpdate(req, env) {
+  const token = env.TG_BOT_TOKEN || '9102306819:AAGmIZYova7qPFTXxHM4KLoz9pdeHODJPoo';
+  const update = await req.json().catch(() => ({}));
+  const msg = update.message || update.edited_message;
+  if (!msg || !msg.chat) return new Response('ok');
+  const text = String(msg.text || '');
+  const reply = text.startsWith('/start')
+    ? 'Бот на связи. Заявки со страницы поддержки будут приходить сюда.'
+    : 'Я получил сообщение. Заявки с сайта тоже приходят в этот чат.';
+  await fetch('https://api.telegram.org/bot' + token + '/sendMessage', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ chat_id: msg.chat.id, text: reply })
+  });
+  return new Response('ok');
 }
