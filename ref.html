@@ -9,171 +9,219 @@
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&family=Comfortaa:wght@500;700&display=swap" rel="stylesheet">
 <style>
 * { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; }
 body {
   font-family: 'Nunito', -apple-system, sans-serif;
   color: #fff;
-  min-height: 100vh;
+  min-height: 100dvh;
   background: #0B1D3A;
+  overflow: hidden;
 }
-.ny-hero {
-  display: block;
-  width: min(100%, 380px);
-  margin: 0 auto 16px;
-  border-radius: 22px;
-  border: 1px solid rgba(255,255,255,.14);
-  box-shadow: 0 16px 40px rgba(0,0,0,.35);
-}
-.bg {
-  position: fixed; inset: -20px;
-  background: url('assets/images/bg-buryat.jpg') center/cover no-repeat;
-  filter: blur(6px);
-  opacity: 0.16;
+.sky {
+  position: fixed; inset: -8%;
+  background: #0B1D3A url('assets/images/ny-tree.jpg?v=2') center 40% / cover no-repeat;
+  filter: blur(26px) brightness(.62);
+  transform: scale(1.12);
   z-index: 0;
-  pointer-events: none;
 }
-.wrap { position: relative; z-index: 1; max-width: 480px; margin: 0 auto; padding: 24px 16px 48px; }
-.header { text-align: center; margin-bottom: 20px; }
-.header h1 { font-family: 'Comfortaa', sans-serif; font-size: 26px; font-weight: 700; margin-bottom: 4px; }
-.header p { color: #B8D4FF; font-size: 14px; font-weight: 600; }
+.vignette {
+  position: fixed; inset: 0; z-index: 1; pointer-events: none;
+  background: radial-gradient(ellipse at center, transparent 42%, rgba(6, 14, 32, .62) 100%);
+}
+.fit {
+  position: fixed; z-index: 2;
+  left: 50%; top: 42%;
+  height: 108dvh;
+  aspect-ratio: 1008 / 1792;
+  transform: translate(-56%, -42%);
+}
+.scene-img { width: 100%; height: 100%; object-fit: cover; object-position: center 42%; display: block; }
+.scene-img.hop { animation: hop .45s ease; }
+.scene-img.sway { animation: sway .72s ease; transform-origin: 39% 80%; }
+@keyframes hop { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(-8px); } }
+@keyframes sway { 0%, 100% { transform: rotate(0); } 32% { transform: rotate(-1.4deg); } 68% { transform: rotate(1.15deg); } }
+@media (min-width: 860px) {
+  .fit { height: min(100dvh, calc(100vw * 1792 / 1008)); top: 50%; left: 50%; transform: translate(-50%, -50%); }
+}
+.tier {
+  position: absolute; width: 30%; height: 7.6%;
+  transform: translate(-50%, -50%);
+  border: 0; background: transparent; padding: 0; cursor: pointer; border-radius: 16px;
+}
+.tier i { display: block; width: 100%; height: 100%; border-radius: 16px; pointer-events: none; }
+.tier.dim i { background: rgba(6, 16, 36, .34); }
+.tier.now i { animation: glow 2.4s ease-in-out infinite; }
+.tier.got i { background: rgba(255, 198, 84, .16); box-shadow: 0 0 16px 4px rgba(255, 190, 70, .5); }
+.tier.press { animation: spring .28s ease; }
+.tier.flash i { animation: flash .48s ease; }
+.tier .cap {
+  position: absolute; left: 50%; top: 108%; transform: translateX(-50%);
+  display: none; white-space: nowrap;
+  font-size: 10px; font-weight: 800; color: #2A1C08;
+  background: #F6D27A; border-radius: 999px; padding: 2px 7px;
+}
+.tier.got .cap { display: block; }
+@keyframes spring {
+  0% { transform: translate(-50%, -50%) scale(1); }
+  45% { transform: translate(-50%, -50%) scale(.95); }
+  100% { transform: translate(-50%, -50%) scale(1); }
+}
+@keyframes glow {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(255, 196, 80, 0); }
+  50% { box-shadow: 0 0 20px 8px rgba(255, 198, 90, .62); }
+}
+@keyframes flash {
+  0% { box-shadow: 0 0 0 0 rgba(255, 220, 140, 0); background: transparent; }
+  35% { box-shadow: 0 0 28px 12px rgba(255, 214, 120, .9); background: rgba(255, 214, 130, .28); }
+  100% { box-shadow: 0 0 0 0 rgba(255, 214, 120, 0); }
+}
+.bato {
+  position: absolute; left: 60%; top: 49%; width: 31%; height: 31%;
+  border: 0; background: transparent; cursor: pointer; border-radius: 40%;
+}
+.bubble {
+  position: absolute; left: 54%; top: 40%; width: 38%;
+  background: rgba(255, 250, 240, .95); color: #1C2A44;
+  border-radius: 14px; padding: 8px 10px;
+  font-size: 12px; font-weight: 800; line-height: 1.35;
+  box-shadow: 0 8px 22px rgba(0,0,0,.28); z-index: 6;
+}
+.bubble:after {
+  content: ''; position: absolute; right: 22px; bottom: -7px;
+  border: 7px solid transparent; border-top-color: rgba(255,250,240,.95); border-bottom: 0;
+}
+.pop {
+  position: absolute; z-index: 7; width: min(210px, 52%);
+  transform: translate(-50%, -115%);
+  background: rgba(10, 24, 52, .94);
+  border: 1px solid rgba(255, 214, 140, .4);
+  border-radius: 16px; padding: 10px 12px 12px;
+  box-shadow: 0 14px 30px rgba(0,0,0,.4);
+}
+.pop b { display: block; font-size: 13px; margin-bottom: 4px; padding-right: 16px; }
+.pop p { color: #D7E6FF; font-size: 12px; line-height: 1.35; }
+.pop .x {
+  position: absolute; top: 4px; right: 6px; border: 0; background: transparent;
+  color: #F3E2B8; font-size: 18px; cursor: pointer; line-height: 1;
+}
+.pop-code { margin-top: 8px; display: flex; gap: 6px; align-items: center; }
+.pop-code span { flex: 1; min-width: 0; font-size: 11px; font-weight: 800; word-break: break-all; }
+.snow { position: fixed; inset: 0; z-index: 4; pointer-events: none; overflow: hidden; }
+.snow i {
+  position: absolute; top: -12px; border-radius: 50%; background: #fff;
+  animation: fall linear infinite;
+}
+@keyframes fall { to { transform: translateY(110dvh); } }
+.top {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 8;
+  text-align: center; padding: 10px 16px 0; pointer-events: none;
+  text-shadow: 0 2px 10px rgba(0,0,0,.45);
+}
+.top h1 { font-family: 'Comfortaa', sans-serif; font-size: 20px; font-weight: 700; }
+.top p { color: #E4EEFF; font-size: 12px; font-weight: 700; }
+.dock {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 8;
+  padding: 36px 14px calc(10px + env(safe-area-inset-bottom));
+  background: linear-gradient(180deg, rgba(8,18,40,0) 0%, rgba(8,18,40,.55) 26%, rgba(8,18,40,.82) 100%);
+}
+.dock-in { max-width: 460px; margin: 0 auto; }
+.count-row { display: flex; align-items: baseline; gap: 10px; }
+.count-row b { font-size: 42px; line-height: .9; font-weight: 800; color: #FFE08A; }
+.count-row span { font-weight: 800; font-size: 15px; }
+.goal { margin: 2px 0 8px; font-size: 13px; color: #F3E2B8; font-weight: 700; }
 .card {
-  background: rgba(16, 42, 92, 0.88);
-  border: 1px solid rgba(255,255,255,0.12);
-  border-radius: 20px;
-  padding: 18px;
-  margin-bottom: 14px;
-  backdrop-filter: blur(6px);
+  background: rgba(10, 26, 58, .42);
+  border: 1px solid rgba(255,255,255,.14);
+  border-radius: 16px; padding: 12px; margin-bottom: 8px;
+  backdrop-filter: blur(8px);
 }
-.card h3 { font-size: 16px; font-weight: 700; margin-bottom: 8px; }
-.card p, .card li { color: #D0E4FF; font-size: 14px; line-height: 1.45; }
-.card ul { padding-left: 18px; margin: 6px 0; }
-.card li { margin-bottom: 4px; }
-.count { font-size: 44px; font-weight: 800; color: #0088FF; line-height: 1; text-align: center; }
-.progress { margin-top: 6px; font-size: 13px; color: #B8D4FF; text-align: center; }
-.bar { height: 8px; background: rgba(255,255,255,0.1); border-radius: 4px; margin: 8px 0; overflow: hidden; }
-.bar > i { display: block; height: 100%; background: linear-gradient(90deg, #0088FF, #00C8FF); border-radius: 4px; width: 0%; transition: width .4s ease; }
-.rewards { display: flex; gap: 6px; margin-top: 10px; }
-.reward { flex: 1; text-align: center; padding: 6px 2px; border-radius: 10px; background: rgba(255,255,255,0.06); font-size: 11px; color: #B8D4FF; }
-.reward.on { background: rgba(0,136,255,0.25); color: #fff; }
-.reward b { display: block; font-size: 14px; color: #FFD700; }
+.card h3 { font-size: 15px; font-weight: 800; margin-bottom: 4px; }
+.card p { color: #D0E4FF; font-size: 13px; line-height: 1.4; }
 .form { display: flex; gap: 8px; margin-top: 8px; }
 .form input {
-  flex: 1; padding: 12px 14px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.2);
-  background: rgba(11,30,66,0.6); color: #fff; font-size: 15px; outline: none;
+  flex: 1; min-width: 0; padding: 10px 12px; border-radius: 12px;
+  border: 1px solid rgba(255,255,255,.2);
+  background: rgba(11,30,66,.55); color: #fff; font-size: 15px; outline: none;
 }
 .form input::placeholder { color: #7A9BC8; }
 .btn {
-  display: block; padding: 12px 16px; border-radius: 12px; border: none; background: #0088FF; color: #fff;
-  font-weight: 700; font-size: 14px; cursor: pointer; text-align: center; text-decoration: none;
+  display: block; padding: 10px 12px; border-radius: 12px; border: none; background: #0088FF; color: #fff;
+  font-weight: 800; font-size: 13px; cursor: pointer; text-align: center; text-decoration: none;
 }
-.btn:active { transform: scale(0.97); }
-.btn.ghost { background: #193F85; }
-.link-box { margin-top: 10px; padding: 10px; background: rgba(0,0,0,0.25); border-radius: 10px; font-size: 13px; word-break: break-all; color: #B8D4FF; }
-.share-btns { display: flex; gap: 8px; margin-top: 8px; }
+.btn:active { transform: scale(.97); }
+.btn.ghost { background: rgba(25, 63, 133, .85); }
+.link-box {
+  margin-top: 8px; font-size: 12px; color: #D5E4FF;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.share-btns { display: flex; gap: 8px; }
 .share-btns .btn { flex: 1; }
-.note { text-align: center; font-size: 12px; color: #7A9BC8; margin-top: 12px; }
-.toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: #193F85; color: #fff; padding: 10px 16px; border-radius: 12px; font-size: 14px; z-index: 10; display: none; }
+.fine { margin-top: 8px; font-size: 10px; line-height: 1.35; color: rgba(214, 226, 245, .8); }
+.toast {
+  position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%);
+  background: #193F85; color: #fff; padding: 10px 16px; border-radius: 12px;
+  font-size: 14px; z-index: 12; display: none;
+}
 .toast.show { display: block; }
-#checkMsg { margin-top: 10px; font-size: 13px; color: #B8D4FF; min-height: 1.2em; }
-.gift-code { margin-top: 8px; padding: 8px 10px; border-radius: 10px; background: #0B1E42; color: #fff; font-weight: 800; letter-spacing: .04em; }
-.gift-code small { display: block; color: #B8D4FF; font-weight: 700; letter-spacing: 0; margin-bottom: 6px; }
-.gift-row { display: flex; align-items: center; gap: 8px; }
-.gift-val { flex: 1; min-width: 0; word-break: break-all; font-size: 14px; cursor: pointer; }
-.gift-code .copy { display: inline-block; width: auto; flex: none; padding: 8px 12px; font-size: 12px; }
-.adm-btn {
-  position: fixed; top: 10px; left: 10px; z-index: 20;
-  border: 1px solid rgba(255,255,255,.25); background: #102A5C; color: #fff;
-  border-radius: 999px; padding: 8px 12px; font-weight: 800; font-size: 13px; cursor: pointer;
-}
-.adm {
-  position: fixed; top: 48px; left: 10px; z-index: 20; width: min(280px, calc(100vw - 20px));
-  background: #102A5C; border: 1px solid rgba(255,255,255,.2); border-radius: 16px; padding: 12px;
-  box-shadow: 0 12px 32px rgba(0,0,0,.35);
-}
-.adm b { display: block; margin-bottom: 4px; }
-.adm p { color: #B8D4FF; font-size: 12px; line-height: 1.4; margin-bottom: 8px; }
-.adm-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-.adm-grid .btn { width: 100%; }
-.adm-grid .wide { grid-column: 1 / -1; }
+#checkMsg { margin-top: 8px; font-size: 12px; color: #B8D4FF; min-height: 1.2em; }
 </style>
 </head>
 <body>
-<div class="bg"></div>
-<div class="wrap">
-  <div class="header">
-    <h1>BuryatGo</h1>
-    <p>Приглашай друзей в MAX — забирай награды в игре</p>
-  </div>
-  <img class="ny-hero" src="assets/images/ny-tree.jpg" alt="Бато наряжает новогоднюю ёлку">
-
-  <div class="card" id="nameCard">
-    <h3 id="nameTitle">Как тебя зовут?</h3>
-    <p style="margin-bottom:8px" id="nameHint">Имя нужно один раз. Дальше бот MAX проверит, что ты в канале.</p>
-    <div class="form">
-      <input id="nameIn" type="text" placeholder="Твоё имя" maxlength="20" autofocus>
-      <button class="btn" id="goBtn" type="button">Дальше</button>
-    </div>
-    <button class="btn ghost" id="backBtn" type="button" style="margin-top:8px">Уже есть аккаунт — вернуть</button>
-    <p style="margin-top:8px;font-size:12px;color:#7A9BC8">Имя спрашиваем один раз. Если страница снова пустая, нажми «Вернуть» — бот пришлёт твою ссылку, заново вводить ничего не нужно.</p>
-  </div>
-
-  <div class="card" id="subCard" style="display:none">
-    <h3>Подпишись на канал в MAX</h3>
-    <p>Если ты уже в канале, подписываться заново не нужно. Нажми «Проверить» — бот сам смотрит подписку. Писать ему ничего не надо.</p>
-    <a class="btn" href="https://max.ru/join/tVj-pG-1Dz7elqrIQWLTCENnxMl7d6deD14s0DZ0apU" target="_blank" rel="noopener">Открыть канал MAX</a>
-    <a class="btn ghost" id="maxCheck" href="https://max.ru/se15294721_bot" target="_blank" rel="noopener" style="margin-top:8px">Я подписался — проверить</a>
-    <p id="checkMsg"></p>
-    <p id="homeHint" style="margin-top:8px;font-size:12px;color:#7A9BC8"></p>
-  </div>
-
-  <div class="card" id="statsCard" style="display:none">
-    <h3>Твои приглашения</h3>
-    <div class="count" id="count">0</div>
-    <div class="progress" id="progress">0 из 20</div>
-    <div class="bar"><i id="bar"></i></div>
-    <div class="rewards">
-      <div class="reward" data-n="3"><b>3</b>промо</div>
-      <div class="reward" data-n="5"><b>5</b>промо</div>
-      <div class="reward" data-n="10"><b>10</b>промо</div>
-      <div class="reward" data-n="20"><b>20</b>промо</div>
-    </div>
-    <div class="link-box" id="linkBox"></div>
-    <div class="share-btns">
-      <button class="btn" id="copyBtn" type="button">Копировать</button>
-      <button class="btn ghost" id="shareBtn" type="button">Поделиться</button>
+<div class="sky"></div>
+<div class="vignette"></div>
+<div class="fit" id="fit">
+  <img class="scene-img" id="sceneImg" src="assets/images/ny-tree.jpg?v=2" alt="Бато наряжает новогоднюю ёлку">
+  <button type="button" class="tier" data-n="20" style="left:35%;top:42.6%" aria-label="20 друзей, Super навсегда"><i></i><span class="cap"></span></button>
+  <button type="button" class="tier" data-n="10" style="left:35%;top:51.1%" aria-label="10 друзей, Super на 3 недели"><i></i><span class="cap"></span></button>
+  <button type="button" class="tier" data-n="5" style="left:35%;top:60.5%" aria-label="5 друзей, 500 бууз"><i></i><span class="cap"></span></button>
+  <button type="button" class="tier" data-n="3" style="left:35%;top:69.8%" aria-label="3 друга, скидка на Super"><i></i><span class="cap"></span></button>
+  <button type="button" class="bato" id="batoBtn" aria-label="Бато"></button>
+  <div class="bubble" id="bubble" hidden></div>
+  <div class="pop" id="pop" hidden>
+    <button type="button" class="x" id="popX" aria-label="Закрыть">×</button>
+    <b id="popTitle"></b>
+    <p id="popNeed"></p>
+    <div class="pop-code" id="popCode" hidden>
+      <span id="popVal"></span>
+      <button type="button" class="btn" id="popCopy">Скопировать</button>
     </div>
   </div>
-
-  <div class="card">
-    <h3>Что такое BuryatGo</h3>
-    <p>BuryatGo — игра, в которой учат бурятский язык. С тобой Бато: он живёт у юрты, пасёт овец, ездит на коне и гуляет с собакой. Уроки идут от простых слов к фразам. За занятия дают опыт и буузы — игровую валюту. На буузы покупают одежду, коня, собаку и вещи для них.</p>
-    <p style="margin-top:8px">В игре есть лиги, магазин и BuryatGo Super. Super открывает следующие модули и даёт больше бууз за уроки. Эта страница только для MAX: здесь зовут друзей в канал и получают за это промокоды в игру.</p>
+</div>
+<div class="snow" id="snow" aria-hidden="true"></div>
+<header class="top">
+  <h1>BuryatGo</h1>
+  <p>Украшаем ёлку вместе с Бато к выходу игры</p>
+</header>
+<div class="dock">
+  <div class="dock-in">
+    <div class="card" id="nameCard">
+      <h3 id="nameTitle">Как тебя зовут?</h3>
+      <p id="nameHint">Имя нужно один раз. Дальше бот MAX проверит, что ты в канале.</p>
+      <div class="form">
+        <input id="nameIn" type="text" placeholder="Твоё имя" maxlength="20" autofocus>
+        <button class="btn" id="goBtn" type="button">Дальше</button>
+      </div>
+      <button class="btn ghost" id="backBtn" type="button" style="margin-top:8px;width:100%">Уже есть аккаунт — вернуть</button>
+    </div>
+    <div class="card" id="subCard" style="display:none">
+      <h3>Подпишись на канал в MAX</h3>
+      <p>Если ты уже в канале, подписываться заново не нужно. Нажми «Проверить» — бот сам смотрит подписку.</p>
+      <a class="btn" href="https://max.ru/join/tVj-pG-1Dz7elqrIQWLTCENnxMl7d6deD14s0DZ0apU" target="_blank" rel="noopener" style="margin-top:8px">Открыть канал MAX</a>
+      <a class="btn ghost" id="maxCheck" href="https://max.ru/se15294721_bot" target="_blank" rel="noopener" style="margin-top:8px">Я подписался — проверить</a>
+      <p id="checkMsg"></p>
+      <p id="homeHint" style="margin-top:6px;font-size:11px;color:#7A9BC8"></p>
+    </div>
+    <div id="statsCard" style="display:none">
+      <div class="count-row"><b id="count">0</b><span>Твои приглашения</span></div>
+      <p class="goal" id="goalLine">Зажигаем нижний ярус · скидка 100 ₽ на Super</p>
+      <div class="link-box" id="linkBox"></div>
+      <div class="share-btns">
+        <button class="btn" id="copyBtn" type="button">Копировать</button>
+        <button class="btn ghost" id="shareBtn" type="button">Поделиться</button>
+      </div>
+    </div>
+    <p class="fine">Сбор до 25 декабря · Одноразовые промокоды. Все награды виртуальные и активируются в BuryatGo после релиза 1 января.</p>
   </div>
-
-  <div class="card">
-    <h3>Как пригласить друга</h3>
-    <ul>
-      <li>Пишешь имя и подтверждаешь подписку на канал в MAX</li>
-      <li>Копируешь свою ссылку и отправляешь её другу в MAX</li>
-      <li>Друг открывает ссылку, подписывается на тот же канал и пишет имя</li>
-      <li>Бот проверяет подписку. Если друг уже в канале, подписываться заново не нужно</li>
-      <li>После проверки тебе +1. Повторно тот же друг не считается</li>
-    </ul>
-  </div>
-
-  <div class="card">
-    <h3>Что даётся за друзей</h3>
-    <ul>
-      <li><b>3 друга</b> — 100 бууз, игровая валюта</li>
-      <li><b>5 друзей</b> — 500 бууз</li>
-      <li><b>10 друзей</b> — Super на 7 дней</li>
-      <li><b>20 друзей</b> — Super на 3 недели</li>
-    </ul>
-    <div id="giftBox"></div>
-    <p style="margin-top:8px">Промокод секретный и одноразовый. Нажми «Скопировать» и вставь его в игре: окно Super, поле «Промокод». Чужой код и код без нужного числа друзей не сработают.</p>
-  </div>
-
-  <a class="btn" href="https://max.ru/join/tVj-pG-1Dz7elqrIQWLTCENnxMl7d6deD14s0DZ0apU" target="_blank" rel="noopener">Канал BuryatGo в MAX</a>
-  <div class="note">© 2026 BuryatGo. Все права защищены.</div>
 </div>
 <div class="toast" id="toast"></div>
 
@@ -210,11 +258,17 @@ function save() {
 function toast(t) { const el = document.getElementById('toast'); el.textContent = t; el.classList.add('show'); setTimeout(() => el.classList.remove('show'), 2200); }
 function uid() { return Math.random().toString(36).slice(2, 8); }
 
+const TIERS = [
+  { n: 3, title: 'Скидка 100 ₽ на Super', goal: 'Зажигаем нижний ярус · скидка 100 ₽ на Super' },
+  { n: 5, title: '+500 бууз', goal: 'Второй ярус · +500 бууз' },
+  { n: 10, title: 'Super на 3 недели', goal: 'Третий ярус · Super на 3 недели' },
+  { n: 20, title: 'Super навсегда', goal: 'Верхний ярус · Super навсегда' }
+];
 const GIFTS = [
-  { n: 3, kind: 'buuza', amount: 100, days: 0, text: '100 бууз — игровая валюта' },
-  { n: 5, kind: 'buuza', amount: 500, days: 0, text: '500 бууз — игровая валюта' },
-  { n: 10, kind: 'super', amount: 0, days: 7, text: 'Super на 7 дней' },
-  { n: 20, kind: 'super', amount: 0, days: 21, text: 'Super на 3 недели' }
+  { n: 3, kind: 'buuza', amount: 100, days: 0, text: 'Скидка 100 ₽ на Super' },
+  { n: 5, kind: 'buuza', amount: 500, days: 0, text: '+500 бууз' },
+  { n: 10, kind: 'super', amount: 0, days: 7, text: 'Super на 3 недели' },
+  { n: 20, kind: 'super', amount: 0, days: 21, text: 'Super навсегда' }
 ];
 function secretCode() {
   const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -256,15 +310,8 @@ function fallbackCopy(code) {
   t.remove();
 }
 async function issueGifts() {
-  const box = document.getElementById('giftBox');
-  if (!box) return;
   const n = state.count || 0;
   const ready = GIFTS.filter(g => n >= g.n);
-  if (!ready.length) { box.innerHTML = ''; return; }
-  box.innerHTML = ready.map(g => {
-    const id = giftCode(g.n);
-    return '<div class="gift-code"><small>' + g.text + '</small><div class="gift-row"><span class="gift-val" data-copy="' + id + '">' + id + '</span><button class="btn copy" type="button" data-copy="' + id + '">Скопировать</button></div></div>';
-  }).join('');
   for (const g of ready) {
     const id = giftCode(g.n);
     await fetch(FS + '/gift_codes?documentId=' + encodeURIComponent(id) + '&' + KEYQ, {
@@ -281,18 +328,40 @@ async function issueGifts() {
     }).catch(() => {});
   }
 }
+function friendsWord(k) {
+  const n = Math.abs(k) % 100;
+  const n1 = n % 10;
+  if (n > 10 && n < 20) return 'друзей';
+  if (n1 === 1) return 'друг';
+  if (n1 >= 2 && n1 <= 4) return 'друга';
+  return 'друзей';
+}
+function paintTiers() {
+  const n = state.count || 0;
+  const next = TIERS.find(t => n < t.n);
+  document.querySelectorAll('.tier').forEach(el => {
+    const need = parseInt(el.dataset.n, 10);
+    const got = n >= need;
+    el.classList.toggle('got', got);
+    el.classList.toggle('now', !got && !!(next && next.n === need));
+    el.classList.toggle('dim', !got && !(next && next.n === need));
+    const cap = el.querySelector('.cap');
+    if (!cap) return;
+    const taken = state.taken && state.taken[String(need)];
+    cap.textContent = got ? (taken ? 'Получено' : 'Забрать код') : '';
+  });
+  const goal = document.getElementById('goalLine');
+  if (goal) goal.textContent = next ? next.goal : 'Ёлка зажглась · все награды открыты';
+}
 function render() {
   const n = state.count || 0;
-  document.getElementById('count').textContent = n;
-  document.getElementById('progress').textContent = n + ' из 20';
-  document.getElementById('bar').style.width = Math.min(100, (n / 20) * 100) + '%';
-  document.querySelectorAll('.reward').forEach(el => {
-    el.classList.toggle('on', n >= parseInt(el.dataset.n, 10));
-  });
+  const countEl = document.getElementById('count');
+  if (countEl) countEl.textContent = n;
+  paintTiers();
   const hint = document.getElementById('homeHint');
   if (hint && state.code) hint.textContent = 'Ссылка, чтобы не потерять аккаунт: ' + location.origin + location.pathname + '?me=' + state.code;
   const check = document.getElementById('maxCheck');
-  if (state.code) check.href = 'https://max.ru/se15294721_bot?start=v' + state.code;
+  if (state.code && check) check.href = 'https://max.ru/se15294721_bot?start=v' + state.code;
   if (state.maxOk && state.name) {
     document.getElementById('linkBox').textContent = state.link;
     document.getElementById('nameCard').style.display = 'none';
@@ -409,14 +478,94 @@ document.getElementById('backBtn').onclick = () => {
   location.href = 'https://max.ru/se15294721_bot?start=restore';
 };
 
-document.getElementById('giftBox').addEventListener('click', (e) => {
-  const el = e.target.closest && e.target.closest('[data-copy]');
-  if (!el) return;
-  copyCode(el.getAttribute('data-copy') || '');
-});
 document.getElementById('copyBtn').onclick = () => {
-  navigator.clipboard.writeText(state.link).then(() => toast('Скопировано'));
+  const link = state.link || '';
+  if (!link) { toast('Ссылка появится после проверки'); return; }
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(link).then(() => toast('Скопировано')).catch(() => fallbackCopy(link));
+    return;
+  }
+  fallbackCopy(link);
 };
+
+const BATO_LINES = [
+  'Помоги зажечь первый ярус',
+  'Трое друзей — и нижняя гирлянда загорится',
+  'Все бонусы откроются в игре 1 января'
+];
+let batoStep = 0;
+function kick(el, cls) {
+  el.classList.remove(cls);
+  void el.offsetWidth;
+  el.classList.add(cls);
+}
+function openTier(btn) {
+  const need = parseInt(btn.dataset.n, 10);
+  const tier = TIERS.find(t => t.n === need);
+  if (!tier) return;
+  kick(btn, 'press');
+  btn.classList.add('flash');
+  setTimeout(() => btn.classList.remove('flash'), 480);
+  const pop = document.getElementById('pop');
+  const have = state.count || 0;
+  document.getElementById('popTitle').textContent = tier.title;
+  pop.style.left = btn.style.left;
+  pop.style.top = btn.style.top;
+  const codeBox = document.getElementById('popCode');
+  if (have >= need) {
+    const code = giftCode(need);
+    document.getElementById('popNeed').textContent = 'Этап открыт. Код одноразовый.';
+    document.getElementById('popVal').textContent = code;
+    codeBox.hidden = false;
+    document.getElementById('popCopy').onclick = () => {
+      copyCode(code);
+      if (!state.taken || typeof state.taken !== 'object') state.taken = {};
+      state.taken[String(need)] = true;
+      save();
+      paintTiers();
+    };
+    issueGifts();
+  } else {
+    const left = need - have;
+    document.getElementById('popNeed').textContent = 'Ещё ' + left + ' ' + friendsWord(left);
+    codeBox.hidden = true;
+    kick(document.getElementById('sceneImg'), 'sway');
+  }
+  pop.hidden = false;
+}
+document.querySelectorAll('.tier').forEach(btn => {
+  btn.addEventListener('click', (e) => { e.stopPropagation(); openTier(btn); });
+});
+document.getElementById('popX').onclick = () => { document.getElementById('pop').hidden = true; };
+document.getElementById('fit').addEventListener('click', (e) => {
+  if (e.target.closest('.tier') || e.target.closest('.pop') || e.target.closest('.bato')) return;
+  document.getElementById('pop').hidden = true;
+  document.getElementById('bubble').hidden = true;
+});
+document.getElementById('batoBtn').onclick = (e) => {
+  e.stopPropagation();
+  const b = document.getElementById('bubble');
+  b.textContent = BATO_LINES[batoStep % BATO_LINES.length];
+  batoStep++;
+  b.hidden = false;
+  kick(document.getElementById('sceneImg'), 'hop');
+  clearTimeout(window.__batoHide);
+  window.__batoHide = setTimeout(() => { b.hidden = true; }, 2800);
+};
+(function snow() {
+  const box = document.getElementById('snow');
+  for (let i = 0; i < 32; i++) {
+    const s = document.createElement('i');
+    const size = 2 + Math.random() * 3.5;
+    s.style.left = (Math.random() * 100) + '%';
+    s.style.width = size + 'px';
+    s.style.height = size + 'px';
+    s.style.opacity = String(0.35 + Math.random() * 0.55);
+    s.style.animationDuration = (7 + Math.random() * 9) + 's';
+    s.style.animationDelay = (-Math.random() * 12) + 's';
+    box.appendChild(s);
+  }
+})();
 
 document.getElementById('shareBtn').onclick = () => {
   if (navigator.share) {

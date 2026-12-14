@@ -1,7 +1,7 @@
 /* BuryatGo — логика приложения: навигация, уроки, магазин, профиль, лиги, настройки, paywall */
 (function () {
   'use strict';
-  const APP_VERSION = 'BETA 1.12.29';
+  const APP_VERSION = 'BETA 1.12.30';
   window.BG_APP_VERSION = APP_VERSION;
 
   // Global lesson swipe-down lock
@@ -3938,6 +3938,8 @@ function horseModal(id) {
     if (s.promoOff) { s.promoOff = null; S.save(); }
   }
   function superPrice() {
+    const s = st();
+    if (!payPromo && s.promoOff && s.promoOff.price) payPromo = s.promoOff;
     const list = D.prices.lifetime;
     const sale = D.prices.sale || list;
     if (payPromo && payPromo.price) return { base: list, sale, off: Math.max(0, sale - payPromo.price), price: payPromo.price };
@@ -4160,12 +4162,40 @@ function horseModal(id) {
       if (got < (gift.tier || 99)) { haptic('error'); toast('Этот код ещё не заработан'); return; }
       const claimed = await C.claimGift(code);
       if (!claimed) { toast('Не удалось активировать. Попробуйте ещё раз'); return; }
-      if (gift.kind === 'super') {
+      if (gift.tier === 3) {
+        const sale = (D.prices && (D.prices.sale || D.prices.lifetime)) || 0;
+        const price = Math.max(1, sale - 100);
+        payPromo = { code, price };
+        s.promoOff = { code, price };
+        if (!Array.isArray(s.giftLog)) s.giftLog = [];
+        if (s.giftLog.indexOf(code) < 0) s.giftLog.push(code);
+        S.save();
+        closeModal();
+        openPaywall(true);
+        toast('Скидка 100 ₽ на Super');
+      } else if (gift.tier === 20 || (gift.kind === 'super' && !(gift.days | 0))) {
         closeModal();
         if (!Array.isArray(s.giftLog)) s.giftLog = [];
         if (s.giftLog.indexOf(code) < 0) s.giftLog.push(code);
         if (window.BG_GUARD) window.BG_GUARD.trustPremium();
-        grantSuperDays(gift.days || 7);
+        grantSuper('promo');
+      } else if (gift.kind === 'super' || gift.tier === 10) {
+        closeModal();
+        if (!Array.isArray(s.giftLog)) s.giftLog = [];
+        if (s.giftLog.indexOf(code) < 0) s.giftLog.push(code);
+        if (window.BG_GUARD) window.BG_GUARD.trustPremium();
+        grantSuperDays(gift.tier === 10 ? 21 : (gift.days || 7));
+      } else if (gift.kind === 'discount') {
+        const sale = (D.prices && (D.prices.sale || D.prices.lifetime)) || 0;
+        const price = Math.max(1, sale - (gift.amount || 100));
+        payPromo = { code, price };
+        s.promoOff = { code, price };
+        if (!Array.isArray(s.giftLog)) s.giftLog = [];
+        if (s.giftLog.indexOf(code) < 0) s.giftLog.push(code);
+        S.save();
+        closeModal();
+        openPaywall(true);
+        toast('Скидка ' + (gift.amount || 100) + ' ₽ на Super');
       } else {
         const a = gift.amount || 0;
         if (!Array.isArray(s.giftLog)) s.giftLog = [];
