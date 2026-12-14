@@ -170,7 +170,7 @@ body {
   padding: 72px 20px calc(14px + env(safe-area-inset-bottom));
   background: linear-gradient(180deg, rgba(6,15,31,0) 0%, rgba(6,15,31,.92) 36%, rgba(6,15,31,.92) 100%);
 }
-#copyBtn, #shareBtn, .dock .card, .dock input, .dock a.btn, .buy-row, .buy-row .btn { pointer-events: auto; }
+#copyBtn, #shareBtn, .dock .card, .dock input, .dock a.btn, .donate, .donate button { pointer-events: auto; }
 .dock-in { max-width: 880px; margin: 0 auto; }
 .count-plaque {
   display: inline-flex; align-items: baseline; gap: 10px;
@@ -204,14 +204,26 @@ body {
 .link-box { display: none; }
 .share-btns { display: flex; gap: 8px; max-width: 420px; }
 .share-btns .btn { flex: 1; }
-.buy-row { display: flex; gap: 8px; max-width: 420px; margin-top: 8px; }
-.buy-row .btn { flex: 1; font-size: 13px; padding: 8px 6px; }
+.donate { margin-top: 14px; }
+.donate-list { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+.donate-list button {
+  pointer-events: auto;
+  display: flex; justify-content: space-between; align-items: center; gap: 12px;
+  width: 100%; padding: 12px 14px; border-radius: 14px; cursor: pointer;
+  border: 1px solid rgba(255, 214, 140, .35);
+  background: rgba(255, 198, 84, .1);
+  color: #F2F6FC; font-family: inherit; font-weight: 700; font-size: 15px;
+}
+.donate-list button:active { transform: scale(.98); }
+.donate-list button:disabled { opacity: .55; }
+.donate-list b { color: #FFD98A; font-size: 16px; white-space: nowrap; }
+.donate-msg { margin-top: 8px; min-height: 1.2em; color: #E7C98A; font-size: 13px; line-height: 1.4; }
 .adm-btn { display: none; }
 .fine { margin-top: 12px; font-size: 12px; font-weight: 500; line-height: 1.45; color: #8FA4C4; }
 .toast {
   position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%);
   background: #193F85; color: #fff; padding: 10px 16px; border-radius: 12px;
-  font-size: 14px; z-index: 12; display: none;
+  font-size: 14px; z-index: 60; display: none;
 }
 .toast.show { display: block; }
 #checkMsg { margin-top: 8px; font-size: 12px; color: #A8BBD6; min-height: 1.2em; }
@@ -323,10 +335,15 @@ body {
         <button class="btn ghost" id="copyBtn" type="button">Копировать</button>
         <button class="btn" id="shareBtn" type="button">Поделиться</button>
       </div>
-      <div class="buy-row">
-        <button class="btn ghost" type="button" data-buy="1">1 · 79 ₽</button>
-        <button class="btn ghost" type="button" data-buy="3">3 · 199 ₽</button>
-        <button class="btn ghost" type="button" data-buy="5">5 · 299 ₽</button>
+      <div class="card donate" id="donateCard">
+        <h3>Донат</h3>
+        <p>Покупаешь приглашения на свою ёлку. Они зажигают ярусы так же, как друзья. Оплата картой через ЮKassa: деньги списываются только если их страница открылась и ты подтвердил платёж.</p>
+        <div class="donate-list">
+          <button type="button" data-buy="1"><span>1 приглашение</span><b>79 ₽</b></button>
+          <button type="button" data-buy="3"><span>3 приглашения</span><b>199 ₽</b></button>
+          <button type="button" data-buy="5"><span>5 приглашений</span><b>299 ₽</b></button>
+        </div>
+        <p class="donate-msg" id="donateMsg"></p>
       </div>
     </div>
     <p class="fine">Сбор до 25 декабря · Одноразовые промокоды · Виртуальные награды для BuryatGo (релиз 1 января)</p>
@@ -790,24 +807,38 @@ const PAY = 'https://buryatgo-site.matials345.workers.dev';
 document.querySelectorAll('[data-buy]').forEach(btn => {
   btn.onclick = async () => {
     const n = parseInt(btn.getAttribute('data-buy'), 10) || 0;
-    if (!validCode(state.code)) { toast('Сначала подтверди канал'); return; }
+    const say = (t) => {
+      const el = document.getElementById('donateMsg');
+      if (el) el.textContent = t;
+      toast(t);
+    };
+    if (!validCode(state.code)) { say('Сначала подтверди канал'); return; }
     btn.disabled = true;
+    say('Открываем оплату ЮKassa…');
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 12000);
     try {
       const r = await fetch(PAY + '/invite', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ref: state.code, n: n })
+        body: JSON.stringify({ ref: state.code, n: n }),
+        signal: ctrl.signal
       });
       const j = await r.json().catch(() => ({}));
       if (!r.ok || !j.url || !j.id) {
-        toast(r.status === 404 ? 'Оплата приглашений ещё не включена' : (j.error || 'Оплата не открылась'));
+        say(r.status === 404 ? 'Оплата приглашений ещё не включена' : (j.error || 'Оплата не открылась'));
         return;
       }
       sessionStorage.setItem('bg_inv_pay', j.id);
-      location.href = j.url;
+      const opened = window.open(j.url, '_blank', 'noopener');
+      if (!opened) location.href = j.url;
+      say('Оплата открыта в новой вкладке. Если там «Не удаётся получить доступ» — это не отвечает сайт ЮKassa, чаще из‑за VPN. Деньги не списались. Попробуй другую сеть или выключи этот VPN.');
     } catch (e) {
-      toast('Оплата не открылась');
+      say(e && e.name === 'AbortError'
+        ? 'Оплата не ответила за 12 секунд. Без рабочего VPN до ЮKassa часто не достучаться.'
+        : 'Оплата не открылась. Проверь интернет и нажми ещё раз.');
     } finally {
+      clearTimeout(timer);
       btn.disabled = false;
     }
   };
