@@ -71,6 +71,7 @@ export default {
       if (path === '/confirm' && req.method === 'POST') return cors(await confirmPay(req, env));
       if (path === '/invite' && req.method === 'POST') return cors(await createInvitePay(req, env));
       if (path === '/invite-ok' && req.method === 'POST') return cors(await confirmInvitePay(req, env));
+      if (path === '/support' && req.method === 'POST') return cors(await supportTicket(req, env));
       return cors(json({ error: 'Нет такого адреса' }, 404));
     } catch (e) {
       return cors(json({ error: 'Оплата не открылась' }, 500));
@@ -160,4 +161,42 @@ async function confirmInvitePay(req, env) {
   const paid = Math.round(parseFloat(j.amount && j.amount.value) || 0);
   if (paid !== sum) return json({ ok: false });
   return json({ ok: true, n, ref: String(meta.ref || '') });
+}
+
+async function supportChat(env, token) {
+  if (env.TG_ADMIN_CHAT) return String(env.TG_ADMIN_CHAT);
+  const r = await fetch('https://api.telegram.org/bot' + token + '/getUpdates?limit=20');
+  const j = await r.json().catch(() => ({}));
+  let chat = '';
+  for (const u of j.result || []) {
+    const m = u.message || u.edited_message;
+    if (m && m.chat && m.chat.type === 'private') chat = String(m.chat.id);
+  }
+  return chat;
+}
+
+async function supportTicket(req, env) {
+  const token = env.TG_BOT_TOKEN || '9102306819:AAGmIZYova7qPFTXxHM4KLoz9pdeHODJPoo';
+  const form = await req.formData().catch(() => null);
+  if (!form) return json({ error: 'Заявка не прочиталась' }, 400);
+  const contact = String(form.get('contact') || '').trim().slice(0, 160);
+  const text = String(form.get('text') || '').trim().slice(0, 1200);
+  const code = String(form.get('code') || '').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 12);
+  const photo = form.get('photo');
+  if (contact.length < 3) return json({ error: 'Напиши, как с тобой связаться' }, 400);
+  if (text.length < 5) return json({ error: 'Напиши, что случилось' }, 400);
+  if (!photo || typeof photo.arrayBuffer !== 'function' || photo.size < 1000 || photo.size > 5000000) {
+    return json({ error: 'Нужен снимок, что оплата прошла' }, 400);
+  }
+  if (!/^image\//.test(photo.type || '')) return json({ error: 'Нужна фотография' }, 400);
+  const chat = await supportChat(env, token);
+  if (!chat) return json({ error: 'Поддержка ещё подключается. Напиши чуть позже.' }, 503);
+  const caption = 'Заявка с ёлки\nКонтакт: ' + contact + (code ? '\nКод: ' + code : '') + '\n\n' + text;
+  const out = new FormData();
+  out.set('chat_id', chat);
+  out.set('caption', caption.slice(0, 1000));
+  out.set('photo', photo, photo.name || 'pay.jpg');
+  const sent = await fetch('https://api.telegram.org/bot' + token + '/sendPhoto', { method: 'POST', body: out });
+  if (!sent.ok) return json({ error: 'Не удалось отправить заявку' }, 502);
+  return json({ ok: true });
 }

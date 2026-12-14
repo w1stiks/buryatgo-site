@@ -231,14 +231,17 @@ body {
 .donate-msg { margin-top: 8px; min-height: 1.2em; color: #E7C98A; font-size: 13px; line-height: 1.4; }
 .sheet {
   position: relative; z-index: 9; pointer-events: auto;
+  min-height: 100dvh;
   padding: 72px 20px 64px;
-  background: #071021;
+  background: #071429;
 }
 body::after {
   content: '';
   display: block;
-  height: 50vh;
-  background: #071021;
+  position: relative;
+  z-index: 9;
+  height: 100dvh;
+  background: #071429;
 }
 .sheet-in { max-width: 640px; margin: 0 auto; }
 .agree { display: flex; gap: 10px; align-items: flex-start; margin: 12px 0; color: #C5D4EA; font-size: 13px; line-height: 1.45; }
@@ -266,6 +269,10 @@ body::after {
 .adm-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .adm-grid .btn { width: 100%; }
 .adm-grid .wide { grid-column: 1 / -1; }
+.adm input {
+  width: 100%; margin: 0 0 8px; padding: 8px 10px; border-radius: 10px;
+  border: 1px solid rgba(255,255,255,.2); background: rgba(11,30,66,.55); color: #fff; font: inherit;
+}
 .lock {
   position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center;
   background: rgba(4, 10, 22, .45); padding: 16px;
@@ -294,6 +301,14 @@ body::after {
     <button class="btn ghost" type="button" data-add="10">+10</button>
     <button class="btn ghost wide" id="admReset" type="button">Убрать добавленные</button>
     <button class="btn ghost wide" id="admHide" type="button">Скрыть</button>
+  </div>
+  <p>Если человеку не пришли оплаченные приглашения — впиши его код и выдай.</p>
+  <input id="admWho" type="text" placeholder="код человека" maxlength="12" autocomplete="off" autocapitalize="off" spellcheck="false">
+  <div class="adm-grid">
+    <button class="btn" type="button" data-give="1">Ему +1</button>
+    <button class="btn" type="button" data-give="3">Ему +3</button>
+    <button class="btn ghost" type="button" data-give="5">Ему +5</button>
+    <button class="btn ghost wide" type="button" id="admBot">Заявки в Telegram</button>
   </div>
 </div>
 <div class="lock" id="lock" hidden>
@@ -378,7 +393,7 @@ body::after {
       <p>Покупаешь приглашения на свою ёлку. Они зажигают ярусы так же, как друзья. Страница ЮKassa у части людей открывается только с VPN — если она пустая, включи VPN и нажми ссылку ещё раз. Деньги не списываются, пока оплата не прошла.</p>
       <label class="agree">
         <input id="agreePay" type="checkbox">
-        <span>Я принимаю <a href="offer.html" target="_blank" rel="noopener">оферту</a> и <a href="privacy.html" target="_blank" rel="noopener">политику конфиденциальности</a>. Приглашения — цифровая услуга: после зачисления она оказана, и деньги не возвращаются. Если оплата прошла, а приглашения не появились — напиши в <a href="https://t.me/buryatgotgk" target="_blank" rel="noopener">Telegram</a>, вернём.</span>
+        <span>Я принимаю <a href="offer.html" target="_blank" rel="noopener">оферту</a> и <a href="privacy.html" target="_blank" rel="noopener">политику конфиденциальности</a>. Приглашения — цифровая услуга: после зачисления она оказана, и деньги не возвращаются. Если оплата прошла, а приглашения не появились — открой <a href="support.html">поддержку</a> и оставь контакт.</span>
       </label>
       <div class="donate-list">
         <button type="button" data-buy="1"><span>1 приглашение</span><b>79 ₽</b></button>
@@ -957,6 +972,34 @@ document.addEventListener('visibilitychange', () => {
 document.querySelectorAll('[data-add]').forEach(btn => {
   btn.onclick = () => addTestInvites(parseInt(btn.getAttribute('data-add'), 10) || 1);
 });
+async function giveInvites(n) {
+  const code = (document.getElementById('admWho').value || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  if (!/^[a-z0-9]{4,12}$/.test(code)) { toast('Впиши код человека'); return; }
+  let added = 0;
+  let lastErr = '';
+  for (let i = 0; i < n; i++) {
+    const id = ('p' + Math.random().toString(36).slice(2, 12)).replace(/[^a-z0-9]/g, '').slice(0, 12);
+    const r = await fetch(FS + '/refs/' + encodeURIComponent(code) + '/invites?documentId=' + encodeURIComponent(id) + '&' + KEYQ, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ fields: { name: { stringValue: 'Поддержка' }, at: { integerValue: String(Date.now()) } } })
+    });
+    if (r.ok || r.status === 409) added++;
+    else lastErr = String(r.status);
+  }
+  toast(added ? (code + ' +' + added) : ('База не приняла ' + lastErr));
+}
+document.querySelectorAll('[data-give]').forEach(btn => {
+  btn.onclick = () => giveInvites(parseInt(btn.getAttribute('data-give'), 10) || 1);
+});
+document.getElementById('admBot').onclick = () => {
+  window.open('https://t.me/BuryatGoFriends_bot', '_blank', 'noopener');
+  toast('Напиши боту любое слово. После этого заявки с сайта будут приходить туда.');
+};
+addEventListener('scroll', () => {
+  const fit = document.querySelector('.fit');
+  if (fit) fit.style.visibility = scrollY > innerHeight * 0.85 ? 'hidden' : '';
+}, { passive: true });
 document.getElementById('admReset').onclick = () => resetTestInvites();
 
 document.getElementById('maxCheck').addEventListener('click', () => {
