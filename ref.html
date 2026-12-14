@@ -3,13 +3,15 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#071429">
 <title>BuryatGo — Пригласи друзей</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
 * { box-sizing: border-box; margin: 0; padding: 0; }
-html, body { min-height: 100%; }
+html, body { min-height: 100%; background: #071429; }
+html { color-scheme: dark; overscroll-behavior-y: none; }
 body {
   font-family: 'Nunito', sans-serif;
   font-weight: 500;
@@ -34,6 +36,7 @@ body {
   transition: filter .7s ease;
 }
 @media (min-width: 860px) {
+  .ny-bar { max-width: 180px; width: 20%; height: 7px; top: 23%; }
   .fit {
     height: min(100dvh, calc(100vw * 1792 / 1008));
     top: 50%; left: 50%;
@@ -75,8 +78,8 @@ body {
 }
 .ny-bar {
   position: absolute; z-index: 6; pointer-events: none;
-  left: 35%; top: 23%;
-  width: 240px; max-width: 48%; height: 8px;
+  left: 35%; top: 24.5%;
+  width: 26%; max-width: 132px; height: 6px;
   transform: translateX(-50%);
   border-radius: 999px;
   background: rgba(255, 255, 255, .14);
@@ -228,8 +231,14 @@ body {
 .donate-msg { margin-top: 8px; min-height: 1.2em; color: #E7C98A; font-size: 13px; line-height: 1.4; }
 .sheet {
   position: relative; z-index: 9; pointer-events: auto;
-  padding: 72px 20px 48px;
-  background: linear-gradient(180deg, rgba(7,16,33,0) 0%, #071021 70px, #071021 100%);
+  padding: 72px 20px 64px;
+  background: #071021;
+}
+body::after {
+  content: '';
+  display: block;
+  height: 50vh;
+  background: #071021;
 }
 .sheet-in { max-width: 640px; margin: 0 auto; }
 .agree { display: flex; gap: 10px; align-items: flex-start; margin: 12px 0; color: #C5D4EA; font-size: 13px; line-height: 1.45; }
@@ -366,7 +375,7 @@ body {
   <div class="sheet-in">
     <div class="card donate" id="donateCard">
       <h3>Донат</h3>
-      <p>Покупаешь приглашения на свою ёлку. Они зажигают ярусы так же, как друзья. Оплата картой или через СБП на странице ЮKassa.</p>
+      <p>Покупаешь приглашения на свою ёлку. Они зажигают ярусы так же, как друзья. Страница ЮKassa у части людей открывается только с VPN — если она пустая, включи VPN и нажми ссылку ещё раз. Деньги не списываются, пока оплата не прошла.</p>
       <label class="agree">
         <input id="agreePay" type="checkbox">
         <span>Я принимаю <a href="offer.html" target="_blank" rel="noopener">оферту</a> и <a href="privacy.html" target="_blank" rel="noopener">политику конфиденциальности</a>. Приглашения — цифровая услуга: после зачисления она оказана, и деньги не возвращаются. Если оплата прошла, а приглашения не появились — напиши в <a href="https://t.me/buryatgotgk" target="_blank" rel="noopener">Telegram</a>, вернём.</span>
@@ -380,6 +389,11 @@ body {
       <p id="payHold"></p>
       <button class="btn ghost" id="payCheck" type="button" style="margin-top:8px;display:none">Я оплатил — проверить</button>
       <p class="legal-note">Деньги списывает ЮKassa (ООО НКО «ЮМани»). Номер карты мы не видим и не храним. Нажимая оплату, ты соглашаешься, что доступ начинается сразу, поэтому отказ от услуги после зачисления приглашений не применяется.</p>
+      <div class="card" style="margin-top:12px">
+        <h3>Если донат не пришёл</h3>
+        <p>Напиши в поддержку код со страницы и что оплата прошла, а приглашения не зачислились. Ответим в Telegram или MAX.</p>
+        <a class="btn" id="supportLink" href="support.html" style="margin-top:8px">Открыть поддержку</a>
+      </div>
     </div>
   </div>
 </section>
@@ -548,6 +562,8 @@ function render() {
   if (hint && state.code) hint.textContent = 'Ссылка, чтобы не потерять аккаунт: ' + location.origin + location.pathname + '?me=' + state.code;
   const check = document.getElementById('maxCheck');
   if (state.code && check) check.href = 'https://max.ru/se15294721_bot?start=v' + state.code;
+  const support = document.getElementById('supportLink');
+  if (support && state.code) support.href = 'support.html?me=' + state.code;
   if (state.maxOk && state.name) {
     document.getElementById('linkBox').textContent = state.link;
     document.getElementById('nameCard').style.display = 'none';

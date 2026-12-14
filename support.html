@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#071429">
+<title>Поддержка — BuryatGo</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { background: #071429; color-scheme: dark; }
+body {
+  font-family: 'Nunito', sans-serif;
+  color: #F2F6FC;
+  background: #071429;
+  min-height: 100dvh;
+  padding: 28px 18px 48px;
+}
+.wrap { max-width: 560px; margin: 0 auto; }
+h1 { font-size: 26px; font-weight: 700; }
+.lead { color: #A8BBD6; margin: 8px 0 18px; line-height: 1.45; }
+.card {
+  background: rgba(255,255,255,.05);
+  border: 1px solid rgba(255,255,255,.12);
+  border-radius: 16px;
+  padding: 14px;
+  margin-bottom: 12px;
+}
+h2 { font-size: 16px; margin-bottom: 6px; }
+p { color: #C5D4EA; font-size: 14px; line-height: 1.45; }
+.btn {
+  display: block; margin-top: 10px; padding: 12px;
+  border-radius: 12px; text-align: center; text-decoration: none;
+  background: #2E4E78; color: #F2F6FC; font-weight: 700;
+}
+.btn.ghost { background: transparent; border: 1px solid rgba(255,255,255,.2); }
+.msg {
+  margin-top: 10px; padding: 10px 12px; border-radius: 12px;
+  background: rgba(0,0,0,.25); color: #F2F6FC; font-size: 14px; line-height: 1.4;
+}
+a.back { color: #FFD98A; font-weight: 700; text-decoration: none; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p><a class="back" id="back" href="ref.html">← К ёлке</a></p>
+  <h1>Поддержка</h1>
+  <p class="lead">Если страница оплаты не открылась или приглашения не зачислились после оплаты.</p>
+
+  <div class="card">
+    <h2>Страница ЮKassa не открывается</h2>
+    <p>Это их сайт, он у части людей отвечает только через VPN. Включи VPN, вернись к ёлке и нажми «Открыть оплату» ещё раз. Пока их страница пустая, деньги не списываются.</p>
+  </div>
+
+  <div class="card">
+    <h2>Оплата прошла, приглашений нет</h2>
+    <p>Напиши в Telegram или MAX. Вставь готовый текст — в нём уже твой код, если ты открыл поддержку со страницы ёлки.</p>
+    <div class="msg" id="msg">Донат не зачислился. Код: —</div>
+    <button class="btn" id="copy" type="button">Скопировать текст</button>
+    <a class="btn" href="https://t.me/buryatgotgk" target="_blank" rel="noopener">Написать в Telegram</a>
+    <a class="btn ghost" href="https://max.ru/se15294721_bot" target="_blank" rel="noopener">Написать в MAX</a>
+  </div>
+</div>
+<script>
+const me = (new URLSearchParams(location.search).get('me') || '').replace(/[^a-z0-9]/gi, '').slice(0, 12);
+const text = 'Донат не зачислился. Оплата прошла, приглашения не появились. Код: ' + (me || 'не указан');
+document.getElementById('msg').textContent = text;
+if (me) document.getElementById('back').href = 'ref.html?me=' + me;
+document.getElementById('copy').onclick = () => {
+  const done = () => { document.getElementById('copy').textContent = 'Скопировано'; };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done).catch(done);
+  else done();
+};
+</script>
+</body>
+</html>
