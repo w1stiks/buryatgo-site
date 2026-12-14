@@ -27,8 +27,26 @@ body {
   aspect-ratio: 1008 / 1792;
   transform: translate(-56%, -42%);
 }
-.scene-img { width: 100%; height: 100%; object-fit: cover; object-position: center 42%; display: block; }
-.scene-img.hop { animation: hop .45s ease; }
+.scene-img {
+  width: 100%; height: 100%; object-fit: cover; object-position: center 42%; display: block;
+  clip-path: polygon(0 0, 100% 0, 100% 49%, 60% 49%, 60% 80%, 100% 80%, 100% 100%, 0 100%);
+}
+.bato-hold { position: absolute; inset: 0; pointer-events: none; z-index: 3; }
+.bato-sprite {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  object-fit: cover; object-position: center 42%; pointer-events: none;
+  clip-path: inset(49% 0 20% 60%);
+  transform-origin: 76% 80%;
+  filter: brightness(.84) saturate(.82);
+  transform: rotate(-2.4deg);
+  transition: filter .7s ease;
+}
+.bato-sprite.glad { animation: glad 3.4s ease-in-out infinite; }
+@keyframes glad {
+  0%, 100% { transform: rotate(-1deg); }
+  50% { transform: rotate(1.1deg); }
+}
+.bato-hold.hop { animation: hop .45s ease; }
 @keyframes hop { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(-8px); } }
 @media (min-width: 860px) {
   .fit {
@@ -38,6 +56,56 @@ body {
     -webkit-mask-image: linear-gradient(to right, transparent 0%, black 16%, black 84%, transparent 100%);
     mask-image: linear-gradient(to right, transparent 0%, black 16%, black 84%, transparent 100%);
   }
+}
+.veil, .lamps {
+  position: absolute; pointer-events: none; z-index: 3;
+  transition: opacity .7s ease;
+}
+.veil {
+  background: rgba(7, 20, 41, .72);
+  backdrop-filter: brightness(.42) saturate(.25);
+  -webkit-backdrop-filter: brightness(.42) saturate(.25);
+  border-radius: 46%;
+  -webkit-mask-image: radial-gradient(ellipse at 50% 50%, #000 58%, transparent 80%);
+  mask-image: radial-gradient(ellipse at 50% 50%, #000 58%, transparent 80%);
+}
+.veil.star {
+  border-radius: 50%;
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+.lamps {
+  opacity: 0;
+  background:
+    radial-gradient(circle at 22% 58%, rgba(255, 214, 120, .9) 0 2px, transparent 4px),
+    radial-gradient(circle at 40% 46%, rgba(255, 186, 70, .85) 0 2px, transparent 4px),
+    radial-gradient(circle at 58% 62%, rgba(255, 220, 140, .9) 0 2px, transparent 4px),
+    radial-gradient(circle at 74% 44%, rgba(255, 176, 60, .8) 0 2px, transparent 4px),
+    radial-gradient(ellipse at 50% 60%, rgba(255, 196, 90, .38), transparent 72%);
+  mix-blend-mode: screen;
+}
+.lamps.live { animation: twinkle 1.8s ease-in-out infinite; }
+.lamps.star {
+  background: radial-gradient(circle, rgba(255, 226, 140, .95) 0 16%, rgba(255, 186, 60, .55) 34%, transparent 70%);
+}
+@keyframes twinkle {
+  0%, 100% { filter: brightness(1); }
+  50% { filter: brightness(1.45); }
+}
+.ny-bar {
+  position: absolute; z-index: 5; pointer-events: none;
+  left: 35%; top: 23%;
+  width: 240px; max-width: 48%; height: 8px;
+  transform: translateX(-50%);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .14);
+  overflow: hidden;
+}
+.ny-bar i {
+  display: block; height: 100%; width: 0;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #E6B85C, #FFD98A);
+  transition: width .6s ease;
 }
 .tier {
   position: absolute; width: 30%; height: 7.6%;
@@ -197,6 +265,20 @@ body {
 <div class="vignette"></div>
 <div class="fit" id="fit">
   <img class="scene-img" id="sceneImg" src="assets/images/ny-tree.jpg?v=2" alt="Бато наряжает новогоднюю ёлку">
+  <div class="bato-hold" id="batoHold">
+    <img class="bato-sprite" id="batoSprite" src="assets/images/ny-tree.jpg?v=2" alt="">
+  </div>
+  <div class="ny-bar" aria-hidden="true"><i id="nyFill"></i></div>
+  <div class="veil star" style="left:32%;top:28.8%;width:7%;height:4.6%"></div>
+  <div class="lamps star" style="left:32%;top:28.8%;width:7%;height:4.6%"></div>
+  <div class="veil" data-n="20" style="left:22%;top:35.5%;width:26%;height:11%"></div>
+  <div class="lamps" data-n="20" style="left:22%;top:35.5%;width:26%;height:11%"></div>
+  <div class="veil" data-n="10" style="left:18%;top:46.2%;width:34%;height:9.2%"></div>
+  <div class="lamps" data-n="10" style="left:18%;top:46.2%;width:34%;height:9.2%"></div>
+  <div class="veil" data-n="5" style="left:14%;top:55.2%;width:40%;height:9%"></div>
+  <div class="lamps" data-n="5" style="left:14%;top:55.2%;width:40%;height:9%"></div>
+  <div class="veil" data-n="3" style="left:10%;top:64%;width:46%;height:12%"></div>
+  <div class="lamps" data-n="3" style="left:10%;top:64%;width:46%;height:12%"></div>
   <button type="button" class="tier" data-n="20" style="left:35%;top:42.6%" aria-label="20 друзей, Super навсегда"><i></i><span class="cap"></span></button>
   <button type="button" class="tier" data-n="10" style="left:35%;top:51.1%" aria-label="10 друзей, Super на 3 недели"><i></i><span class="cap"></span></button>
   <button type="button" class="tier" data-n="5" style="left:35%;top:60.5%" aria-label="5 друзей, 500 бууз"><i></i><span class="cap"></span></button>
@@ -378,6 +460,51 @@ function paintTiers() {
   });
   const goal = document.getElementById('goalLine');
   if (goal) goal.textContent = next ? next.goal : 'Ёлка зажглась · все награды открыты';
+  lightTree(n);
+}
+function lightTree(n) {
+  const steps = [3, 5, 10, 20];
+  let prev = 0;
+  steps.forEach(need => {
+    const veil = document.querySelector('.veil[data-n="' + need + '"]');
+    const lamps = document.querySelector('.lamps[data-n="' + need + '"]');
+    let open = 0;
+    if (n >= need) open = 1;
+    else if (n > prev) open = ((n - prev) / (need - prev)) * 0.55;
+    if (veil) veil.style.opacity = String(1 - open);
+    if (lamps) {
+      lamps.style.opacity = n >= need ? '1' : String(open);
+      lamps.classList.toggle('live', n >= need);
+    }
+    prev = need;
+  });
+  const starOn = n >= 20;
+  const starVeil = document.querySelector('.veil.star');
+  const starLamps = document.querySelector('.lamps.star');
+  if (starVeil) starVeil.style.opacity = starOn ? '0' : '1';
+  if (starLamps) {
+    starLamps.style.opacity = starOn ? '1' : '0';
+    starLamps.classList.toggle('live', starOn);
+  }
+  const fill = document.getElementById('nyFill');
+  if (fill) fill.style.width = Math.min(100, (n / 20) * 100) + '%';
+  const lit = steps.filter(t => n >= t).length;
+  let part = 0;
+  prev = 0;
+  steps.forEach(need => {
+    if (n >= need) part += 1;
+    else if (n > prev) part += (n - prev) / (need - prev);
+    prev = need;
+  });
+  const warm = part / 4;
+  const sprite = document.getElementById('batoSprite');
+  if (sprite) {
+    const bri = (0.84 + (1.05 - 0.84) * warm).toFixed(3);
+    const sat = (0.82 + (1.05 - 0.82) * warm).toFixed(3);
+    sprite.style.filter = 'brightness(' + bri + ') saturate(' + sat + ')';
+    sprite.classList.toggle('glad', lit > 0);
+    sprite.style.transform = lit > 0 ? '' : 'rotate(-2.4deg)';
+  }
 }
 function render() {
   const n = state.count || 0;
@@ -514,10 +641,32 @@ document.getElementById('copyBtn').onclick = () => {
   fallbackCopy(link);
 };
 
-const BATO_LINES = [
-  'Помоги зажечь первый ярус',
-  'Трое друзей — и нижняя гирлянда загорится',
-  'Все бонусы откроются в игре 1 января'
+const BATO_BY = [
+  [
+    'Темновато тут, поможешь зажечь нижний ярус?',
+    'Позовём троих друзей — и первые огоньки загорятся',
+    'Все бонусы откроются в игре 1 января'
+  ],
+  [
+    'Уже светлее, нижний ярус горит',
+    'Теплее стало. Дальше — ещё друзья',
+    'Все бонусы откроются в игре 1 января'
+  ],
+  [
+    'Отлично идёт, осталось совсем немного',
+    'Огоньки поднимаются выше',
+    'Все бонусы откроются в игре 1 января'
+  ],
+  [
+    'Почти вся ёлка светится',
+    'Ещё немного — и звезда зажжётся',
+    'Отлично идёт, осталось совсем немного'
+  ],
+  [
+    'Ёлка горит. Спасибо, что помог',
+    'Звезда на макушке светится',
+    'Все бонусы откроются в игре 1 января'
+  ]
 ];
 let batoStep = 0;
 function kick(el, cls) {
@@ -570,10 +719,13 @@ document.getElementById('fit').addEventListener('click', (e) => {
 document.getElementById('batoBtn').onclick = (e) => {
   e.stopPropagation();
   const b = document.getElementById('bubble');
-  b.textContent = BATO_LINES[batoStep % BATO_LINES.length];
+  const n = state.count || 0;
+  const lit = [3, 5, 10, 20].filter(t => n >= t).length;
+  const lines = BATO_BY[lit] || BATO_BY[0];
+  b.textContent = lines[batoStep % lines.length];
   batoStep++;
   b.hidden = false;
-  kick(document.getElementById('sceneImg'), 'hop');
+  kick(document.getElementById('batoHold'), 'hop');
   clearTimeout(window.__batoHide);
   window.__batoHide = setTimeout(() => { b.hidden = true; }, 2800);
 };
