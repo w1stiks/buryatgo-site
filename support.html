@@ -25,7 +25,13 @@ input, textarea {
   background: rgba(11,30,66,.55); color: #fff; font: inherit;
 }
 textarea { min-height: 120px; resize: vertical; }
-.hint { color: #8FA4C4; font-size: 13px; margin-top: 6px; line-height: 1.4; }
+.code-lock {
+  padding: 12px 14px; border-radius: 12px;
+  border: 1px solid rgba(255, 214, 140, .35);
+  background: rgba(255, 198, 84, .08);
+  color: #FFD98A; font-weight: 700; font-size: 18px; letter-spacing: .04em;
+  user-select: all;
+}
 .btn {
   display: block; width: 100%; margin-top: 16px; padding: 12px;
   border: 0; border-radius: 12px; cursor: pointer;
@@ -42,9 +48,9 @@ a.back { color: #FFD98A; font-weight: 700; text-decoration: none; }
   <h1>Поддержка</h1>
   <p class="lead">Напиши свой код со страницы ёлки, что случилось, контакт и приложи снимок оплаты. По коду приглашения выдают вручную. Ответ придёт на контакт, который ты оставишь.</p>
   <form id="form">
-    <label for="code">Твой код</label>
-    <input id="code" name="code" required maxlength="12" placeholder="например q6ape8" autocomplete="off" autocapitalize="off" spellcheck="false">
-    <p class="hint">Он написан на странице ёлки под счётчиком: «Твой код».</p>
+    <label>Твой код</label>
+    <p class="code-lock" id="codeLock">…</p>
+    <p class="hint" id="codeHint">Код берётся со страницы ёлки и в заявке не меняется.</p>
     <label for="contact">Как с тобой связаться</label>
     <input id="contact" name="contact" required maxlength="160" placeholder="Telegram, MAX или телефон">
     <p class="hint">Без контакта заявку не отправляем: ответить больше некуда.</p>
@@ -61,22 +67,22 @@ a.back { color: #FFD98A; font-weight: 700; text-decoration: none; }
 const params = new URLSearchParams(location.search);
 const me = (params.get('me') || '').replace(/[^a-z0-9]/gi, '').slice(0, 12).toLowerCase();
 let saved = '';
-try { saved = (JSON.parse(localStorage.getItem('bg_ref_v1') || '{}').code || '').toLowerCase(); } catch (e) {}
-const code = me || saved;
-if (code) {
-  document.getElementById('code').value = code;
-  document.getElementById('back').href = 'ref.html?me=' + code;
-}
+try { saved = String(JSON.parse(localStorage.getItem('bg_ref_v1') || '{}').code || '').toLowerCase(); } catch (e) {}
+const code = /^[a-z0-9]{4,12}$/.test(me) ? me : (/^[a-z0-9]{4,12}$/.test(saved) ? saved : '');
+const lock = document.getElementById('codeLock');
+lock.textContent = code || 'Нет кода';
+if (code) document.getElementById('back').href = 'ref.html?me=' + code;
+else document.getElementById('codeHint').textContent = 'Открой поддержку с кнопки на своей ёлке — код подставится сам.';
 const form = document.getElementById('form');
 const msg = document.getElementById('msg');
 const send = document.getElementById('send');
+if (!code) send.disabled = true;
 form.onsubmit = async (e) => {
   e.preventDefault();
-  const who = document.getElementById('code').value.toLowerCase().replace(/[^a-z0-9]/g, '');
+  if (!code) { msg.textContent = 'Нет кода. Открой поддержку со своей ёлки.'; return; }
   const contact = document.getElementById('contact').value.trim();
   const text = document.getElementById('text').value.trim();
   const photo = document.getElementById('photo').files[0];
-  if (!/^[a-z0-9]{4,12}$/.test(who)) { msg.textContent = 'Впиши свой код со страницы ёлки.'; return; }
   if (contact.length < 3) { msg.textContent = 'Напиши, как с тобой связаться.'; return; }
   if (text.length < 5) { msg.textContent = 'Напиши, что случилось.'; return; }
   if (!photo) { msg.textContent = 'Приложи снимок, что оплата прошла.'; return; }
@@ -84,7 +90,7 @@ form.onsubmit = async (e) => {
   const body = new FormData();
   body.set('contact', contact);
   body.set('text', text);
-  body.set('code', who);
+  body.set('code', code);
   body.set('photo', photo);
   send.disabled = true;
   msg.textContent = 'Отправляем…';
@@ -96,8 +102,10 @@ form.onsubmit = async (e) => {
       send.disabled = false;
       return;
     }
-    form.reset();
-    msg.textContent = 'Заявка ушла. Ответ придёт на контакт, который ты оставил.';
+    document.getElementById('contact').value = '';
+    document.getElementById('text').value = '';
+    document.getElementById('photo').value = '';
+    msg.textContent = 'Заявка ушла. Код ' + code + ' в ней на месте. Ответ придёт на контакт, который ты оставил.';
   } catch (err) {
     msg.textContent = 'Сеть не ответила. Попробуй ещё раз.';
     send.disabled = false;
