@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Сад у моря</title>
+<style>
+html,body{height:100%;margin:0;overflow:hidden;background:#14343c;color:#f3ecdf;font-family:Segoe UI,sans-serif}
+button{cursor:pointer;font:inherit}
+canvas{position:fixed;inset:0;width:100vw;height:100vh;display:block}
+.mark,.dock{position:absolute;z-index:2;background:#f3ecdf;color:#1c2a28;border-radius:1.25rem;box-shadow:0 18px 40px #08161a59}
+.mark{top:1rem;left:1rem;max-width:16rem;padding:.85rem 1rem}
+.eyebrow{margin:0;letter-spacing:.16em;text-transform:uppercase;color:#2c5642;font-size:.75rem}
+h1,.clock{font-family:Palatino,serif;margin:0}
+h1{font-size:1.65rem}
+.caption{margin:.35rem 0 0;color:#5e6d68;line-height:1.45}
+.dock{left:50%;bottom:1rem;transform:translateX(-50%);width:min(42rem,calc(100% - 2rem));padding:.85rem 1rem 1rem}
+.dock-top{display:flex;justify-content:space-between;align-items:center}
+.clock{font-size:1.35rem;font-weight:700}
+.flow,.weathers button{border-radius:999px;min-height:2.75rem}
+.flow{border:0;background:transparent;color:#2c5642;font-weight:700;padding:.4rem .85rem}
+.flow[data-on="true"],.weathers button[data-on="true"]{background:#2c5642;color:#f3ecdf;border-color:#2c5642}
+.slider{display:grid;color:#5e6d68;font-size:.8rem;margin:.4rem 0}
+.slider input{width:100%;accent-color:#c4894a;min-height:2.75rem}
+.weathers{display:flex;flex-wrap:wrap;gap:.4rem}
+.weathers button{border:1px solid #2c56422e;background:transparent;color:#1c2a28;padding:.4rem .75rem}
+@media(max-width:720px){.caption{display:none}.mark{max-width:13rem}}
+</style>
+</head>
+<body>
+<canvas id="garden"></canvas>
+<header class="mark"><p class="eyebrow">Ниваки</p><h1>Сад у моря</h1><p class="caption" id="caption"></p></header>
+<section class="dock">
+<div class="dock-top"><p class="clock" id="clock">14:12</p><button class="flow" id="flow" type="button">Пустить день</button></div>
+<label class="slider">Время суток<input id="hour" type="range" min="0" max="24" step="0.01" value="14.2"></label>
+<div class="weathers" id="weathers">
+<button type="button" data-id="clear">Ясно</button>
+<button type="button" data-id="cloud" data-on="true">Облака</button>
+<button type="button" data-id="rain">Дождь</button>
+<button type="button" data-id="snow">Снег</button>
+<button type="button" data-id="mist">Туман</button>
+</div>
+</section>
+<script>
+(function () {
+  var state = { hour: 14.2, weather: "cloud", auto: false };
+  function hash(n) { var x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); }
+  function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+  function mix(a, b, t) {
+    var pa = parseInt(a.slice(1), 16), pb = parseInt(b.slice(1), 16), u = clamp(t, 0, 1);
+    var r = ((pa >> 16) & 255) + (((pb >> 16) & 255) - ((pa >> 16) & 255)) * u;
+    var g = ((pa >> 8) & 255) + (((pb >> 8) & 255) - ((pa >> 8) & 255)) * u;
+    var bl = (pa & 255) + ((pb & 255) - (pa & 255)) * u;
+    return "rgb(" + (r | 0) + "," + (g | 0) + "," + (bl | 0) + ")";
+  }
+  function rgba(hex, a) {
+    var n = parseInt(hex.slice(1), 16);
+    return "rgba(" + ((n >> 16) & 255) + "," + ((n >> 8) & 255) + "," + (n & 255) + "," + a + ")";
+  }
+  function nightOf(h) {
+    if (h >= 7 && h <= 17) return 0;
+    if (h > 17 && h < 20.5) return (h - 17) / 3.5;
+    if (h >= 20.5 || h <= 4.8) return 1;
+    return 1 - (h - 4.8) / 2.2;
+  }
+  var SKY = [
+    { h: 0, t: "#070b18", l: "#24324e" }, { h: 5, t: "#1a2748", l: "#e0a07a" },
+    { h: 8, t: "#7eabcf", l: "#f2e2cf" }, { h: 12, t: "#6f97b8", l: "#e4ecee" },
+    { h: 17, t: "#c46a58", l: "#f3d7b0" }, { h: 20, t: "#1a2044", l: "#6a4a58" },
+    { h: 24, t: "#070b18", l: "#24324e" }
+  ];
+  function sky(hour, k) {
+    var h = ((hour % 24) + 24) % 24, i = 0;
+    while (i < SKY.length - 1 && SKY[i + 1].h < h) i++;
+    var a = SKY[i], b = SKY[Math.min(i + 1, SKY.length - 1)];
+    var tt = b.h === a.h ? 0 : (h - a.h) / (b.h - a.h);
+    return mix(a[k], b[k], tt);
+  }
+  function viewOf(w, h) {
+    var wide = w / h > 1.05;
+    return {
+      w: w, h: h,
+      shore: h * (wide ? 0.4 : 0.32),
+      houseL: w * 0.03,
+      houseR: w * (wide ? 0.34 : 0.48),
+      deck: h * (wide ? 0.5 : 0.4),
+      treeX: w * (wide ? 0.63 : 0.56),
+      treeY: h * (wide ? 0.56 : 0.46)
+    };
+  }
+  function ellipse(ctx, x, y, rx, ry) {
+    ctx.beginPath();
+    ctx.ellipse(x, y, Math.max(0.5, rx), Math.max(0.5, ry), 0, 0, 6.2832);
+  }
+  function pad(ctx, x, y, rx, ry, seed, light) {
+    ctx.fillStyle = rgba("#10261c", 0.35);
+    ellipse(ctx, x, y + ry * 0.3, rx, ry * 0.7); ctx.fill();
+    for (var i = 0; i < 22; i++) {
+      var a = hash(seed + i), b = hash(seed + i + 9), shade = 0.3 + light * 0.5 + (1 - b) * 0.2;
+      ctx.fillStyle = "rgba(" + (24 + shade * 28 | 0) + "," + (60 + shade * 80 | 0) + "," + (48 + shade * 36 | 0) + ",0.9)";
+      ellipse(ctx, x + (a - 0.5) * rx * 1.6, y + (b - 0.4) * ry * 1.2, rx * (0.22 + hash(seed + i + 3) * 0.18), ry * (0.3 + hash(seed + i + 5) * 0.25));
+      ctx.fill();
+    }
+  }
+  function pine(ctx, v, light, anim) {
+    var x = v.treeX, y = v.treeY;
+    ctx.strokeStyle = mix("#4a3424", "#1a120e", 1 - light);
+    ctx.lineWidth = Math.max(8, v.w * 0.012);
+    ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + v.w * 0.03, y - v.h * 0.12, x + v.w * 0.02, y - v.h * 0.28); ctx.stroke();
+    [{ dx: 0.1, dy: -0.3, rx: 0.09, ry: 0.055 }, { dx: 0, dy: -0.38, rx: 0.07, ry: 0.045 }, { dx: -0.08, dy: -0.26, rx: 0.075, ry: 0.048 }, { dx: 0.05, dy: -0.2, rx: 0.06, ry: 0.038 }, { dx: 0.12, dy: -0.18, rx: 0.055, ry: 0.034 }].forEach(function (p, i) {
+      pad(ctx, x + v.w * p.dx + Math.sin(anim * 0.6 + i) * 4, y + v.h * p.dy, v.w * p.rx, v.h * p.ry, 20 + i * 17, light);
+    });
+  }
+  function house(ctx, v, light, night, glow) {
+    var x0 = v.houseL, x1 = v.houseR, deck = v.deck, wall = deck - v.h * 0.16, eave = wall, ridge = wall - v.h * 0.14, cx = (x0 + x1) / 2;
+    if (glow) {
+      ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.fillStyle = rgba("#ffd18a", 0.35 * night);
+      ellipse(ctx, x0 + 40, eave, 50, 40); ctx.fill(); ellipse(ctx, x1 - 40, eave, 50, 40); ctx.fill(); ctx.restore(); return;
+    }
+    ctx.strokeStyle = mix("#6b4a30", "#2a1c12", 1 - light); ctx.lineWidth = 7;
+    [x0 + 18, cx, x1 - 22].forEach(function (px) { ctx.beginPath(); ctx.moveTo(px, deck); ctx.lineTo(px - 6, deck + v.h * 0.18); ctx.stroke(); });
+    ctx.fillStyle = mix("#e2c39a", "#8a6848", 1 - light); ctx.fillRect(x0 + 8, wall, x1 - x0 - 16, deck - wall);
+    ctx.fillStyle = rgba("#f6e2b0", 0.4 + night * 0.5);
+    ctx.fillRect(x0 + 28, wall + 14, (x1 - x0) * 0.26, deck - wall - 28);
+    ctx.fillRect(cx, wall + 14, (x1 - x0) * 0.26, deck - wall - 28);
+    ctx.strokeStyle = "#3a2a1c";
+    ctx.strokeRect(x0 + 28, wall + 14, (x1 - x0) * 0.26, deck - wall - 28);
+    ctx.strokeRect(cx, wall + 14, (x1 - x0) * 0.26, deck - wall - 28);
+    ctx.fillStyle = mix("#4a5360", "#1a2026", 1 - light * 0.3);
+    ctx.beginPath(); ctx.moveTo(x0 - 14, eave + 8); ctx.quadraticCurveTo(cx, ridge, x1 + 14, eave + 8); ctx.lineTo(x1 + 4, eave + 18); ctx.quadraticCurveTo(cx, ridge + 10, x0 - 4, eave + 18); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = mix("#f7f3ea", "#ffbf70", night); ctx.fillRect(x0 + 32, eave + 6, 14, 22); ctx.fillRect(x1 - 50, eave + 6, 14, 22);
+    ctx.fillStyle = "#a3202c"; ctx.fillRect(x0 + 54, deck - 36, 16, 36);
+    ctx.fillStyle = "#2a1814"; ctx.beginPath(); ctx.arc(x0 + 62, deck - 44, 6, 0, 6.28); ctx.fill();
+  }
+  function island(ctx, v, light) {
+    var x = v.treeX, y = v.treeY, rx = v.w * 0.15, ry = v.h * 0.07;
+    ctx.fillStyle = mix("#f2efe8", "#8a8680", 1 - light); ellipse(ctx, x, y, rx, ry); ctx.fill();
+    ctx.fillStyle = mix("#6d5a3e", "#2a2418", 1 - light * 0.4); ellipse(ctx, x, y, rx * 0.76, ry * 0.68); ctx.fill();
+    ctx.fillStyle = mix("#3e6a40", "#1a3324", 1 - light * 0.3); ellipse(ctx, x - rx * 0.1, y, rx * 0.45, ry * 0.32); ctx.fill();
+  }
+  var canvas = document.getElementById("garden");
+  var ctx = canvas.getContext("2d");
+  var fish = [], rain = [], snow = [], ripples = [], anim = 0, view = viewOf(800, 600), last = performance.now();
+  var i;
+  for (i = 0; i < 8; i++) fish.push({ x: 0.2 + hash(i) * 0.65, y: 0.68 + hash(i + 3) * 0.22, a: hash(i + 5) * 6, v: 0.04 + hash(i + 8) * 0.03, kind: i % 4, ph: hash(i + 2) * 8, sz: 0.8 + hash(i + 4) * 0.5 });
+  for (i = 0; i < 120; i++) rain.push({ x: hash(i + 1), y: hash(i + 2), v: 0.5 + hash(i + 3) * 0.6, s: 12 + hash(i + 4) * 12 });
+  for (i = 0; i < 70; i++) snow.push({ x: hash(i + 8), y: hash(i + 9), v: 0.04 + hash(i) * 0.05, s: 1.4 + hash(i + 6) * 2 });
+  function resize() {
+    var d = Math.min(2, window.devicePixelRatio || 1);
+    var w = window.innerWidth, h = window.innerHeight;
+    canvas.width = Math.max(1, Math.floor(w * d));
+    canvas.height = Math.max(1, Math.floor(h * d));
+    ctx.setTransform(d, 0, 0, d, 0, 0);
+    view = viewOf(w, h);
+  }
+  function paint() {
+    var w = view.w, h = view.h, hour = ((state.hour % 24) + 24) % 24, night = nightOf(hour), light = 1 - night * 0.82, weather = state.weather;
+    var gray = weather === "clear" ? 0 : 0.45;
+    var g = ctx.createLinearGradient(0, 0, 0, view.shore);
+    g.addColorStop(0, mix(sky(hour, "t"), "#8ea0ae", gray));
+    g.addColorStop(1, mix(sky(hour, "l"), "#d5ddd8", gray * 0.4));
+    ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+    if (night < 0.85) { ctx.fillStyle = rgba("#fff6d8", 0.9 * light); ctx.beginPath(); ctx.arc(w * 0.7, h * 0.12, 26, 0, 6.28); ctx.fill(); }
+    if (night > 0.3) { ctx.fillStyle = rgba("#f4f0e4", night); ctx.beginPath(); ctx.arc(w * 0.8, h * 0.11, 15, 0, 6.28); ctx.fill(); }
+    ctx.fillStyle = mix("#2f6d74", "#102830", 1 - light * 0.25); ctx.fillRect(0, view.shore - h * 0.08, w, h * 0.09);
+    var pond = ctx.createLinearGradient(0, view.shore, 0, h);
+    pond.addColorStop(0, mix("#1e534c", "#0c2428", 1 - light)); pond.addColorStop(1, "#07181c");
+    ctx.fillStyle = pond; ctx.fillRect(0, view.shore, w, h);
+    ctx.save(); ctx.beginPath(); ctx.rect(0, view.shore, w, h); ctx.clip();
+    ctx.translate(0, view.shore); ctx.scale(1, -0.42); ctx.translate(0, -view.shore); ctx.globalAlpha = 0.3;
+    pine(ctx, view, light, anim); house(ctx, view, light, night, false); ctx.restore();
+    island(ctx, view, light); pine(ctx, view, light, anim); house(ctx, view, light, night, false);
+    fish.forEach(function (f) {
+      ctx.save(); ctx.translate(f.x * w, f.y * h); ctx.rotate(f.a);
+      var s = (16 + f.sz * 14) * (w / 1100);
+      ctx.fillStyle = ["#f4f1ea", "#e07a2f", "#1c1c1c", "#f0c14a"][f.kind];
+      ellipse(ctx, 0, 0, s, s * 0.36); ctx.fill();
+      ctx.fillStyle = ["#d24a3a", "#fff", "#eee", "#fff6d0"][f.kind];
+      ellipse(ctx, s * 0.2, 0, s * 0.25, s * 0.14); ctx.fill(); ctx.restore();
+    });
+    ripples.forEach(function (r) {
+      var t = r.age / r.life; ctx.strokeStyle = rgba("#e7fff6", (1 - t) * 0.4);
+      ellipse(ctx, r.x, r.y, 10 + t * 34, (10 + t * 34) * 0.36); ctx.stroke();
+    });
+    if (night > 0.05) { ctx.fillStyle = rgba("#06101c", 0.5 * night); ctx.fillRect(0, 0, w, h); house(ctx, view, light, night, true); }
+    if (weather === "rain") { ctx.strokeStyle = rgba("#d5e7f2", 0.45); rain.forEach(function (d) { ctx.beginPath(); ctx.moveTo(d.x * w, d.y * h); ctx.lineTo(d.x * w + 3, d.y * h + d.s); ctx.stroke(); }); }
+    if (weather === "snow") { ctx.fillStyle = "#f7fbff"; snow.forEach(function (d) { ctx.beginPath(); ctx.arc(d.x * w, d.y * h, d.s, 0, 6.28); ctx.fill(); }); }
+    if (weather === "mist") { ctx.fillStyle = rgba("#e7eef0", 0.28); ctx.fillRect(0, view.shore - 30, w, 100); }
+  }
+  function frame(now) {
+    var dt = Math.min(0.05, (now - last) / 1000); last = now; anim += dt;
+    if (state.auto) { state.hour = (state.hour + dt * 0.11) % 24; ui(); }
+    fish.forEach(function (f) {
+      f.a += Math.sin(anim + f.ph) * dt * 0.5;
+      f.x += Math.cos(f.a) * f.v * dt;
+      f.y += Math.sin(f.a) * f.v * 0.4 * dt;
+      var ix = (f.x * view.w - view.treeX) / (view.w * 0.16);
+      var iy = (f.y * view.h - view.treeY) / (view.h * 0.07);
+      if (ix * ix + iy * iy < 1.1) f.a += dt * 2;
+      if (f.x < 0.05 || f.x > 0.95) f.a += 3.14;
+      if (f.y < 0.64) f.y = 0.64;
+      if (f.y > 0.93) f.y = 0.93;
+    });
+    if (state.weather === "rain") rain.forEach(function (d) { d.y += d.v * dt; if (d.y > 1.05) { d.y = -0.05; d.x = hash(anim + d.v); } });
+    if (state.weather === "snow") snow.forEach(function (d) { d.y += d.v * dt; if (d.y > 1.05) d.y = -0.05; });
+    for (var r = ripples.length - 1; r >= 0; r--) { ripples[r].age += dt; if (ripples[r].age > ripples[r].life) ripples.splice(r, 1); }
+    paint();
+    requestAnimationFrame(frame);
+  }
+  canvas.addEventListener("pointerdown", function (ev) {
+    var b = canvas.getBoundingClientRect();
+    if (ev.clientY - b.top < view.shore) return;
+    ripples.push({ x: ev.clientX - b.left, y: ev.clientY - b.top, age: 0, life: 1.6 });
+  });
+  var cap = document.getElementById("caption"), clk = document.getElementById("clock"), hourEl = document.getElementById("hour"), flow = document.getElementById("flow"), box = document.getElementById("weathers");
+  function clock(h) { h = ((h % 24) + 24) % 24; return String(h | 0).padStart(2, "0") + ":" + String((h % 1 * 60) | 0).padStart(2, "0"); }
+  function line(h, wth) {
+    h = ((h % 24) + 24) % 24;
+    var s = h < 5 ? "Ночь. Карпы ходят под фонарями." : h < 8 ? "Рассвет ложится на воду." : h < 16 ? "День у моря." : h < 20 ? "Закат греет павильон." : "Фонари зажглись.";
+    if (wth === "rain") s += " Идёт дождь.";
+    else if (wth === "snow") s += " Идёт снег.";
+    else if (wth === "mist") s += " Туман.";
+    else if (wth === "cloud") s += " Облака.";
+    return s;
+  }
+  function ui() {
+    clk.textContent = clock(state.hour);
+    cap.textContent = line(state.hour, state.weather);
+    hourEl.value = state.hour;
+    flow.textContent = state.auto ? "День идёт" : "Пустить день";
+    flow.dataset.on = String(state.auto);
+    for (var n = 0; n < box.children.length; n++) box.children[n].dataset.on = String(box.children[n].dataset.id === state.weather);
+  }
+  for (i = 0; i < box.children.length; i++) {
+    box.children[i].onclick = function () { state.weather = this.dataset.id; ui(); };
+  }
+  flow.onclick = function () { state.auto = !state.auto; ui(); };
+  hourEl.oninput = function () { state.hour = +hourEl.value; state.auto = false; ui(); };
+  ui();
+  addEventListener("resize", resize);
+  resize();
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
