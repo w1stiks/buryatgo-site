@@ -170,7 +170,7 @@ async function supportChat(env) {
 }
 
 async function supportTicket(req, env) {
-  const token = env.TG_BOT_TOKEN || '9102306819:AAGmIZYova7qPFTXxHM4KLoz9pdeHODJPoo';
+  const token = env.TG_BOT_TOKEN || '';
   const form = await req.formData().catch(() => null);
   if (!form) return json({ error: 'Заявка не прочиталась' }, 400);
   const contact = String(form.get('contact') || '').trim().slice(0, 160);
@@ -197,7 +197,7 @@ async function supportTicket(req, env) {
 
 async function botUpdate(req, env) {
   try {
-    const token = env.TG_BOT_TOKEN || '9102306819:AAGmIZYova7qPFTXxHM4KLoz9pdeHODJPoo';
+    const token = env.TG_BOT_TOKEN || '';
     const update = await req.json().catch(() => ({}));
     const msg = update.message || update.edited_message;
     if (msg && msg.chat) {
