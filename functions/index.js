@@ -151,7 +151,7 @@ exports.refGet = functions.https.onRequest(async (req, res) => {
 
 
 // Проверка подписки на Telegram-канал
-const TG_TOKEN = process.env.TG_BOT_TOKEN || '9102306819:AAGmIZYova7qPFTXxHM4KLoz9pdeHODJPoo';
+const TG_TOKEN = process.env.TG_BOT_TOKEN || '';
 const TG_CHANNEL = '@buryatgotgk';
 
 exports.refVerify = functions.https.onRequest(async (req, res) => {
