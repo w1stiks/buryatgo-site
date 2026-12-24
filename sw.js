@@ -1,10 +1,11 @@
 /* BuryatGo service worker: игра открывается и без интернета.
    Свои файлы — из кэша с фоновым обновлением; запросы к серверу аккаунтов не кэшируются. */
-const CACHE = 'buryatgo-v1.12.30-tree';
+const CACHE = 'buryatgo-v1.12.31-speak';
 const CORE = [
   './', 'index.html', 'manifest.webmanifest', 'css/styles.css',
   'js/data.js', 'js/store.js', 'js/cloud-config.js', 'js/cloud.js', 'js/pwa.js',
-  'js/audio.js', 'js/art.js', 'js/mascot.js', 'js/yurt.js', 'js/places.js', 'js/datsan.js', 'js/guard.js', 'js/app.js',
+  'js/audio.js', 'js/art.js', 'js/mascot.js', 'js/yurt.js', 'js/places.js', 'js/datsan.js', 'js/guard.js',
+  'js/speech.js', 'js/app.js',
   'img/icon-180.png', 'img/icon-192.png', 'img/icon-512.png'
 ];
 
@@ -29,7 +30,7 @@ self.addEventListener('fetch', e => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
-  if (url.pathname.endsWith('/sw.js') || url.pathname.endsWith('/version.json') || url.pathname.endsWith('/download.html')) {
+  if (url.pathname.endsWith('/sw.js') || url.pathname.endsWith('/version.json') || url.pathname.endsWith('/download.html') || url.pathname.endsWith('.tar.gz')) {
     e.respondWith(fetch(req, { cache: 'no-store' }).catch(() => caches.match(req)));
     return;
   }

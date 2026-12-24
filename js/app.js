@@ -1,7 +1,7 @@
 /* BuryatGo — логика приложения: навигация, уроки, магазин, профиль, лиги, настройки, paywall */
 (function () {
   'use strict';
-  const APP_VERSION = 'BETA 1.12.30';
+  const APP_VERSION = 'BETA 1.12.31';
   window.BG_APP_VERSION = APP_VERSION;
 
   // Global lesson swipe-down lock
@@ -586,6 +586,7 @@
     });
     const mid = [];
     sample(lesson.words, Math.min(2, lesson.words.length)).forEach(w => mid.push({ type: 'listen', w, opts: optionsFor(w, pool, 4) }));
+    sample(lesson.words, Math.min(2, lesson.words.length)).forEach(w => mid.push({ type: 'speak', w }));
     sample(lesson.words, Math.min(3, lesson.words.length)).forEach(w => mid.push({ type: 'choose_bu', w, opts: optionsFor(w, pool, 3) }));
     sample(lesson.review, Math.min(2, lesson.review.length)).forEach(w => mid.push({ type: 'choose_ru', w, opts: optionsFor(w, pool, 4) }));
     shuffle(mid).forEach(e => q.push(e));
@@ -610,6 +611,9 @@
         cur: null, ready: false, answer: null, checked: false, evaluate: null, finished: false, onContinue: null };
     }
     saveLesson();
+    if (window.BG_SPEECH && ui.lesson.queue.some(function (e) { return e.type === 'speak'; })) {
+      window.BG_SPEECH.ensureModel().catch(function () {});
+    }
     go('lesson');
     nextExercise();
   }
@@ -701,7 +705,7 @@
     body.scrollTop = 0;
     foot.innerHTML = '<button class="btn" id="lCheck" data-silent disabled>Проверить</button>';
     body.innerHTML = '<div class="ex-anim" id="exRoot"></div>';
-    const R = { intro: exIntro, choose_ru: exChooseRu, listen: exListen, choose_bu: exChooseBu, build: exBuild, match: exMatch, k_intro: exKidsIntro, k_pick: exKidsPick, k_match: exKidsMatch }[ex.type];
+    const R = { intro: exIntro, choose_ru: exChooseRu, listen: exListen, choose_bu: exChooseBu, speak: exSpeak, build: exBuild, match: exMatch, k_intro: exKidsIntro, k_pick: exKidsPick, k_match: exKidsMatch }[ex.type];
     R(ex, $('#exRoot'), foot);
     if (L.age === 'std') stdHint(ex, $('#exRoot'));
     $('#lCheck').onclick = onCheck;
@@ -834,6 +838,72 @@
       <div class="list-opt">${ex.opts.map((id, i) => `<button class="row-opt" data-id="${id}"><span class="num">${i + 1}</span><span>${esc(D.words[id].bu)}</span></button>`).join('')}</div>`;
     bindChoice(root, '.row-opt', ex.w, () => ({ correctText: w.bu, okText: w.bu + ' — ' + w.ru }),
       id => speak(D.words[id].bu, false, audioOf(D.words[id])));
+  }
+
+  function exSpeak(ex, root, foot) {
+    const w = D.words[ex.w];
+    const SP = window.BG_SPEECH;
+    root.innerHTML = `<div class="ex-kind">🎤 Произнесите</div>
+      <div class="ex-title">Скажите по-бурятски: <b>${esc(w.bu)}</b> ${w.emoji}</div>
+      <div style="text-align:center;margin:18px 0;color:#B8D4FF">${esc(w.ru)}</div>
+      <div style="text-align:center">
+        <button class="btn blue" id="micBtn" style="font-size:18px;padding:14px 28px">🎤 Произнести</button>
+        <div id="recStatus" style="margin-top:12px;min-height:24px;color:#8FB3E8"></div>
+        <div id="recResult" style="margin-top:8px;font-weight:700"></div>
+      </div>`;
+    const btn = $('#micBtn', root);
+    const status = $('#recStatus', root);
+    const result = $('#recResult', root);
+    let busy = false;
+
+    btn.onclick = async () => {
+      if (busy || ui.lesson.checked) return;
+      busy = true;
+      btn.disabled = true;
+      status.textContent = 'Слушаю... говорите';
+      result.textContent = '';
+      try {
+        if (!SP || !SP.recognize) throw new Error('Распознавание не загрузилось');
+        const text = await SP.recognize(3200);
+        const ok = SP.isSimilar(text, w.bu);
+        result.textContent = text ? ('Услышал: «' + text + '»') : 'Ничего не услышал';
+        status.textContent = ok ? 'Похоже правильно' : 'Не похоже. Скажите ещё раз или пропустите';
+        result.style.color = ok ? '#7DFFB3' : '#FFB4B4';
+        setReady(true);
+        ui.lesson.answer = { text, ok };
+      } catch (e) {
+        status.textContent = (SP && SP.humanError) ? SP.humanError(e) : 'Не получилось записать';
+        console.warn(e);
+      } finally {
+        busy = false;
+        btn.disabled = false;
+      }
+    };
+
+    status.textContent = 'Скачиваю распознавание (один раз)...';
+    if (SP && SP.ensureModel) {
+      SP.ensureModel().then(function () {
+        if (!busy) status.textContent = 'Нажмите кнопку и скажите слово';
+      }).catch(function () {
+        if (!busy) status.textContent = 'Не скачалась модель. Нужен интернет';
+      });
+    }
+
+    // Кнопка «Проверить» станет активной после попытки
+    ui.lesson.evaluate = () => {
+      const ans = ui.lesson.answer || {};
+      const ok = !!ans.ok;
+      return {
+        ok,
+        correctText: w.bu,
+        okText: w.bu + ' — ' + w.ru,
+        mark(good) { /* можно подсветить кнопку */ }
+      };
+    };
+
+    // Сразу разрешаем пропуск, если модель не загрузится
+    foot.insertAdjacentHTML('afterbegin', '<button class="btn ghost dark skip" id="lSkipSpeak">Пропустить</button>');
+    $('#lSkipSpeak', foot).onclick = () => { if (ui.lesson.checked) return; ui.lesson.done++; nextExercise(); };
   }
 
   function exBuild(ex, root) {
