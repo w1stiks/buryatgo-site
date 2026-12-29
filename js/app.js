@@ -1,7 +1,7 @@
 /* BuryatGo — логика приложения: навигация, уроки, магазин, профиль, лиги, настройки, paywall */
 (function () {
   'use strict';
-  const APP_VERSION = 'BETA 1.12.31';
+  const APP_VERSION = 'BETA 1.12.32';
   window.BG_APP_VERSION = APP_VERSION;
 
   // Global lesson swipe-down lock
@@ -1260,7 +1260,11 @@
     }
     return h ? `<span class="utags">${h}</span>` : '';
   }
-  const isOwner = () => { const C = window.BG_CLOUD; return !!(C && C.user && String(C.user()).toLowerCase() === 'wistiks'); };
+  const OWNER_UID = 'QvkUPLHoRPe7rXDQLdWGHCL3Ztn2';
+  const isOwner = () => {
+    const C = window.BG_CLOUD;
+    return !!(C && C.uid && C.uid() === OWNER_UID);
+  };
   const verifyMark = owner => owner ? '<svg class="verify" viewBox="0 0 24 24" width="16" height="16"><circle cx="12" cy="12" r="10" fill="#1DA1F2"/><path d="M7 12.5l3 3 7-7" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>' : '';
   const myTags = (withAge, upper) => tagsFor({ owner: isOwner(), admin: isAdmin(), premium: S.isPremium(), age: st().age }, withAge, upper);
 
@@ -1757,11 +1761,8 @@
   }
   function rideHorseOf(id) { const hs = stageHorses() || []; return hs.find(x => x.id === id) || hs[0] || null; }
   /* ───────── v1.13: погода, коньки, одежда собаки, пасхалка разработчика ───────── */
-  const DEV_PASS = '2014';
-  const DEV_LOGIN_KEY = 'buryatgo_dev_login_v1';
-  const devLogin = () => { try { return localStorage.getItem(DEV_LOGIN_KEY) || ''; } catch (e) { return ''; } };
   const currentLogin = () => { try { return (window.BG_CLOUD && BG_CLOUD.user && BG_CLOUD.user()) || ''; } catch (e) { return ''; } };
-  const devRemembered = () => { const who = devLogin(), cur = currentLogin(); return !!(who && cur && who === cur); };
+  const devRemembered = () => isOwner();
   const WX_KEY = 'buryatgo_weather_v1';
   const WX_META = { sun: ['☀️', 'Солнечно'], rain: ['🌧️', 'Дождь'], snow: ['❄️', 'Снег'] };
   const wxRnd = (a, b) => a + Math.random() * (b - a);
@@ -1950,28 +1951,9 @@
   }, true);
   function openDeveloper() {
     if (!isOwner()) { toast('Недоступно'); return; }
-    if (devRemembered()) { ui.devAuth = true; sfx('coin'); haptic('success'); go('developer'); return; }
-    const m = openModal(`<div class="dev-lock"><div class="dl-ic">🔐</div><h2>Панель разработчика</h2><p>Введите секретный пароль</p>
-      <input type="password" id="devPass" class="dev-pass" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Secret-Password">
-      <p class="dl-err" id="devErr"></p>
-      <div class="stack"><button class="btn blue" id="devGo">🔓 Открыть</button><button class="btn ghost dark" id="devCancel">Отмена</button></div></div>`, { center: true });
-    const inp = $('#devPass', m), err = $('#devErr', m);
-    const ok = v => { v = String(v || '').trim().toLowerCase().replace(/\s+/g, ''); return v === DEV_PASS || v === 'secret-password:' + DEV_PASS; };
-    const tryIt = () => {
-      if (ok(inp.value)) {
-        ui.devAuth = true;
-        const who = currentLogin();
-        try { if (who) localStorage.setItem(DEV_LOGIN_KEY, who); else localStorage.removeItem(DEV_LOGIN_KEY); } catch (e) {}
-        st().admin = !!who; S.save();
-        closeModal(); sfx('coin'); haptic('success'); toast('🔓 Доступ администратора открыт'); go('developer'); return;
-      }
-      err.textContent = 'Неверный пароль'; inp.classList.remove('shake'); void inp.offsetWidth; inp.classList.add('shake');
-      haptic('error'); sfx('wrong'); inp.select();
-    };
-    $('#devGo', m).onclick = tryIt;
-    inp.onkeydown = e => { if (e.key === 'Enter') tryIt(); };
-    $('#devCancel', m).onclick = closeModal;
-    setTimeout(() => inp.focus(), 80);
+    ui.devAuth = true;
+    sfx('coin'); haptic('success');
+    go('developer');
   }
   function devClose() { ui.devAuth = false; go(ui.prevView || 'home'); }
   function wxDevHtml() {
@@ -3265,6 +3247,7 @@ function horseModal(id) {
   function isOwnerPlayer(p) {
     if (!p) return false;
     if (p.owner) return true;
+    if (p.uid && p.uid === OWNER_UID) return true;
     return String(p.name || '').toLowerCase() === 'wistiks';
   }
   function isLeagueGuest(p) {
